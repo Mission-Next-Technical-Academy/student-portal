@@ -41,7 +41,7 @@ const ctx = { console: { log() {}, info() {}, warn() {}, error: console.error } 
 vm.createContext(ctx);
 ctx.registerModuleLab = () => {};
 const sheetFiles = fs.readdirSync(path.join(PORTAL, 'admin-sheets')).filter((file) => /^soc-m\d\d\.js$/.test(file)).sort();
-for (const file of ['data.js', 'case-record.js', 'admin-submission-sheet.js', ...sheetFiles.map((file) => `admin-sheets/${file}`), 'admin-sheets/hdesk.js']) {
+for (const file of ['data.js', 'case-record.js', 'admin-submission-sheet.js', 'admin-sheets/soc-review.js', 'admin-sheets/hdesk.js']) {
   vm.runInContext(fs.readFileSync(path.join(PORTAL, file), 'utf8'), ctx, { filename: file });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -68,11 +68,9 @@ test('index.html loads the sheet after the module files and before app.js', () =
   const at = (name) => html.indexOf(name);
   assert.ok(at('admin-submission-sheet.css') > 0, 'stylesheet linked');
   assert.ok(at('soc-analyst-module-12.js') < at('admin-submission-sheet.js'), 'after the module data/scorers');
-  sheetFiles.forEach((file) => {
-    assert.ok(at(`admin-sheets/${file}`) > at('admin-submission-sheet.js'), `${file} after the framework`);
-    assert.ok(at(`admin-sheets/${file}`) < at('app.js?'), `${file} before app.js`);
-  });
-  assert.equal(sheetFiles.length, 12, 'one definition file per module');
+  assert.ok(at('admin-sheets/soc-review.js') > at('admin-submission-sheet.js'));
+  assert.ok(at('admin-sheets/soc-review.js') < at('app.js?'));
+  assert.equal(sheetFiles.length, 0, 'SOC instructor definitions stay private');
 });
 
 test('has() is opt-in by registered lab key across tracks', () => {
@@ -482,7 +480,7 @@ for (const file of caseFiles) {
 }
 
 assert.ok(caseCount > 0, 'at least one module case file was discovered');
-assert.ok(guidedCases > 0, 'the guidance checks ran on real sheets');
+assert.ok(Sheet.has({ lab_key: 'lab-capstone' }), 'the SOC review shell is available');
 Promise.all(pending).then(() => {
   console.log(`admin-submission-sheet: ${passed} checks passed (${caseCount} module cases from ${caseFiles.length} file${caseFiles.length === 1 ? '' : 's'})`);
 }, (error) => { console.error(error); process.exit(1); });

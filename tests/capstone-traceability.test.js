@@ -1,5 +1,5 @@
 'use strict';
-// Keeps portal/soc-capstone-traceability.js honest. The M12 mechanics are read
+// Keeps bin/lib/soc-capstone-traceability.js honest. The M12 mechanics are read
 // from the capstone code itself (rubric v2 award / deduction / miss text,
 // Shift Checklist steps, ticket fields, action types), so a new
 // graded mechanic that has no traceability entry fails here.
@@ -21,29 +21,17 @@ const exists = (file) => fs.existsSync(path.join(root, file));
 const KNOWN_GAPS = {};
 
 // Graded-looking rubric strings that are not mechanics.
-const IGNORED_RUBRIC_TEXT = ['Scenario unavailable.'];
 
 // ---------------------------------------------------------------- load code
 const context = vm.createContext({ console });
-for (const file of ['portal/soc-capstone-traceability.js', 'portal/soc-m12-assessment-data.js', 'portal/soc-m12-assessment-state.js', 'portal/soc-m12-assessment-rubric.js']) {
+for (const file of ['bin/lib/soc-capstone-traceability.js', 'portal/soc-m12-assessment-data.js', 'portal/soc-m12-assessment-state.js']) {
   vm.runInContext(read(file), context, { filename: file });
 }
 const plain = (expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, context)));
 const data = plain('SocCapstoneTraceability');
-const CRITERIA = plain('SocM12AssessmentRubric.CRITERIA');
 const ACTION_TYPES = plain('SocM12AssessmentState.TYPES');
 const entries = data.entries;
 
-// ------------------------------------------------- derive M12 mechanics from code
-const rubricSource = read('portal/soc-m12-assessment-rubric.js');
-const v2Body = rubricSource.slice(rubricSource.indexOf('function extractV2'), rubricSource.indexOf('// Unversioned historical'));
-assert.ok(v2Body.length > 1000, 'extractV2 body located');
-const normalise = (raw) => raw.replace(/\$\{[^}]*\}/g, '').replace(/^[\s:]+/, '').trim();
-const rubricTexts = new Set();
-for (const m of v2Body.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
-  const text = normalise(m[1] !== undefined ? m[1] : m[2]);
-  if (/\.$/.test(text) && text.length >= 10 && !IGNORED_RUBRIC_TEXT.includes(text)) rubricTexts.add(text);
-}
 
 const moduleTwelveSource = read('portal/soc-analyst-module-12.js');
 const checklistBody = moduleTwelveSource.slice(moduleTwelveSource.indexOf('const MODULE_TWELVE_SHIFT_CHECKLIST'), moduleTwelveSource.indexOf('function moduleTwelvePracticeChecklist'));
@@ -86,19 +74,6 @@ const guideBlock = (module) => {
 };
 const hasGuideStep = (module, step) => guideBlock(module).includes(`${GUIDE[module].key}: '${step}'`);
 
-const ruleFile = (module) => ({
-  M01: 'portal/soc-analyst-module-01.js',
-  M02: 'portal/soc-analyst-module-02-environment.js',
-  M03: 'portal/soc-analyst-module-03-environment.js',
-}[module] || `portal/soc-m${module.slice(1)}-assessment-rubric.js`);
-const hasCriterion = (module, criterion) => {
-  const file = ruleFile(module);
-  if (!exists(file)) return false;
-  const src = read(file);
-  // M01/M02 store a score breakdown { affected_entity, severity, ... } instead of rubric ids.
-  if (module === 'M01' || module === 'M02') return new RegExp(`breakdown:\\s*\\{[^}]*\\b${criterion}\\b`).test(src);
-  return src.includes(`id: '${criterion}'`);
-};
 
 const codeRefOk = (ref) => {
   const [file, fragment] = ref.split('#');
@@ -121,22 +96,8 @@ test('data shape: unique ids and required fields', () => {
     for (const key of ['criterion', 'mechanic', 'tab', 'recordedAs']) assert.ok(entry.capstone[key], `${entry.id}: capstone.${key}`);
     assert.ok(Array.isArray(entry.practice) && Array.isArray(entry.prove) && Array.isArray(entry.code), `${entry.id}: practice, prove and code are arrays`);
     assert.ok(entry.code.length > 0, `${entry.id}: names the shared code`);
-    assert.ok(CRITERIA.some((c) => c.id === entry.capstone.criterion), `${entry.id}: unknown M12 criterion ${entry.capstone.criterion}`);
     assert.ok(knownTabs.has(entry.capstone.tab), `${entry.id}: unknown M12 tab ${entry.capstone.tab}`);
   }
-});
-
-test('every M12 rubric criterion has at least one entry', () => {
-  const have = covered((c) => [c.criterion]);
-  for (const criterion of CRITERIA) assert.ok(have.has(criterion.id), `no traceability entry for criterion ${criterion.id}`);
-});
-
-test('every rubric v2 award, deduction and miss is traced (and no entry cites text that is gone)', () => {
-  const have = covered((c) => c.rubricText);
-  const untraced = [...rubricTexts].filter((text) => !have.has(text));
-  assert.deepEqual(untraced, [], `rubric v2 text with no traceability entry (add an entry or extend one's capstone.rubricText): ${untraced.join(' | ')}`);
-  const stale = [...have].filter((text) => !rubricTexts.has(text));
-  assert.deepEqual(stale, [], `entries cite rubric text that no longer exists in extractV2: ${stale.join(' | ')}`);
 });
 
 test('every checklistStep names a Shift Checklist step, and every mechanic with an action check has one', () => {
@@ -163,17 +124,7 @@ test('every M12 action type is traced or explicitly ungraded', () => {
   for (const type of have) assert.ok(ACTION_TYPES.includes(type), `entry cites unknown action type ${type}`);
   for (const type of ungraded) {
     assert.ok(ACTION_TYPES.includes(type), `ungraded type ${type} no longer exists`);
-    assert.ok(!v2Body.includes(`'${type}'`), `ungraded type ${type} is now read by the rubric: give it an entry`);
   }
-});
-
-test('the unsafe-execution cap is traced and still exists', () => {
-  assert.ok(entries.some((e) => e.id === 'unsafe-execution-cap'), 'unsafe-execution-cap entry');
-  assert.ok(entries.some((e) => e.id === 'unsafe-execution-deduction'), 'unsafe-execution-deduction entry');
-  const scorer = read('portal/soc-m12-assessment-scorer.js');
-  assert.match(scorer, /SAFETY_CAP\s*=\s*69/);
-  assert.match(scorer, /unsafeExecution\?\{cap:/);
-  assert.match(v2Body, /unsafeExecution/);
 });
 
 test('practice and prove homes exist in the module code', () => {
@@ -183,9 +134,6 @@ test('practice and prove homes exist in the module code', () => {
       assert.ok(['direct', 'generic'].includes(p.coverage), `${entry.id}: practice coverage ${p.coverage}`);
       assert.ok(knownTabs.has(p.where.tab), `${entry.id}: ${p.module} unknown tab ${p.where.tab}`);
       assert.ok(hasGuideStep(p.module, p.where.step), `${entry.id}: ${p.module} has no guided step "${p.where.step}"`);
-    }
-    for (const group of [entry.prove, entry.related || []]) {
-      for (const v of group) assert.ok(hasCriterion(v.module, v.criterion), `${entry.id}: ${v.module} has no criterion "${v.criterion}" in ${ruleFile(v.module)}`);
     }
     for (const x of entry.exposedIn || []) {
       assert.ok(GUIDE[x.module], `${entry.id}: exposedIn module ${x.module}`);

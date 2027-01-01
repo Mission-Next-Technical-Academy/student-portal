@@ -141,22 +141,6 @@ t('guided practice teaches the supported link and warns against linking the beni
   run("m03eState('practice').incidentLinks.push({alertId:'ALT-3102',incidentId:'INC-MN-428-PRACTICE'})");
   assert.ok(run("m03eIncidentAssociationPanel('practice', M03E_DATA.practice.alerts.find((a) => a.id === 'ALT-3102'))").includes('leave it unlinked'));
 });
-t('Prove It scores supported alert links, deducts an unrelated link, and accepts alternate exploration volume', () => {
-  const base = { determination: {}, pins: [], queryLog: [] };
-  const scoreLinks = (incidentLinks) => run(`moduleThreeScoreAssessment(${JSON.stringify({ ...base, incidentLinks })}).competencies.find((c) => c.id === 'incident-association')`);
-  const none = scoreLinks([]);
-  const supported = scoreLinks([{ alertId: 'ALT-5170', incidentId: 'INC-MN-517' }, { alertId: 'ALT-5171', incidentId: 'INC-MN-517' }]);
-  const wrong = scoreLinks([{ alertId: 'ALT-5174', incidentId: 'INC-MN-517' }]);
-  const mixed = scoreLinks([{ alertId: 'ALT-5170', incidentId: 'INC-MN-517' }, { alertId: 'ALT-5171', incidentId: 'INC-MN-517' }, { alertId: 'ALT-5174', incidentId: 'INC-MN-517' }]);
-  const moreExplore = scoreLinks([{ alertId: 'ALT-5170', incidentId: 'INC-MN-517' }, { alertId: 'ALT-5171', incidentId: 'INC-MN-517' }, ...Array.from({ length: 8 }, (_, i) => ({ alertId: `OTHER-${i}`, incidentId: 'INC-MN-517' }))]);
-  assert.equal(none.earned, 0);
-  assert.equal(supported.earned, 5);
-  assert.equal(wrong.earned, 0);
-  assert.ok(wrong.deductions.some((d) => d.includes('l.brooks')));
-  assert.equal(mixed.earned, 3);
-  assert.ok(mixed.deductions.some((d) => d.includes('l.brooks')));
-  assert.equal(moreExplore.earned, supported.earned);
-});
 
 console.log('Backward compatibility');
 t('old practice state (no dispositions) loads with an empty map', () => {

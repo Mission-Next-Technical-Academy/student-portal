@@ -39,10 +39,9 @@ const context = {
 context.caseRecordAttemptStatus = (a) => (a?.reviewedAt && !a.redoRequested ? 'graded' : 'review');
 vm.createContext(context);
 for (const filename of [
-  'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-console-core.js', 'soc-alert-queue-ui.js',
+  'soc-prove-work.js', 'soc-assessment-evolution.js', 'soc-console-core.js', 'soc-alert-queue-ui.js',
   'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js',
-  'soc-m04-intelligence-ui.js', 'kql-engine.js', 'soc-m04-rules-ui.js', 'soc-m04-assessment-rubric.js',
-  'soc-m04-assessment-scorer.js', 'soc-m04-assessment-console.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-timeline-ui.js', 'soc-analyst-module-03-environment.js', 'soc-console-tools.js', 'soc-analyst-module-04.js',
+  'soc-m04-intelligence-ui.js', 'kql-engine.js', 'soc-m04-rules-ui.js', 'soc-m04-assessment-console.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-timeline-ui.js', 'soc-analyst-module-03-environment.js', 'soc-console-tools.js', 'soc-analyst-module-04.js',
 ]) vm.runInContext(fs.readFileSync(path.join(portal, filename), 'utf8'), context, { filename });
 
 const local = (expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, context)));
@@ -60,10 +59,8 @@ const setup = `
 `;
 vm.runInContext(setup, context);
 assert.strictEqual(vm.runInContext('moduleFourCaseSpec().caseId', context), 'CASE-044424', 'submitted case identity matches the immutable fixture');
-assert.ok(vm.runInContext('moduleFourCaseSpec().userOptions.some((option) => option.id === "acct-44" && option.tier === "principal")', context));
-assert.ok(vm.runInContext('moduleFourCaseSpec().deviceOptions.some((option) => option.id === "198.51.100.64" && option.tier === "principal")', context));
-assert.strictEqual(vm.runInContext('moduleFourCaseScore().breakdown.affected_entity', context), 15,
-  'the fixture-supported account and source earn full affected-entity credit');
+assert.ok(vm.runInContext('moduleFourCaseSpec().userOptions.some((option) => option.id === "acct-44")', context));
+assert.ok(vm.runInContext('moduleFourCaseSpec().deviceOptions.some((option) => option.id === "198.51.100.64")', context));
 
 // Existing DET-4415 drafts retain their work while their legacy selections are
 // mapped to the equivalent identities in the immutable CASE-044424 fixture.
@@ -80,7 +77,7 @@ assert.strictEqual(migratedCase.affectedUser, 'acct-44');
 assert.strictEqual(migratedCase.affectedDevice, '198.51.100.64');
 assert.strictEqual(migratedCase.notes, 'Legacy analyst rationale remains preserved.');
 assert.strictEqual(migratedCase.submittedAt, '2026-09-25T10:00:00Z');
-assert.deepStrictEqual(migratedCase.reviewPayload, { score: 76, criteria: [{ id: 'legacy' }] });
+assert.deepStrictEqual(migratedCase.reviewPayload, {}, 'a score saved in an old draft is removed');
 assert.deepStrictEqual(migratedCase.actionHistory, [{ action: 'Saved case' }]);
 vm.runInContext(`moduleFourState = SocM04AssessmentState.normalize({
   ruleRuns: 1, enrichedIndicator: 'M04-I-001', completed: false, attempts: 0, bestScore: 0, flags: [], automationLog: [], selectedEvidence: [],
@@ -88,15 +85,11 @@ vm.runInContext(`moduleFourState = SocM04AssessmentState.normalize({
   caseRecord: { status: 'closed', severity: 'high', affectedUser: 'acct-44', affectedDevice: '198.51.100.64', disposition: 'true-positive', escalation: 'required', escalateTo: 'identity-response', notes: 'Evidence and scope reviewed for handoff.', findings: { intelAssessment: 'corroborates' }, submitted: false, submittedAt: '', actionHistory: [] }
 }, SocM04AssessmentData)`, context);
 
-// Exploration and review activity is not itself a scoring penalty.
-const correctBaselineScore = vm.runInContext('SocM04AssessmentScorer.score(moduleFourState, SocM04AssessmentData).score', context);
 vm.runInContext(`moduleFourState.assessment.actionHistory.push(
   { type: 'query_test', details: { succeeded: false, query: 'AuthLog | take 5' } },
   { type: 'saved_query', details: { queryId: 'exploration-query' } },
   { type: 'alert_review', details: { alertId: 'exploration-alert', status: 'under_review' } }
 )`, context);
-assert.strictEqual(vm.runInContext('SocM04AssessmentScorer.score(moduleFourState, SocM04AssessmentData).score', context), correctBaselineScore,
-  'exploration-only activity does not reduce an otherwise correct assessment score');
 
 const beforeSubmit = vm.runInContext('moduleFourArtifact()', context);
 assert.doesNotMatch(beforeSubmit, /data-m04-submitted-review|Assessment review|Intelligence corroboration/,
@@ -120,19 +113,21 @@ const first = local('moduleFourState');
 assert.strictEqual(first.caseRecord.submitted, true);
 assert.strictEqual(first.caseRecord.caseId, 'CASE-044424');
 assert.strictEqual(first.caseRecord.scenarioId, local('SocM04AssessmentData.scenario.id'));
-assert.strictEqual(first.caseRecord.score, first.caseRecord.reviewPayload.score);
+assert.strictEqual(first.caseRecord.score, undefined, 'no score is saved in the draft');
 assert.strictEqual(first.caseRecord.reviewPayload.caseId, 'CASE-044424');
 assert.strictEqual(first.caseRecord.reviewPayload.scenarioId, local('SocM04AssessmentData.scenario.id'));
-assert.strictEqual(first.score, first.caseRecord.reviewPayload.score);
-assert.ok(first.caseRecord.reviewPayload.criteria.length > 0);
-assert.ok(writes.length > 0, 'submitted score and review payload are persisted to M04 case state');
+assert.strictEqual(first.score, undefined);
+assert.deepStrictEqual(Object.keys(first.caseRecord.reviewPayload).sort(), ['caseId', 'intelligenceVerdicts', 'scenarioId']);
+assert.ok(writes.length > 0, 'the submitted ticket is persisted to M04 case state');
 // Assessment Labs show only the standard faculty-review state: no student score or debrief.
 const submittedArtifact = vm.runInContext('moduleFourArtifact()', context);
 assert.doesNotMatch(submittedArtifact, /data-m04-submitted-review/, 'no student-facing score/debrief after submission');
 assert.strictEqual(vm.runInContext('moduleFourProveItReviewStatus()', context), 'review',
   'submission shows the standard faculty-review state');
-assert.ok(attempts.some((entry) => entry.catalog?.[2]?.result?.review_payload?.score === first.score),
-  'catalog attempt includes instructor-readable review payload');
+const sentVerdicts = JSON.parse(JSON.stringify(attempts.find((entry) => entry.catalog).catalog[2].result.review_payload.intelligenceVerdicts));
+assert.deepStrictEqual(sentVerdicts.map((verdict) => verdict.indicatorId), local('SocM04AssessmentData.scenario.verdictIndicators.map((indicator) => indicator.id)'),
+  'the instructor gets the student\'s verdict on every indicator');
+assert.ok(sentVerdicts.every((verdict) => !('assessment' in verdict) && !('points' in verdict)), 'without saying whether it is right');
 assert.ok(attempts.some((entry) => entry.catalog?.[2]?.result?.review_payload?.caseId === 'CASE-044424'
   && entry.catalog?.[2]?.result?.review_payload?.scenarioId === first.caseRecord.scenarioId),
   'catalog review payload identifies the fixture-matched submitted case');
@@ -168,16 +163,15 @@ persisted = JSON.parse(JSON.stringify(first));
 vm.runInContext(`moduleFourState = SocM04AssessmentState.load(moduleFourUser, MODULE_FOUR_DEFAULT_STATE, SocM04AssessmentData)`, context);
 assert.deepStrictEqual(local('moduleFourState.caseRecord.reviewPayload'), first.caseRecord.reviewPayload,
   'submitted feedback payload survives state restoration');
-assert.strictEqual(vm.runInContext('SocM04AssessmentScorer.score(moduleFourState, SocM04AssessmentData).score', context), first.score,
-  'restored learner state recomputes to the submitted score');
+assert.deepStrictEqual(local('moduleFourState.assessment'), first.assessment, 'the submitted work survives state restoration');
 
 vm.runInContext(`moduleFourUser.latestLabAttemptByKey['lab-detection-rule'] = { completedAt: '2026-09-26T12:00:00Z', reviewedAt: '2026-09-26T12:30:00Z', redoRequested: true };
   moduleFourUser.openLabRedosByModuleKey = { 'soc-04': { labKey: 'lab-detection-rule', feedback: [{ item_label: 'Evidence', comment: 'Cite the correlated successful sign-in.' }] } };
   moduleFourLoad(moduleFourUser)`, context);
 const redoState = local('moduleFourState');
 assert.strictEqual(redoState.caseRecord.submitted, false, 'an established redo reopens only the working submission latch');
-assert.strictEqual(redoState.caseRecord.reviewPayload.score, first.caseRecord.reviewPayload.score,
-  'the prior result remains available until a redo is submitted');
+assert.deepStrictEqual(redoState.caseRecord.reviewPayload, first.caseRecord.reviewPayload,
+  'the prior submission stays identified until a redo is submitted');
 assert.doesNotMatch(vm.runInContext('moduleFourArtifact()', context), /data-m04-submitted-review/,
   'old criterion feedback is hidden while the redo is in progress');
 assert.strictEqual(local('moduleFourProveItReviewStatus()'), '', 'returned work is no longer displayed as awaiting review');

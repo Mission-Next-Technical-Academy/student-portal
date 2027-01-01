@@ -37,8 +37,7 @@ async function main() {
   // B13: a failed lab_attempts save does not count the attempt or mark the lab complete.
   const lab = global('MODULE_ONE_ESCALATION_LAB');
   const state = moduleState.lab2;
-  Object.assign(state, { reviewedEvidence: lab.scenario.evidence.map((e) => e.id), affectedUser: 'x', affectedDevice: 'y', intake: 'a', priority: lab.correctPriority, verdict: lab.correctVerdict, escalation: 'required', escalateTo: lab.departmentOptions[0].id, status: 'in-progress', notes: 'n'.repeat(120) });
-  ctx.moduleOneProveItPerformance = () => ({ missing: [], score: 50, breakdown: {}, feedback: [], criticalErrors: [] });
+  Object.assign(state, { reviewedEvidence: lab.scenario.evidence.map((e) => e.id), affectedUser: 'x', affectedDevice: 'y', intake: 'a', priority: lab.priorityOptions[0].id, verdict: lab.verdictOptions[1].id, escalation: 'required', escalateTo: lab.departmentOptions[0].id, status: 'in-progress', notes: 'n'.repeat(120) });
   const completions = [];
   ctx.markModuleLabComplete = (...args) => completions.push(args);
   ctx.supabaseResponder = (call) => call.table === 'lab_attempts' ? { data: null, error: { code: '500', message: 'down' } } : { data: [], error: null };

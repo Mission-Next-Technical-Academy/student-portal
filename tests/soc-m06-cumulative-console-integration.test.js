@@ -40,7 +40,7 @@ vm.createContext(context);
 
 const scripts = [
   'module-registry.js',
-  'soc-assessment-scorer.js', 'soc-assessment-evolution.js', 'soc-console-core.js',
+  'soc-prove-work.js', 'soc-assessment-evolution.js', 'soc-console-core.js',
   'soc-alert-queue-ui.js', 'soc-timeline-ui.js',
   'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js',
   'soc-m04-automation.js', 'soc-m04-intelligence-ui.js', 'kql-engine.js', 'soc-m04-rules-ui.js',
@@ -49,14 +49,14 @@ const scripts = [
   'soc-m05-assessment-device-ui.js', 'soc-m05-assessment-console.js', 'soc-analyst-module-05.js',
   'soc-m06-assessment-data.js', 'soc-m06-assessment-state.js', 'soc-m06-assessment-seed-ui.js',
   'soc-m06-assessment-actions.js', 'attack-catalog.js', 'soc-m06-assessment-related-search.js',
-  'soc-m06-assessment-rubric.js', 'soc-m06-assessment-scorer.js', 'soc-analyst-module-06.js',
+  'soc-analyst-module-06.js',
   'soc-m07-assessment-data.js', 'soc-m07-assessment-state.js', 'soc-m07-assessment-actions.js',
   'soc-m07-assessment-email-ui.js', 'soc-m07-assessment-network-ui.js',
-  'soc-m07-assessment-rubric.js', 'soc-m07-assessment-scorer.js', 'soc-analyst-module-07.js',
+  'soc-analyst-module-07.js',
   'soc-m08-assessment-data.js', 'soc-m08-assessment-state.js', 'soc-m08-assessment-actions.js',
-  'soc-m08-assessment-rubric.js', 'soc-m08-assessment-scorer.js', 'soc-m08-assessment-ui.js',
+  'soc-m08-assessment-ui.js',
   'soc-analyst-module-08.js',
-  'soc-m09-assessment-data.js', 'soc-m09-assessment-state.js', 'soc-m09-assessment-rubric.js', 'soc-m09-assessment-scorer.js', 'soc-analyst-module-09.js',
+  'soc-m09-assessment-data.js', 'soc-m09-assessment-state.js', 'soc-analyst-module-09.js',
 ];
 for (const filename of scripts) {
   vm.runInContext(fs.readFileSync(path.join(portal, filename), 'utf8'), context, { filename });
@@ -244,12 +244,12 @@ const registeredOrder = [
   'soc-m05-assessment-data.js', 'soc-m05-assessment-state.js', 'soc-m05-assessment-actions.js',
   'soc-m05-assessment-console.js', 'soc-analyst-module-05.js', 'soc-m06-assessment-data.js',
   'soc-m06-assessment-state.js', 'soc-m06-assessment-actions.js', 'attack-catalog.js', 'soc-m06-assessment-related-search.js',
-  'soc-m06-assessment-scorer.js', 'soc-analyst-module-06.js',
+  'soc-analyst-module-06.js',
   'soc-m07-assessment-data.js', 'soc-m07-assessment-state.js', 'soc-m07-assessment-actions.js',
   'soc-m07-assessment-email-ui.js', 'soc-m07-assessment-network-ui.js',
-  'soc-m07-assessment-rubric.js', 'soc-m07-assessment-scorer.js', 'soc-analyst-module-07.js',
+  'soc-analyst-module-07.js',
   'soc-m08-assessment-data.js', 'soc-m08-assessment-state.js', 'soc-m08-assessment-actions.js',
-  'soc-m08-assessment-rubric.js', 'soc-m08-assessment-scorer.js', 'soc-m08-assessment-ui.js',
+  'soc-m08-assessment-ui.js',
   'soc-analyst-module-08.js',
 ];
 for (let index = 1; index < registeredOrder.length; index += 1) {

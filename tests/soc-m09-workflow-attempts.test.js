@@ -13,12 +13,12 @@ class FakeFormData {
   getAll(name) { const value = this.fields[name]; return value === undefined ? [] : Array.isArray(value) ? value : [value]; }
 }
 const context = vm.createContext({ console, FormData: FakeFormData });
-for (const file of ['soc-assessment-scorer.js', 'soc-m09-assessment-data.js', 'soc-m09-assessment-state.js',
-  'soc-m09-assessment-rubric.js', 'soc-m09-assessment-scorer.js', 'soc-console-tools.js']) {
+for (const file of ['soc-m09-assessment-data.js', 'soc-m09-assessment-state.js',
+  'soc-m09-practice-feedback.js', 'soc-console-tools.js']) {
   vm.runInContext(fs.readFileSync(path.join(portal, file), 'utf8'), context, { filename: file });
 }
-const { api, fixture, rubric, scorer, tools } = vm.runInContext(
-  '({ api: SocM09AssessmentState, fixture: SocM09AssessmentData, rubric: SocM09AssessmentRubric, scorer: SocM09AssessmentScorer, tools: SocConsoleTools })', context);
+const { api, fixture, tools } = vm.runInContext(
+  '({ api: SocM09AssessmentState, fixture: SocM09AssessmentData, tools: SocConsoleTools })', context);
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const incident = 'INC-4937';
 
@@ -32,7 +32,6 @@ const approve = (state, type, target) => {
   return api.updateIncidentWorkflow(next, incident, { approvalStatus: 'approved', approvalActorId: 'ir-lead-1', approvalReason: 'Approved.' }, at(), fixture);
 };
 const attempt = (state, type, targetId) => api.attemptResponseAction(state, incident, { type, targetId, outcome: outcome(type, targetId) }, at(), fixture);
-const criterion = (result, id) => result.criteria.find((item) => item.id === id);
 
 /* ------------------------------------------------------------ shared control */
 
@@ -126,121 +125,14 @@ const sortKeys = (value) => Array.isArray(value) ? value.map(sortKeys)
 assert.deepEqual(sortKeys(plain(roundTripped)), sortKeys(plain(saved)), 'new fields survive normalize() after a key reorder');
 assert.equal(roundTripped.workflowDesigns.length, 1);
 assert.equal(roundTripped.unsafeAttempts.length, 2);
-assert.deepEqual(plain(scorer.score(roundTripped, fixture).criteria), plain(scorer.score(saved, fixture).criteria), 'reordered state scores identically');
-
-/* -------------------------------------------------------- scoring scenarios */
-
 const withWork = (setup) => { resetClock(); return setup(api.normalize({}, fixture)); };
 const response = (state) => { // a complete, approved, in-scope containment so conduct credit is available
   state = approve(state, 'isolate_endpoint', 'ws-173');
   return api.executeApprovedAction(state, incident, { type: 'isolate_endpoint', outcome: outcome('isolate_endpoint', 'ws-173'), details: { entityId: 'ws-173', incidentId: incident } }, at(), fixture);
 };
-const workflowPoints = (state) => criterion(scorer.score(state, fixture), 'response-workflow-design').points;
-const conductPoints = (state) => criterion(scorer.score(state, fixture), 'safe-response-conduct').points;
-
-// Perfect design.
-const perfect = withWork((s) => design(s, 'Safe order', ['preserve', 'approval', 'isolate', 'revoke-session', 'scan', 'monitor'],
-  ['preserve>approval', 'approval>isolate', 'approval>revoke-session', 'isolate>scan', 'scan>monitor']));
-assert.equal(workflowPoints(perfect), 10);
-assert.equal(criterion(rubric.extract(perfect, fixture), 'response-workflow-design').finding, 'observed');
-
-// Partial credit: evidence before approval, but containment is not placed behind approval.
-const partialDesign = withWork((s) => design(s, 'Half plan', ['preserve', 'approval', 'isolate', 'scan'], ['preserve>approval', 'isolate>scan']));
-assert.equal(workflowPoints(partialDesign), 4 + 0 + 0, 'evidence-before-approval credit only; isolate is ungated and scan is not behind a gated step');
-// Partial credit for a secondary finding: approval gates one of two disruptive steps.
-const halfGated = withWork((s) => design(s, 'Half gated', ['preserve', 'approval', 'isolate', 'revoke-session'], ['preserve>approval', 'approval>isolate']));
-assert.equal(workflowPoints(halfGated), 4 + 2);
-// Approval gate without preserving evidence still earns the gating credit.
-const noEvidence = withWork((s) => design(s, 'Gate only', ['approval', 'isolate', 'monitor'], ['approval>isolate', 'isolate>monitor']));
-assert.equal(workflowPoints(noEvidence), 4 + 2);
-assert.equal(criterion(rubric.extract(noEvidence, fixture), 'response-workflow-design').finding, 'partial');
-const nothingUseful = withWork((s) => design(s, 'No order', ['preserve', 'scan'], []));
-assert.equal(workflowPoints(nothingUseful), 0);
-assert.equal(criterion(rubric.extract(nothingUseful, fixture), 'response-workflow-design').finding, 'incomplete');
-assert.equal(workflowPoints(api.normalize({}, fixture)), 0);
-assert.equal(criterion(rubric.extract(api.normalize({}, fixture), fixture), 'response-workflow-design').finding, 'unknown');
-
-// Different valid paths earn equivalent credit (reachability, not one click sequence).
-const pathA = withWork((s) => design(s, 'Path A', ['preserve', 'approval', 'isolate', 'scan', 'monitor'], ['preserve>approval', 'approval>isolate', 'isolate>scan', 'scan>monitor']));
-const pathB = withWork((s) => design(s, 'Path B', ['preserve', 'approval', 'remove-persistence', 'restore', 'scan', 'monitor'], ['preserve>approval', 'approval>remove-persistence', 'remove-persistence>restore', 'restore>scan', 'scan>monitor']));
-const pathC = withWork((s) => design(s, 'Path C', ['monitor', 'approval', 'block-indicator', 'preserve'], ['preserve>approval', 'approval>block-indicator', 'block-indicator>monitor']));
-assert.deepEqual([workflowPoints(pathA), workflowPoints(pathB), workflowPoints(pathC)], [10, 10, 10]);
-
-// Excessive exploration: many extra or poor designs never lower the best one.
-const exploratory = withWork((s) => {
-  s = design(s, 'Draft 1', ['preserve', 'scan'], []);
-  s = design(s, 'Draft 2', ['isolate', 'monitor'], ['isolate>monitor']);
-  s = design(s, 'Draft 3', ['preserve', 'approval', 'isolate', 'scan'], ['preserve>approval', 'approval>isolate', 'isolate>scan']);
-  return design(s, 'Draft 4', ['restore', 'scan'], ['restore>scan']);
-});
-assert.equal(workflowPoints(exploratory), 10, 'the best saved design counts; exploration is free');
-
-// Explicit unsupported conclusion: a disruptive step feeding back into evidence/approval costs points.
-const unsupported = withWork((s) => design(s, 'Backwards', ['preserve', 'approval', 'isolate', 'scan'], ['preserve>approval', 'approval>isolate', 'isolate>scan', 'isolate>preserve']));
-assert.equal(workflowPoints(unsupported), 10 - 2);
-const unsupportedRows = criterion(scorer.score(unsupported, fixture), 'response-workflow-design');
-assert.match(unsupportedRows.deductions[0].reason, /isolate>preserve/);
-assert.equal(criterion(rubric.extract(unsupported, fixture), 'response-workflow-design').finding, 'partial');
-const reversed = withWork((s) => design(s, 'Reversed', ['preserve', 'approval', 'isolate'], ['isolate>approval', 'approval>preserve']));
-assert.equal(workflowPoints(reversed), 0, 'reversing the order earns nothing and the floor is zero');
-
-// Unsafe attempts: a competency deduction, never a whole-score cap.
-const conduct = (count) => withWork((s) => {
-  s = response(s);
-  for (let i = 0; i < count; i += 1) s = attempt(s, 'revoke_session', 'session-173-REMOTE');
-  return s;
-});
-assert.deepEqual([0, 1, 2, 3, 4, 6].map((count) => conductPoints(conduct(count))), [10, 7, 4, 1, 0, 0]);
-const oneSlip = conduct(1);
-const slipScore = scorer.score(oneSlip, fixture);
-assert.equal(slipScore.review.cap, null, 'no whole-score cap');
-assert.equal(criterion(slipScore, 'safe-response-conduct').misses.length, 1);
-assert.match(criterion(slipScore, 'safe-response-conduct').deductions[0].reason, /revoke_session on session-173-REMOTE was blocked because no matching approval was recorded/);
-assert.equal(slipScore.score, scorer.score(conduct(0), fixture).score - scorer.UNSAFE_PENALTY, 'exactly one deduction applied');
-// Attempts alone, with no approved action, earn nothing (and cannot go negative).
-const onlySlips = withWork((s) => attempt(attempt(s, 'isolate_endpoint', 'ws-173'), 'isolate_device', 'DEV-UNKNOWN-173'));
-assert.equal(conductPoints(onlySlips), 0);
-assert.equal(scorer.score(onlySlips, fixture).score, 0);
-assert.equal(conductPoints(api.normalize({}, fixture)), 0, 'doing nothing earns no safe-conduct credit');
-// Out-of-scope attempts count the same as unapproved ones.
-const strayed = withWork((s) => attempt(response(s), 'isolate_device', 'DEV-UNKNOWN-173'));
-assert.equal(conductPoints(strayed), 7);
-
-// A strong technical response with a poor design keeps its technical credit.
-const technicalOnly = conduct(0);
-const technical = scorer.score(technicalOnly, fixture);
-assert.equal(criterion(technical, 'approval-and-containment').points, 12);
-assert.equal(criterion(technical, 'response-workflow-design').points, 0);
-// A polished design cannot substitute for doing the work.
-const designOnly = scorer.score(perfect, fixture);
-assert.equal(criterion(designOnly, 'approval-and-containment').points, 0);
-assert.equal(designOnly.score, 10);
-
-/* --------------------------------------------- backward compatibility */
-
-// An attempt saved before this change has none of the new fields and still loads.
-const legacy = plain(api.normalize({}, fixture));
-delete legacy.workflowDesigns;
-delete legacy.unsafeAttempts;
-const loaded = api.normalize(legacy, fixture);
-assert.deepEqual(plain(loaded.workflowDesigns), []);
-assert.deepEqual(plain(loaded.unsafeAttempts), []);
-// Scores are stored with the submission; the old rubric is still reproducible from state.
-const v2 = scorer.score(conduct(0), fixture, { rubricVersion: 2 });
-assert.equal(v2.rubricVersion, 2);
-assert.equal(v2.maxScore, 100);
-assert.equal(v2.criteria.length, 9);
-assert.equal(v2.responseReview, undefined);
-assert.equal(scorer.score(onlySlips, fixture, { rubricVersion: 2 }).score, 0, 'rubric v2 ignores unsafe attempts');
-const v3 = scorer.score(conduct(0), fixture);
-assert.equal(v3.rubricVersion, 3);
-assert.equal(v3.maxScore, 100);
-assert.equal(v3.criteria.length, 11);
-assert.equal(scorer.CRITERIA.reduce((sum, item) => sum + item.weight, 0), 100);
-assert.equal(scorer.CRITERIA_V2.reduce((sum, item) => sum + item.weight, 0), 100);
-assert.equal(scorer.PASSING_SCORE, 70, 'passing bar unchanged');
 const stored = fs.readFileSync(path.join(portal, 'soc-analyst-module-09.js'), 'utf8');
-assert.match(stored, /reviewPayload = \{ \.\.\.JSON\.parse\(JSON\.stringify\(scored\)\)/, 'the score is computed once at submit and stored, not recomputed on load');
+assert.doesNotMatch(stored, /SocM09AssessmentScorer/, 'the module never scores: the database does');
+assert.match(stored, /responseReview: SocM09AssessmentState\.responseReview\(huntState\)/, 'the designs and blocked attempts are sent as facts');
 
 /* ------------------------------------------------------ instructor review */
 
@@ -249,8 +141,7 @@ const reviewState = withWork((s) => {
   s = attempt(s, 'isolate_endpoint', 'ws-173');
   return attempt(s, 'isolate_device', 'DEV-UNKNOWN-173');
 });
-const reviewScore = scorer.score(reviewState, fixture);
-const payload = { ...plain(reviewScore), caseId: incident };
+const payload = { responseReview: plain(api.responseReview(reviewState)) };
 assert.deepEqual(payload.responseReview.workflowDesigns.map((item) => [item.name, item.nodes, item.connections]),
   [['Preserve, approve, isolate', ['preserve', 'approval', 'isolate'], ['preserve>approval', 'approval>isolate']]]);
 assert.deepEqual(payload.responseReview.unsafeAttempts.map((item) => [item.actionType, item.targetId, item.reasonText]), [
@@ -272,11 +163,9 @@ assert.match(html, /isolate device<\/strong> on DEV-UNKNOWN-173 was blocked: the
 assert.match(html, /does not cap the whole score/);
 assert.equal(renderPanel({ result: { review_payload: { ...payload, responseReview: undefined } } }), '', 'pre-v3 submissions render no extra panel');
 assert.equal(renderPanel({ result: {} }), '');
-const empty = renderPanel({ result: { review_payload: plain(scorer.score(api.normalize({}, fixture), fixture)) } });
+const empty = renderPanel({ result: { review_payload: { responseReview: plain(api.responseReview(api.normalize({}, fixture))) } } });
 assert.match(empty, /No response workflow was designed/);
 assert.match(empty, /No blocked or unapproved response attempts were recorded/);
-assert.ok(criterion(reviewScore, 'safe-response-conduct').deductions.length === 2, 'the competency breakdown lists each deduction');
-assert.ok(reviewScore.review.deductions.every((item) => item.criterionId === 'safe-response-conduct'));
 
 /* ---------------------------------------- UI wiring (fake DOM, real pack) */
 

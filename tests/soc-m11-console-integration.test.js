@@ -8,14 +8,14 @@ const page = fs.readFileSync(path.join(root, 'portal/index.html'), 'utf8');
 const moduleJs = fs.readFileSync(path.join(root, 'portal/soc-analyst-module-11.js'), 'utf8');
 
 const moduleTag = page.indexOf('soc-analyst-module-11.js');
-for (const name of ['soc-m11-assessment-data.js', 'soc-m11-assessment-state.js', 'soc-m11-assessment-rubric.js', 'soc-m11-assessment-scorer.js']) {
+for (const name of ['soc-m11-assessment-data.js', 'soc-m11-assessment-state.js']) {
   assert.ok(page.indexOf(name) >= 0 && page.indexOf(name) < moduleTag, `${name} loads before the M11 page`);
 }
 for (const id of ['m04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10']) {
   assert.match(moduleJs, new RegExp(`id: '${id}'`), `M11 carries the ${id} workspace`);
 }
 assert.match(moduleJs, /extraTabs: \[\['operations', 'Operations'\], \['reporting', 'Reporting'\]\]/);
-assert.match(moduleJs, /SocM11AssessmentScorer\.score\(moduleElevenOpsState, SocM11AssessmentData\)/);
+assert.doesNotMatch(moduleJs, /SocM11AssessmentScorer/, 'the module never scores: the database does');
 const panel = moduleJs.slice(moduleJs.indexOf('function moduleElevenAssessmentLabPanel()'), moduleJs.indexOf('\nfunction moduleElevenAdditionalLabs()'));
 assert.doesNotMatch(panel, /caseRecordPane|m11-assessment-form|data-m11-submit-case/, 'legacy duplicate case form is not rendered');
 assert.doesNotMatch(panel, /missionNextLabLaunchGroup/, 'imported labs are not embedded in the scored Assessment Lab');

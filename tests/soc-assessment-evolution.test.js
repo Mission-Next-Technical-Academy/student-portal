@@ -7,11 +7,6 @@ const assert = require('assert');
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '..', 'portal', 'soc-assessment-scorer.js'), 'utf8'),
-  ctx,
-  { filename: 'soc-assessment-scorer.js' },
-);
-vm.runInContext(
   fs.readFileSync(path.join(__dirname, '..', 'portal', 'soc-assessment-evolution.js'), 'utf8'),
   ctx,
   { filename: 'soc-assessment-evolution.js' },
@@ -59,19 +54,6 @@ t('capstone includes the full integrated environment', () => {
   const capabilities = evolution.capabilitiesThrough('soc-12');
   assert.ok(capabilities.includes('complete-soc-environment'));
   assert.ok(capabilities.includes('portfolio-report'));
-});
-
-t('scorer grants deterministic partial credit and caps critical misses', () => {
-  const domains = ['triage', 'query', 'response', 'closure'];
-  const partial = evolution.scoreDomains(domains, { triage: true, query: 0.5, response: 0.25, closure: false });
-  assert.strictEqual(partial.rawScore, 18);
-  assert.strictEqual(partial.score, 45);
-  assert.strictEqual(partial.passed, false);
-
-  const capped = evolution.scoreDomains(domains, { triage: true, query: true, response: true, closure: true }, { criticalMisses: ['closed before recovery validation'] });
-  assert.strictEqual(capped.rawScore, 40);
-  assert.strictEqual(capped.score, 69);
-  assert.strictEqual(capped.passed, false);
 });
 
 console.log(failures ? `\n${failures} failing` : '\nall passing');
