@@ -139,8 +139,23 @@ authorized read-only attempt review with the staging admin on 1 January 2027.
 The approval dialog now checks the current recommendation in case another
 reviewer rescored the work. A failed read warns that the score could not be
 verified. The synthetic server sheet test covers a cached 88% that became
-55%, a read failure and a confirmed missing score. Signed-in staging
-verification remains open.
+55%, a read failure and a confirmed missing score.
+
+### Signed-in recheck (1 January 2027)
+
+- Used `bin/dev.sh` with `target=STAGING` on combined staging `64ec8dd3`
+  plus #398 at `0cdba860`. Hosted staging still served `64ec8dd3`.
+- The instructor opened the approved capstone and saw its recommendation.
+  The warning function refreshed a stale browser value from staging. Playwright
+  simulated a lower recommendation, a missing row and a failed read in the
+  browser. Each produced the expected warning. No decision was submitted.
+- The instructor opened the older Module 1 sheet. A synthetic Module 3 row
+  rendered with the browser-score label and original score in the same session.
+  A historical Module 3 row in the staging queue is still needed.
+- Module 9 still showed the saved workflow in a separate student session.
+  The blocked student had 11 admin completion overrides. The completion guard
+  counts those modules against passing attempts. Check new submissions on a
+  student whose submitting module has no override.
 
 ## Merge checks (1 January 2027)
 
