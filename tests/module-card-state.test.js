@@ -361,7 +361,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   // Module 10's Lab 10.6 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-08-unfamiliar-problems').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-08-prove-it').kind, 'PROVE IT');
-  // Module 11's Lab 11.8 is Practice It since its Prove It moved the gate.
+  // Module 11's Lab 11.15 is Practice It since its Prove It moved the gate.
   assert.equal(meta('lab-its-09-security-incidents').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-09-prove-it').kind, 'PROVE IT');
   // Module 4's older labs, Module 5's Lab 5.14 and Module 6's Lab 6.13 are
@@ -371,7 +371,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
   assert.equal(meta('lab-its-03-prove-it').kind, 'PROVE IT');
   assert.equal(meta('lab-its-07-app-cert').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-07-prove-it').kind, 'PROVE IT');
-  // Module 7's Lab 7.8 too, since its Prove It moved the gate.
+  // Module 7's Lab 7.17 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-05-server-ad').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-05-prove-it').kind, 'PROVE IT');
   // Module 8's Lab 8.7 too, since its Prove It moved the gate.
@@ -542,12 +542,30 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m6, /3 Labs<\/span>/);
   assert.match(m6, /1 Flashcard Deck<\/span>/);
   assert.match(m6, /2 Hours<\/span>/);
+  // Module 7 (key its-05): twelve lessons and four checks, and its deck (2026-12-30).
+  const m7 = hdCard('its-05');
+  assert.match(m7, /16 Lessons &amp; Checks<\/span>/);
+  assert.match(m7, /3 Labs<\/span>/);
+  assert.match(m7, /1 Flashcard Deck<\/span>/);
+  assert.match(m7, /12 Hours<\/span>/);
+  // Module 8: nine lessons and four checks, and its deck (added 2026-12-29).
+  const m8 = hdCard('its-06');
+  assert.match(m8, /13 Lessons &amp; Checks<\/span>/);
+  assert.match(m8, /3 Labs<\/span>/);
+  assert.match(m8, /1 Flashcard Deck<\/span>/);
+  assert.match(m8, /6 Hours<\/span>/);
   // Module 9: nine lessons and four checks, and its deck (added 2026-12-30).
   const m9 = hdCard('its-04');
   assert.match(m9, /13 Lessons &amp; Checks<\/span>/);
   assert.match(m9, /3 Labs<\/span>/);
   assert.match(m9, /1 Flashcard Deck<\/span>/);
   assert.match(m9, /8 Hours<\/span>/);
+  // Module 11 (key its-09): ten lessons and four checks, and its deck (added 2026-12-30).
+  const m11 = hdCard('its-09');
+  assert.match(m11, /14 Lessons &amp; Checks<\/span>/);
+  assert.match(m11, /3 Labs<\/span>/);
+  assert.match(m11, /1 Flashcard Deck<\/span>/);
+  assert.match(m11, /2 Hours<\/span>/);
   const m4 = hdCard('its-02');
   // Module 4: twelve lessons and five checks, and its deck (added 2026-12-28).
   assert.match(m4, /1 Flashcard Deck<\/span>/);

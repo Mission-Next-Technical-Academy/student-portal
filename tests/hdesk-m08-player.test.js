@@ -29,7 +29,8 @@ const LabRuntime = run('LabRuntime');
 const player = run('ITS06_PLAYER');
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const READINGS = [1, 2, 3, 4];
+const READINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const NEW_READINGS = [5, 6, 7, 8, 9]; // Lessons 8.5 to 8.9 (2026-12-29)
 
 const user = (name) => ({
   userId: `user-${name}`, email: `${name}@test.invalid`, trackCode: 'HDESK',
@@ -59,12 +60,16 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => {
+    open(reading, i);
+    if (page.warm) run('M8.pickWarm')(page.warm.answer);
+    questionsOf(page).forEach((check, q) => pick(check.answer, q));
+  });
 }
-const checkCount = (reading) => player[reading].reduce((sum, page) => sum + questionsOf(page).length, 0);
+const checkCount = (reading) => player[reading].reduce((sum, page) => sum + questionsOf(page).length + (page.warm ? 1 : 0), 0);
 
 function testCoverage() {
-  // The saved lesson keys stay its-06-reading-1..4.
+  // The saved lesson keys stay its-06-reading-1..4, and the new ones follow.
   assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), READINGS);
   READINGS.forEach((reading) => {
     const { blocks } = run('M8.reading')(reading);
@@ -84,13 +89,26 @@ function testCoverage() {
     });
   });
   // Pages and questions per page, as the plan lists them.
-  assert.equal(READINGS.map((n) => player[n].length).join(), '5,3,5,5');
-  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '12121,221,12121,21211');
+  assert.equal(READINGS.map((n) => player[n].length).join(), '5,3,5,5,2,3,3,3,3');
+  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '12121,221,12121,21211,33,333,333,333,333');
+  // The new lessons: 14 pages, 42 page checks, 5 warm-ups, 14 activities.
+  const pages = NEW_READINGS.flatMap((n) => player[n]);
+  assert.equal(pages.length, 14);
+  assert.equal(pages.flatMap(questionsOf).length, 42);
+  assert.equal(pages.flatMap(questionsOf).filter((check) => check.options.length === 3).length, 42);
+  assert.equal(pages.filter((page) => page.warm).length, 5);
+  assert.ok(NEW_READINGS.every((n) => player[n][0].warm && player[n][0].warm.options.length === 3), 'each new lesson opens with a warm-up');
+  assert.equal(pages.flatMap((page) => [...Object.values(page.swap || {}), ...Object.values(page.after || {})]).length, 14);
   const titles = (n) => copy(player[n].map((page) => page.title || run('M8.reading')(n).blocks[page.h].h5));
   assert.deepEqual(titles(1), ['Four States That Look Alike', 'Locked Out and Disabled', 'Account Expired and Password Expired', 'The Habit and How Strong the Check Must Be', 'Read, Then Act']);
   assert.deepEqual(titles(2), ['Groups Grant Access', 'Joiners, Movers and Leavers', 'The License Group and Distribution Lists']);
   assert.deepEqual(titles(3), ['One Identity, Two Places', 'Two Consoles, Licenses and Service Health', 'MFA and a Replaced Phone', 'Sign-in Logs and Shared Mailboxes', 'Four Objects That Sound Alike']);
   assert.deepEqual(titles(4), ['How a Phone Connects', 'Company Phone or Personal Phone', 'Compliance, Sync and Data Caps', 'Side by Side', 'Phone Connections and Missing Work Mail']);
+  assert.deepEqual(titles(5), ['3G, 4G and 5G', 'Cloud Words on a Microsoft 365 Ticket']);
+  assert.deepEqual(titles(6), ['Email and Files', 'Working Together', 'From Active Directory to the Cloud']);
+  assert.deepEqual(titles(7), ['Locking the Screen', 'Profiles, Updates and Protection', 'When the Phone Is Gone']);
+  assert.deepEqual(titles(8), ['Apps and Updates That Fail', 'Slow, Hot and Restarting', 'Connections and the Screen']);
+  assert.deepEqual(titles(9), ['Where Bad Apps Come From', 'Nine Signs on a Phone', 'What You Do, and What the SOC Does']);
 }
 
 function testEveryPageDraws() {
@@ -140,8 +158,13 @@ async function testGatingAndSave() {
     html = view(u);
     assert.match(html, new RegExp(`8\\.${n} · Done[\\s\\S]*You Finished the Lesson[\\s\\S]*All ${checkCount(n)} checks answered`));
     const own = readingOf(n).comingUp;
-    assert.ok(own, `lesson 8.${n} has its own Coming up line`);
-    assert.ok(html.includes(esc(own)), `8.${n}’s Done card shows its own Coming up`);
+    if (NEW_READINGS.includes(n)) {
+      // The new lessons have no lab line: none of an earlier one shows.
+      assert.ok(!html.includes('Coming up in your lab'), `8.${n} shows no Coming up`);
+    } else {
+      assert.ok(own, `lesson 8.${n} has its own Coming up line`);
+      assert.ok(html.includes(esc(own)), `8.${n}’s Done card shows its own Coming up`);
+    }
     const next = steps[n];
     assert.match(html, new RegExp(`Next: ${next.num.replace('.', '\\.')} · ${next.title.replace(/[+()]/g, '\\$&')}`));
   }
