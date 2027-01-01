@@ -101,8 +101,8 @@ function testCoverage() {
   assert.equal(its04Q('Q?', '✗ A — a', '✓ B — b', '✗ C — c').answer, 1, 'one ✓ is the answer');
   // Pages and questions per page, as the plan lists them.
   assert.equal(READINGS.map((n) => player[n].length).join(), '10,4,8,7,4,4,4,2,3');
-  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '1121111111,1111,11211211,1111121,1111,3333,3333,33,333');
-  assert.equal(READINGS.reduce((sum, n) => sum + player[n].reduce((s, page) => s + questionsOf(page).length, 0), 0), 76, '76 page checks in all');
+  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '1121111111,1111,11211211,1111121,1111,3433,3333,33,333');
+  assert.equal(READINGS.reduce((sum, n) => sum + player[n].reduce((s, page) => s + questionsOf(page).length, 0), 0), 77, '77 page checks in all');
   const titles = (n) => copy(player[n].map((page) => page.title));
   assert.deepEqual(titles(1), ['The Path to the Router', 'Power, Wi-Fi and the Router', 'How the Internet Arrives, and Network Sizes', 'Cables and Their Connectors', 'Who Does the Physical Work', 'The Boxes on the Way Out', 'Cables and Connectors at a Glance', 'Tools You’ll Hear About', 'Connections and Network Types', 'The Whole Path, and Name It']);
   assert.deepEqual(titles(2), ['Four Numbers Every Device Needs', 'Private, Public and IPv6', 'How an Address Arrives', 'Read an Address']);

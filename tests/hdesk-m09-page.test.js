@@ -806,14 +806,11 @@ function testCheckContent() {
   // The facts the addendum wants in a check as well as on a page.
   const asked = JSON.stringify([...Object.values(all).map((check) => check.questions), READINGS.map((n) => PLAYER[n])]);
   const taught = READINGS.flatMap((n) => PLAYER[n].map((_, i) => lessonPage(n, i))).join('') + JSON.stringify(copy(run('ITS04_ENGINE_LESSONS')));
-  const both = [/127\.0\.0\.1/, /Cat 5\b/, /Cat 7\b/, /Cat 8\b/, /55 m/, /802\.11a\b/, /802\.11b\b/, /802\.11g\b/, /15\.4 W/, /30 W/, /60 W/, /90 W/, /Thunderbolt 2/, /Thunderbolt 3/, /Thunderbolt 4/, /Thunderbolt 5/];
+  const both = [/127\.0\.0\.1/, /Cat 5\b/, /Cat 7\b/, /Cat 8\b/, /55 m/, /802\.11a\b/, /802\.11b\b/, /802\.11g\b/, /15\.4 W/, /30 W/, /60 W/, /90 W/, /Thunderbolt 1\b/, /Thunderbolt 2/, /Thunderbolt 3/, /Thunderbolt 4/, /Thunderbolt 5/];
   both.forEach((fact) => {
     assert.match(taught, fact, `${fact} is on a lesson page`);
     assert.match(asked, fact, `${fact} is in a check`);
   });
-  // Thunderbolt 1 is taught, and the approved wording gives it no question
-  // (reported 2026-12-30; Thunderbolt 5 and 90 W appear only as wrong choices).
-  assert.match(taught, /Thunderbolt 1\b|<td>1<\/td>|\["1",/, 'Thunderbolt 1 is on a lesson page');
 }
 
 async function testKnowledgeCheck(id, num, nextText, total, pass) {
