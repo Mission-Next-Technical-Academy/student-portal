@@ -76,14 +76,14 @@ create function pg_temp.scores(p_triage int, p_investigation int, p_diagnosis in
     jsonb_build_object('id','documentation','label','Documentation and communication','points',28,'earned',p_documentation,'justification',case when p_documentation < 28 then 'Partial: reason given.' else '' end));
 $$;
 create function pg_temp.submit(p_user uuid, p_at timestamptz, p_score numeric default null) returns uuid language plpgsql as $$
-declare v_id uuid;
+declare v_id uuid := gen_random_uuid();
 begin
-  insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
-    values (p_user, 'HDESK', 'lab-its-01-prove-it', 'complete', p_score, '{"kind":"hdesk-prove","userReply":"A reply."}'::jsonb, 'hdesk-its-01-prove-v1', 'instructor-review-v1', p_at, p_at)
-    returning id into v_id;
+  insert into public.lab_attempts (id, user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
+    values (v_id, p_user, 'HDESK', 'lab-its-01-prove-it', 'complete', p_score, '{"kind":"hdesk-prove","userReply":"A reply."}'::jsonb, 'hdesk-its-01-prove-v1', 'instructor-review-v1', p_at, p_at);
   return v_id;
 end $$;
-create function pg_temp.latest(p_user uuid) returns uuid language sql as $$
+-- Runs as its owner: a student can't read their own pending row (20261231053220).
+create function pg_temp.latest(p_user uuid) returns uuid language sql security definer as $$
   select id from public.lab_attempts where user_id = p_user and lab_key = 'lab-its-01-prove-it' order by completed_at desc, id desc limit 1;
 $$;
 create function pg_temp.verified(p_user uuid) returns boolean language sql as $$
@@ -99,8 +99,10 @@ select pg_temp.check(public.lab_pass_mark() = 70, 'the pass mark is 70');
 -- ------------------------------------------------------------ a waiting attempt
 select pg_temp.act_as('1');
 select pg_temp.submit('f0000000-0000-0000-0000-000000000001', '2026-10-30 10:00+00', 100);
-select pg_temp.check((select score is null and pass_threshold = public.lab_pass_mark() from public.lab_attempts where user_id = auth.uid() and lab_key = 'lab-its-01-prove-it'),
+select pg_temp.act_clear();
+select pg_temp.check((select score is null and pass_threshold = public.lab_pass_mark() from public.lab_attempts where user_id = 'f0000000-0000-0000-0000-000000000001' and lab_key = 'lab-its-01-prove-it'),
   'a score the student sends is not kept on this lab');
+select pg_temp.act_as('1');
 select pg_temp.expect_error($$insert into public.lab_attempt_grades (lab_attempt_id, decision, official_score, created_by)
     values (pg_temp.latest('f0000000-0000-0000-0000-000000000001'), 'approved', 100, auth.uid())$$, null, 'a student cannot write a grade');
 select pg_temp.expect_error($$select public.record_lab_grade(pg_temp.latest('f0000000-0000-0000-0000-000000000001'), 'approved', pg_temp.scores(22,11,11,28,28))$$,

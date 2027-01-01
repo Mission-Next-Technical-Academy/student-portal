@@ -36,7 +36,7 @@ begin
 end $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
--- First capstone submission, exactly the three writes the portal makes.
+-- An older capstone submission: the three rows the portal used to write.
 set local role authenticated;
 select pg_temp.act(1);
 insert into public.lab_attempts (id, user_id, lab_key, track_code, state, score, result, completed_at) values
@@ -44,8 +44,10 @@ insert into public.lab_attempts (id, user_id, lab_key, track_code, state, score,
 insert into public.portfolio_artifacts (id, user_id, track_code, module_key, lab_key, kind, title, content, submitted_by, submitted_at) values
   ('c2820000-0000-0000-0000-000000000001', auth.uid(), 'SOCAN', 'soc-12', 'lab-capstone', 'capstone_report', 'Attempt 1',
    '{"responses":"my work","score":91,"breakdown":{"a":1},"reviewPayload":{"s":91},"feedback":["x"],"criticalErrors":[],"hintPenalty":0,"attemptNumber":1,"passedAutomatedGate":true}', auth.uid(), now() - interval '3 hours') returning id;
+reset role; -- older row: a student can no longer insert one (20261231081127)
 insert into public.capstone_submissions (user_id, track_code, stage, answers, score, submitted_at, critical_error_count, passed_critical_error_gate, pass_threshold)
   values (auth.uid(), 'SOCAN', 12, '{"score":91}', 91, now() - interval '3 hours', 0, true, 70);
+set local role authenticated;
 
 select pg_temp.check((select count(*) = 0 from public.lab_attempts), 'pending attempt is not in the table for its learner');
 select pg_temp.check((select count(*) = 1 and bool_and(score is null and pass_threshold is null and result = '{}' and state = 'submitted' and completed_at is not null)
@@ -88,8 +90,10 @@ insert into public.lab_attempts (id, user_id, lab_key, track_code, state, score,
   ('b2820000-0000-0000-0000-000000000002', auth.uid(), 'lab-capstone', 'SOCAN', 'complete', 77, '{"criticalErrors":[]}', now() - interval '1 hour');
 insert into public.portfolio_artifacts (id, user_id, track_code, module_key, lab_key, kind, title, content, submitted_by, submitted_at) values
   ('c2820000-0000-0000-0000-000000000002', auth.uid(), 'SOCAN', 'soc-12', 'lab-capstone', 'capstone_report', 'Attempt 2', '{"responses":"again","score":77}', auth.uid(), now() - interval '1 hour');
+reset role; -- older row: a student can no longer insert one (20261231081127)
 insert into public.capstone_submissions (user_id, track_code, stage, answers, score, submitted_at, critical_error_count, passed_critical_error_gate, pass_threshold)
   values (auth.uid(), 'SOCAN', 12, '{"score":77}', 77, now() - interval '1 hour', 0, true, 70);
+set local role authenticated;
 select pg_temp.check((select count(*) = 2 and count(score) = 1 and max(score) = 91 from public.lab_attempts_readable), 'resubmission score is withheld');
 select pg_temp.check((select overall_score = 91 from public.capstone_scorecard), 'scorecard ignores the unreviewed resubmission');
 select pg_temp.check(public.read_portfolio_artifact_content('c2820000-0000-0000-0000-000000000002') = '{"responses":"again"}', 'resubmitted artifact is redacted');

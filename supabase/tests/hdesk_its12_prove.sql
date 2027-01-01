@@ -249,11 +249,10 @@ select pg_temp.check((select count(*) = 1 and bool_and((answers->>'withdrawn')::
 select pg_temp.check(not exists (select 1 from public.capstone_scorecard where user_id = 'c2000000-0000-0000-0000-000000000001' and overall_score is not null),
   'and the scorecard no longer counts it');
 
--- The SOC capstone keeps its own browser insert.
+-- Since 20261231081127 the SOC capstone row is written by the server too.
 select pg_temp.act_as(3);
-insert into public.capstone_submissions (user_id, track_code, stage, answers, score, passed_critical_error_gate)
-  values (auth.uid(), 'SOCAN', 12, '{}'::jsonb, 80, true);
-select pg_temp.check(true, 'a SOC student can still write their own capstone row');
+select pg_temp.expect_error($$insert into public.capstone_submissions (user_id, track_code, stage, answers, score, passed_critical_error_gate)
+  values (auth.uid(), 'SOCAN', 12, '{}'::jsonb, 80, true)$$, '42501', 'a SOC student cannot insert their own capstone row');
 select pg_temp.act_clear();
 
 \o
