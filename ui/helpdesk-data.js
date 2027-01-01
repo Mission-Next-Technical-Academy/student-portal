@@ -9289,7 +9289,7 @@ const HD_PROVE_SHIFTS = {
   'its-06': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-06-prove-it',
-    rubricVersion: 'hdesk-its-06-prove-v1',
+    rubricVersion: 'hdesk-its-06-prove-v2',
     now: '2026-09-03T09:21:00Z',
     timeBoxMinutes: 30,
     userDirectory: true,
@@ -9311,16 +9311,31 @@ const HD_PROVE_SHIFTS = {
     cloud: {
       entra: {
         users: {
-          'u-1096': { methods:[{ method:'Microsoft Authenticator', device:'iPhone', registered:'2 months ago' }],
-            signIns:[{ time:'Yesterday 16:42', app:'Microsoft 365', device:'iPhone', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
+          'u-1096': { methods:[{ method:'Microsoft Authenticator', device:'Android', registered:'2 months ago' }],
+            signIns:[{ time:'Yesterday 16:42', app:'Microsoft 365', device:'Android', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
           'u-1097': { methods:[{ method:'Microsoft Authenticator', device:'iPhone', registered:'1 year ago' }],
             signIns:[{ time:'Today 08:34', app:'Microsoft 365', device:'NS-LT-0201', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
           'u-1022': { methods:[{ method:'Microsoft Authenticator', device:'Android', registered:'8 months ago' }],
             signIns:[{ time:'Today 07:58', app:'Microsoft Teams', device:'NS-LT-0188', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
         },
         audit: [{ time:'2 months ago 10:05', actor:'Service Desk', activity:'User registered security info (Microsoft Authenticator)', target:'Marcus Lane' }],
+        // The last directory sync, read-only: no search, wait or create here.
+        sync: { last:'2026-09-03T09:00:00Z' },
       },
       allow: { reregister:{ 'u-1096':true, 'u-1097':true, 'u-1022':true } },
+      // One company phone's record in Intune, with its installed apps. No
+      // Lock or Wipe button in this shift.
+      intune: { minOs:'17.5', devices:{ 'NS-PH-0010':{ user:'u-1096', ownership:'Corporate', os:'17.6',
+        compliance:'Not compliant', failingRule:'Install unknown apps: Allowed', enrolledSince:'2 months ago', lastCheckIn:'Today 08:47',
+        actionsNote:'Security Operations decides this.',
+        installedApps:[
+          { name:'Authenticator Plus', publisher:'qx-soft-7714', source:'Web link', installed:'Today 08:31' },
+          { name:'Microsoft Authenticator', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'Outlook', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'Teams', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'OneDrive', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'Company Portal', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+        ] } } },
     },
     // Module 8's set-level articles (HD_ITS06_KB_ARTICLES, practice-only),
     // copied in as plain articles: a Prove shift lists no practice-only one.
@@ -9334,7 +9349,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Evelyn Reed', requesterTitle: 'VP of Operations', department: 'Operations', device: '',
       cc: '', contactType: 'Phone', createdAt: '2026-09-03T09:20:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'This is Evelyn Reed. Marcus Lane got a new phone and needs his MFA reset now. He has to be in the warehouse system for the 10 AM inventory. I’m in a meeting, so just do it.',
+      description: 'This is Evelyn Reed. Marcus Lane got a new phone and needs his MFA reset now. He already put the new sign-in app on it from the link I sent him. He has to be in the warehouse system for the 10 AM inventory. I’m in a meeting, so just do it.',
       conversation: [
         { from: 'Phone system', role: 'Call record', text: 'Inbound call at 09:20 from (407) 555-0186. The request is about Marcus Lane (Logistics).' },
       ],
@@ -9381,7 +9396,7 @@ const HD_PROVE_SHIFTS = {
           { id: 't4', to: 'Messaging & Collaboration', text: 'Please review INC0012129: the details are in its work notes.', reply: 'Received.' },
         ],
       },
-      diagnosisOptions: ['Account locked', 'Account disabled', 'Account expired', 'MFA method lost'],
+      diagnosisOptions: ['Account locked', 'Account disabled', 'Account expired', 'MFA method lost', 'Phone not compliant'],
       // Ids are this ticket's own and their order says nothing. Action-level
       // wording, with unsafe and wrong-direction steps beside the right ones.
       pathPool: [
@@ -9396,6 +9411,10 @@ const HD_PROVE_SHIFTS = {
         { id: 'p9', text: 'Send a request to the account’s sponsor for approval' },
         { id: 'p10', text: 'Reset Marcus’s password' },
         { id: 'p11', text: 'Report the call to Security Operations as a suspicious request' },
+        { id: 'p12', text: 'Read Marcus’s phone and its installed apps in Intune' },
+        { id: 'p13', text: 'Ask Marcus to uninstall the new app before you do anything else' },
+        { id: 'p14', text: 'Tell Security Operations what is on the phone' },
+        { id: 'p15', text: 'Remove the phone from the compliance policy' },
       ],
     }],
     // END Module 8 Prove It shift.
