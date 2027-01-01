@@ -172,6 +172,13 @@ fresh contexts and reloaded with the cache disabled. Staging reported
 "Maximum active sessions reached" on sign-in. Both roles remained on the
 login page. Persistence after the purge is unverified.
 
+The login cap is two open sessions for students and instructors. Clearing the
+browser leaves those sessions open on the server. In the migrations, a job runs
+every 5 minutes and closes sessions idle for more than 60 minutes. Wait at least
+65 minutes after the last activity, and sign out normally between runs.
+Sign-in was not retried in the 22:40 CET session on 1 January 2027, because
+the purge was too recent.
+
 1. Once the sessions expire, sign in again and hard-refresh both pages.
    Compare the Module 1 evidence count, ticket fields and notes, Module 9
    workflow and Module 12 status with the saved state. Check the instructor
@@ -190,6 +197,22 @@ login page. Persistence after the purge is unverified.
 - The three SQL fixture changes below are in `ecf4ec78` on the combined
   staging branch only. Have the owners land them in the release branches
   and rerun the SQL suite together. Get #398 reviewed after staging passes.
+
+### Trial merge (1 January 2027)
+
+Combined `master` at `0c47eeab`, #286 at `d5f3317f`, #397 at `415e251d` and
+#398 at `f3bde821` in a throwaway local clone. Nothing from it was pushed.
+
+- The only conflict was in `bin/ci-check.sh`, between #286 and #397. Each adds
+  a test at the same place. Keep both lines. `portal/app.js` and
+  `portal/index.html` merged without conflicts.
+- Code checks passed 195/195 on the combined tree. The concurrency, read routing,
+  server sheet and public scoring file tests each appear once in the gate.
+- The four new migrations sort after the newest one on `master`:
+  `20261231051640`, `20261231053220`, `20261231081127`, `20261231081600`.
+- The SQL suite was not run on this tree. It lacks the fixture changes in
+  `ecf4ec78`, which are still on combined staging only.
+- #286, #397 and #398 are still drafts and behind `master`.
 
 ## Needs another owner (31 December 2026)
 
