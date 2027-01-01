@@ -31,6 +31,10 @@ const SIM_ORIGIN = ['127.0.0.1', 'localhost'].includes(location.hostname)
   ? 'http://127.0.0.1:8767/'
   : location.origin + location.pathname.replace(/[^/]*$/, '') + 'sim/';
 
+// Every column but content, which can hold unreviewed scores and is read only
+// through read_portfolio_artifact_content().
+const PORTFOLIO_ARTIFACT_COLUMNS = 'id, user_id, track_code, kind, title, storage_path, created_at, module_key, lab_key, submitted_by, submitted_at, artifact_version, supersedes_artifact_id, content_sha256, rubric_version, scoring_engine_version, pass_threshold';
+
 /* ---------------------------------------------------------------- session */
 
 function loginIdToEmail(loginId) {
@@ -3537,7 +3541,7 @@ async function fetchStudentProgressBundle(userId, trackCode) {
     mntSupabase.from('lab_attempts').select('*').eq('user_id', userId).eq('track_code', trackCode),
     mntSupabase.from('capstone_submissions').select('*').eq('user_id', userId).eq('track_code', trackCode).order('stage', { ascending: true }),
     mntSupabase.from('capstone_scorecard').select('*').eq('user_id', userId).eq('track_code', trackCode).maybeSingle(),
-    mntSupabase.from('portfolio_artifacts').select('*').eq('user_id', userId).eq('track_code', trackCode).order('submitted_at', { ascending: false }),
+    mntSupabase.from('portfolio_artifacts').select(PORTFOLIO_ARTIFACT_COLUMNS).eq('user_id', userId).eq('track_code', trackCode).order('submitted_at', { ascending: false }),
     mntSupabase.from('capstone_reviews').select('*').eq('user_id', userId).eq('track_code', trackCode).order('created_at', { ascending: false }),
     mntSupabase.from('students').select('is_enrolled, enrollment_date, withdrawal_date, scheduled_start_date, completion_date').eq('user_id', userId).maybeSingle(),
     // Added by the local-only fixed-credit migration. Keep a missing, not-yet-

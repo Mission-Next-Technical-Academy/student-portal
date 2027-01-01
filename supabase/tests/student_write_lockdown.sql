@@ -60,18 +60,24 @@ select auth.uid(), lab_key, 'SOCAN', 'complete', 100,
        '{"simulator_performance":{"actions":[1]}}'::jsonb, 0, now(), now(), auth.uid(), false
 from public.course_module_labs where track_code = 'SOCAN';
 
-select pg_temp.check((select count(*) = 0 from public.lab_attempts where user_id = auth.uid() and (reviewed_at is not null or reviewed_by is not null)),
+-- Checked on the stored rows: a learner no longer reads their own pending rows here.
+reset role;
+select pg_temp.check((select count(*) > 0 from public.lab_attempts where user_id = 'a0000000-0000-0000-0000-000000000001'), 'the forged rows were stored');
+select pg_temp.check((select count(*) = 0 from public.lab_attempts where user_id = 'a0000000-0000-0000-0000-000000000001' and (reviewed_at is not null or reviewed_by is not null)),
   'student insert cannot carry review fields');
-select pg_temp.check((select bool_and(pass_threshold = 70) from public.lab_attempts where user_id = auth.uid()),
+select pg_temp.check((select bool_and(pass_threshold = 70) from public.lab_attempts where user_id = 'a0000000-0000-0000-0000-000000000001'),
   'student insert cannot set its own pass_threshold');
+set local role authenticated;
 select pg_temp.check((select count(*) filter (where complete) = 0 from public.student_verified_module_progress where user_id = auth.uid()),
   'self-scored attempts verify no module');
 
 select pg_temp.expect_denied($$update public.lab_attempts set score = 1 where user_id = auth.uid()$$, 'student cannot rewrite a score');
 select pg_temp.expect_denied($$delete from public.lab_attempts where user_id = auth.uid()$$, 'student cannot delete attempt history');
 update public.lab_attempts set reviewed_at = now(), reviewed_by = auth.uid() where user_id = auth.uid();
-select pg_temp.check((select count(*) = 0 from public.lab_attempts where user_id = auth.uid() and reviewed_at is not null),
+reset role;
+select pg_temp.check((select count(*) = 0 from public.lab_attempts where user_id = 'a0000000-0000-0000-0000-000000000001' and reviewed_at is not null),
   'student cannot approve own attempt by update');
+set local role authenticated;
 
 select pg_temp.expect_denied($$insert into public.module_progress (user_id, track_code, module_key, admin_override) values (auth.uid(), 'SOCAN', 'soc-03', true)$$,
   'student cannot insert admin_override');
