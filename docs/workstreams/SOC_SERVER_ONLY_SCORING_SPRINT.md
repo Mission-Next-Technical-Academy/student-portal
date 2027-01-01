@@ -3,6 +3,8 @@
 Updated 1 January 2027. Owner: Alex (SOC). Issue: #282.
 Branch: `shared/soc-server-only-scoring`, stacked on #396.
 
+Use the [release checklist](SOC_SERVER_ONLY_SCORING_RELEASE.md) to finish QA and merge #398.
+
 ## Goal
 
 A student's browser submits the work for a SOC Prove It or the capstone. The
