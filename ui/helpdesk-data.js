@@ -9380,7 +9380,7 @@ const HD_PROVE_SHIFTS = {
               { id: 'approver', label: 'Approver', options: ['Evelyn Reed', 'Caleb Wright', 'Monica Hall', 'Dana Whitfield'] },
             ] },
             { name: 'New phone setup', approverField: 'approver', fields: [
-              { id: 'change', label: 'Change', options: ['Enrol a replacement phone', 'Enrol a first company phone'] },
+              { id: 'change', label: 'Change', options: ['Enroll a replacement phone', 'Enroll a first company phone'] },
               { id: 'approver', label: 'Approver', options: ['Evelyn Reed', 'Caleb Wright', 'Monica Hall', 'Dana Whitfield'] },
             ] },
             { name: 'Application access', approverField: 'approver', fields: [
