@@ -40,7 +40,7 @@ const context = {
 context.window = context;
 vm.createContext(context);
 for (const file of [
-  'learn-it-decks.js', 'learn-it-cards.js', 'soc-knowledge-check.js', 'soc-assessment-scorer.js', 'soc-console-core.js', 'soc-timeline-ui.js',
+  'learn-it-decks.js', 'learn-it-cards.js', 'soc-knowledge-check.js', 'soc-prove-work.js', 'soc-assessment-scorer.js', 'soc-console-core.js', 'soc-timeline-ui.js',
   'soc-m05-assessment-data.js', 'soc-m05-assessment-state.js', 'soc-m05-assessment-actions.js',
   'soc-m05-assessment-rubric.js', 'soc-m05-assessment-scorer.js', 'soc-m05-assessment-device-ui.js',
   'soc-m05-assessment-console.js', 'kql-engine.js', 'soc-assessment-evolution.js', 'soc-kql-search-ui.js', 'soc-evidence-ui.js', 'soc-entity-ui.js', 'soc-alert-queue-ui.js', 'soc-analyst-module-03-environment.js', 'soc-m04-assessment-data.js', 'soc-m04-assessment-state.js', 'soc-m04-assessment-actions.js', 'soc-m04-automation.js', 'soc-m04-intelligence-ui.js', 'soc-m04-rules-ui.js', 'soc-m04-rule-evaluator.js', 'soc-m04-assessment-console.js', 'soc-console-tools.js', 'soc-analyst-module-05.js',
@@ -106,20 +106,18 @@ const first = local('moduleFiveState');
 assert.strictEqual(first.caseRecord.submitted, true);
 assert.strictEqual(first.caseRecord.caseId, 'CASE-055127');
 assert.strictEqual(first.caseRecord.scenarioId, fixture.scenario.id);
-assert.strictEqual(first.caseRecord.reviewPayload.score, first.score);
-assert.strictEqual(first.caseRecord.reviewPayload.revision, 1);
-assert.strictEqual(first.caseRecord.reviewPayload.attemptNumber, 2, 'prior recorded learner attempt is included in attempt numbering');
-assert.strictEqual(first.caseRecord.reviewPayload.entityIdentity.affectedDevice, 'ws-assess-27');
-assert.strictEqual(first.caseRecord.reviewPayload.entityIdentity.affectedUser, 'j.alvarez');
-assert.strictEqual(first.caseRecord.reviewPayload.entityIdentity.hostname, 'ws-assess-27');
-assert.strictEqual(first.caseRecord.reviewPayload.entityIdentity.assetId, 'M05-DEV-001');
-assert.ok(first.caseRecord.reviewPayload.criteria.some((criterion) => criterion.supportingEvidence && criterion.misses));
+assert.deepStrictEqual(first.caseRecord.reviewPayload, {
+  scenarioId: fixture.scenario.id, caseId: 'CASE-055127', revision: 1, attemptNumber: 2, submittedAt: first.caseRecord.submittedAt,
+}, 'the review payload names the submission (a prior attempt counts) and holds no score or answer');
 assert.strictEqual(first.assessmentAttempts.length, 1);
 assert.strictEqual(catalog.length, 1);
 assert.strictEqual(catalog[0][1], 'lab-endpoint-investigation');
+assert.strictEqual(catalog[0][2].rubricVersion, 'soc-m05-prove-v1');
+assert.strictEqual(catalog[0][2].result.kind, 'soc-prove');
+assert.ok(Array.isArray(catalog[0][2].result.work.actionHistory));
 assert.strictEqual(catalog[0][2].result.review_payload.caseId, 'CASE-055127');
 assert.strictEqual(catalog[0][2].result.review_payload.scenarioId, fixture.scenario.id);
-assert.strictEqual(catalog[0][2].result.case_record.reviewPayload.score, first.score);
+assert.strictEqual(catalog[0][2].score, undefined, 'no score is sent');
 assert.ok(progress.some((args) => args[2] === 'soc-05' && args[3] === 'lab-endpoint-investigation'));
 assert.ok(first.flags.includes('M05-ENDPOINT-CHAIN-VALIDATED'));
 assert.doesNotMatch(root.innerHTML, /Correlate the browser|Process ancestry:|criticalMisses|"criteria"/,
@@ -136,8 +134,8 @@ user.openLabRedosByModuleKey = { 'soc-05': { labKey: 'lab-endpoint-investigation
 vm.runInContext('moduleFiveLoad(testUser)', context);
 const redo = local('moduleFiveState');
 assert.strictEqual(redo.caseRecord.submitted, false);
-assert.strictEqual(redo.caseRecord.reviewPayload.score, first.caseRecord.reviewPayload.score,
-  'prior review remains stored during redo');
+assert.deepStrictEqual(redo.caseRecord.reviewPayload, first.caseRecord.reviewPayload,
+  'the prior submission stays identified during redo');
 assert.strictEqual(redo.assessmentAttempts.length, 1, 'redo does not mutate or discard prior attempt');
 assert.doesNotMatch(vm.runInContext('moduleFiveAssessmentLabPanel()', context), /Correlate the browser|Process ancestry:/);
 click();

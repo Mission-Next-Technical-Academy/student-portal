@@ -240,7 +240,8 @@ assert.equal(scorer.CRITERIA.reduce((sum, item) => sum + item.weight, 0), 100);
 assert.equal(scorer.CRITERIA_V2.reduce((sum, item) => sum + item.weight, 0), 100);
 assert.equal(scorer.PASSING_SCORE, 70, 'passing bar unchanged');
 const stored = fs.readFileSync(path.join(portal, 'soc-analyst-module-09.js'), 'utf8');
-assert.match(stored, /reviewPayload = \{ \.\.\.JSON\.parse\(JSON\.stringify\(scored\)\)/, 'the score is computed once at submit and stored, not recomputed on load');
+assert.doesNotMatch(stored, /SocM09AssessmentScorer/, 'the module never scores: the database does');
+assert.match(stored, /responseReview: SocM09AssessmentState\.responseReview\(huntState\)/, 'the designs and blocked attempts are sent as facts');
 
 /* ------------------------------------------------------ instructor review */
 

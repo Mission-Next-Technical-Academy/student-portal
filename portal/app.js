@@ -1437,7 +1437,8 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
     if (!hasScore && adminGradingLabMeta(row).kind === 'PRACTICE IT') return { label: 'Completed', tone: 'bg-blue-50 text-[var(--mn-mission-blue-dark)] border-blue-200', dot: 'bg-[var(--mn-mission-blue)]' };
     return autograded.has(row.id) && hasScore && !passing
       ? { label: 'Failed', tone: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-500' }
-      : { label: 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
+      // Approved work with no recorded score is not a scored pass.
+      : { label: !hasScore && row.result && row.result.kind === 'soc-prove' ? 'Approved' : 'Passed', tone: 'bg-green-50 text-green-800 border-green-200', dot: 'bg-green-500' };
   };
   const outcomePill = (row) => (legacy.has(row.id)
     ? pill('Legacy · not gradable here', 'bg-gray-100 text-gray-600')
@@ -3714,8 +3715,9 @@ const CAPSTONE_WITHDRAWN_LABEL = 'Withdrawn (returned after approval)';
 const capstonePassRow = (rows) => (rows || []).find((c) => c.stage === 12 && !(c.answers && c.answers.withdrawn === true)) || null;
 
 /* Capstone: Module 12's real data when this track has a capstone module.
- * recordCapstoneSubmission() only ever writes a capstone_submissions row on
- * an actual pass (70%+ AND zero critical errors) — capstone_submissions has
+ * The database writes a capstone_submissions row only when an instructor
+ * approves a pass (SOC: *_soc_prove_release_and_capstone.sql; older SOC rows
+ * came from the student's browser) — capstone_submissions has
  * no `state` column, so a row's mere existence already means "passed." The
  * critical-error gate itself is not a boolean column anywhere in the schema;
  * the rubric engine's criticalErrors array rides inside jsonb on
@@ -3767,8 +3769,9 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
     // A Help Desk capstone takes an official grade, and a returned one is a
     // withdrawn grade: with no standing pass the record shows no score. SOC keeps
     // its latest-attempt fallback.
+    // An approved pass with no recorded score shows none, not 0.
     score: passingSubmission
-      ? Number(passingSubmission.score)
+      ? (passingSubmission.score === null || passingSubmission.score === undefined ? null : Number(passingSubmission.score))
       : (labTakesOfficialGrade(capstoneLabKey) ? null : latestCapstoneAttempt &&latestCapstoneAttempt.score !== null && latestCapstoneAttempt.score !== undefined ? Number(latestCapstoneAttempt.score) : null),
     submittedAt: passingSubmission ? passingSubmission.submitted_at : null,
     scorecard: (isSocCapstone && scorecardRow) ? {
@@ -5303,52 +5306,6 @@ function persistPortfolioArtifact(user, { moduleKey, labKey, kind, title, conten
     if (error) { console.error('portfolio_artifacts insert failed', error); return null; }
     return data;
   }).catch((err) => { console.error('portfolio_artifacts insert threw', err); return null; });
-}
-
-/* --------------------------------------------------------- capstone_submissions (Supabase) */
-/* docs/specs/architecture.md §3 Sprint 4, scope confirmed against docs/specs/CURRICULUM_ALIGNMENT_ARCHITECTURE.md
- * §5 ("12 stages remain one Prove assessment"): there is no 12-stage capstone
- * flow, and none is being built here. Module 12 (portal/soc-analyst-module-12.js) IS the
- * capstone, graded once by its own moduleTwelveScore(). `stage` in the schema
- * is a 1-12 check constraint left over from an earlier per-stage design, but
- * since the capstone is always module 12, this always writes stage = 12 — a
- * constant, not a loop variable.
- *
- * Like recordLabAttempt(), this inserts a new immutable row per attempt.
- * Re-submissions are retained as separate evidence; the learner-facing
- * scorecard uses only the latest submission per stage. Official outcomes are
- * recorded separately in admin-only capstone_reviews.
- *
- * Same fire-and-forget/guard/error-logging convention as upsertModuleProgress
- * and recordLabAttempt: no session or no track_code silently skips the write;
- * errors are logged, never swallowed; never awaited by the caller. Call this
- * only on an actual pass — capstone_submissions has no `state` column to mark
- * an in-progress/failed attempt, so a failed submit is not written here (it is
- * still captured by soc-analyst-module-12.js's existing recordLabAttempt() call for
- * lab_key 'lab-capstone', which does log every attempt, pass or fail). */
-function recordCapstoneSubmission(user, { score, answers = {}, criticalErrorCount = 0, rubricVersion = 'soc-analyst-capstone-v1' } = {}) {
-  if (!user || !user.userId || !user.trackCode) return;
-  mntSupabase
-    .from('capstone_submissions')
-    .insert(
-      {
-        user_id: user.userId,
-        track_code: user.trackCode,
-        stage: 12,
-        score,
-        answers,
-        critical_error_count: criticalErrorCount,
-        passed_critical_error_gate: criticalErrorCount === 0,
-        rubric_version: rubricVersion,
-        scoring_engine_version: 'portal-client-scorer-v1',
-        pass_threshold: 70,
-        submitted_at: new Date().toISOString(),
-      }
-    )
-    .then(({ error }) => {
-      if (error) console.error('capstone_submissions insert failed', user.trackCode, error);
-    })
-    .catch((err) => console.error('capstone_submissions insert threw', user.trackCode, err));
 }
 
 // An instructor-requested redo keeps the module incomplete until the learner
@@ -10982,6 +10939,16 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     buttons.forEach((b) => { b.disabled = true; });
     if (statusEl) statusEl.textContent = redo ? 'Sending back…' : 'Approving…';
     try {
+      // SOC Prove It: say so before approving work the server scored below the
+      // pass mark, flagged, or could not score. The instructor still decides.
+      if (!redo && typeof socProveApprovalWarning === 'function') {
+        const warning = await socProveApprovalWarning((gradingQueueRows || []).filter((row) => attemptIds.includes(String(row.id))));
+        if (warning && !window.confirm(`${warning}\n\nApprove this submission?`)) {
+          buttons.forEach((b) => { b.disabled = false; });
+          if (statusEl) statusEl.textContent = 'Not approved. Nothing was saved.';
+          return;
+        }
+      }
       const { data: { session } } = await mntSupabase.auth.getSession();
       const adminUserId = session && session.user && session.user.id;
       if (!adminUserId) throw new Error('No active admin session. Sign in again and retry.');

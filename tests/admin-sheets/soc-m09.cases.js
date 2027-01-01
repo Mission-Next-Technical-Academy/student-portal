@@ -31,6 +31,7 @@ module.exports = ({ run, clone }) => {
   loadScript('soc-assessment-scorer.js', 'SocAssessmentScorer');
   loadScript('soc-m09-assessment-data.js', 'SocM09AssessmentData');
   loadScript('soc-m09-assessment-rubric.js', 'SocM09AssessmentRubric');
+  loadScript('soc-m09-assessment-state.js', 'SocM09AssessmentState');
   loadScript('soc-m09-assessment-scorer.js', 'SocM09AssessmentScorer');
   ['MODULE_NINE_ENTITY_ROSTER', 'MODULE_NINE_DEPARTMENT_OPTIONS', 'MODULE_NINE_CLASSIFICATION_OPTIONS', 'MODULE_NINE_SCOPE_OPTIONS', 'MODULE_NINE_ANSWER_KEY', 'MODULE_NINE_SOURCES'].forEach(loadConst);
   loadFunction('moduleNineProveItSpec');

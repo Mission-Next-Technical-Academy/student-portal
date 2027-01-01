@@ -168,11 +168,14 @@ t('rubric v1 still reproduces the original twelve criteria and a 100-point shift
   assert.ok(!v1.criteria.some((c) => c.id === 'alert-disposition'));
   assert.strictEqual(v1.criteria.length, 12);
 });
-t('an attempt submitted before this change keeps its stored score and shape (review reads the stored result)', () => {
-  // The submit path stores { ...scored, action_history } in the attempt; nothing re-scores it afterwards.
+t('the submit sends the work and no score; an older attempt keeps its stored one', () => {
   const src = read('soc-analyst-module-11.js');
-  assert.ok(src.includes('result: { ...scored, action_history: moduleElevenOpsState.actionHistory }'));
-  assert.strictEqual((src.match(/SocM11AssessmentScorer\.score\(/g) || []).length, 1, 'scoring happens only at submit');
+  const payload = src.match(/result: \{\s*(kind: 'soc-prove',[^}]+)\}/);
+  assert.ok(payload, 'the saved result is a work package');
+  assert.match(payload[1], /rubricVersion: 2/);
+  assert.match(payload[1], /action_history: moduleElevenOpsState\.actionHistory/);
+  assert.match(payload[1], /work: SocProveWork\.copyWork\(moduleElevenOpsState\)/);
+  assert.doesNotMatch(src, /SocM11AssessmentScorer/, 'the module never scores: the database does');
 });
 t('old saved state (no dispositions key) loads cleanly and replays', () => {
   const old = plain(restOfShift()); delete old.dispositions;

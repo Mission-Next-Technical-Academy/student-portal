@@ -215,6 +215,10 @@ node tests/transcript-records-text.test.js
 node tests/hdesk-prove-auto-score-sheet.test.js
 # SOC Prove It: server recommendation on the Submission Sheet
 node tests/soc-prove-server-recommendation.test.js
+# SOC Prove It, Modules 1-11: the browser sends work and never a score
+node tests/soc-prove-no-client-score.test.js
+# SOC Submission Sheets read the database result, never a sent score
+node tests/soc-prove-server-sheets.test.js
 node tests/signout-prove-caches.test.js
 # Modules 3 and 4: their submit tests also check the soc-prove payload.
 node tests/m03-incident-resolutions.test.js

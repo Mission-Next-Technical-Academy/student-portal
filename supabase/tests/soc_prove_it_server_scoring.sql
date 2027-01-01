@@ -15,7 +15,7 @@
 --   - who reads what: a SOC student reads no key, no recommendation and can't
 --     run the engine; the SOC instructor reads SOC recommendations only and
 --     can rescore them; the Help Desk instructor reads Help Desk ones only;
---     the score the SOC portal saves is kept as before.
+--     a score sent with SOC work is not kept (*_soc_prove_release_and_capstone.sql).
 --
 -- Run against the local stack:  bin/db-security-check.sh
 
@@ -338,8 +338,8 @@ $$;
 -- Before any key: scored as "no key". No marker, unfinished: not scored.
 insert into t_ids values ('nokey', pg_temp.submit('1', pg_temp.ticket()));
 select pg_temp.check((pg_temp.rec((select id from t_ids where name = 'nokey'))).status = 'no_key', 'routing: a finished soc-prove attempt is scored at submit (no key yet)');
-select pg_temp.check((select score = 88 from public.lab_attempts where id = (select id from t_ids where name = 'nokey')),
-  'routing: the score the SOC portal saves is kept, as before (no official grade on SOC labs)');
+select pg_temp.check((select score is null and scoring_engine_version = 'prove-engine-v1' from public.lab_attempts where id = (select id from t_ids where name = 'nokey')),
+  'routing: a score sent with a SOC submission is not kept');
 insert into t_ids values ('nomarker', pg_temp.submit('2', pg_temp.ticket() - 'kind'));
 select pg_temp.check((pg_temp.rec((select id from t_ids where name = 'nomarker'))) is null, 'routing: a work package without the soc-prove marker is not scored');
 insert into t_ids values ('hdkind', pg_temp.submit('3', pg_temp.ticket() || '{"kind":"hdesk-prove"}'));
