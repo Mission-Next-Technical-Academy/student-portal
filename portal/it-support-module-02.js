@@ -493,7 +493,7 @@ const ITS02_LESSONS = [
       { table: { caption: 'Wireless', head: ['Connection', 'What it looks like or does', 'Where you meet it'], rows: [
         ['NFC', 'Works at a tap, within about an inch and a half', 'Door badges and tap-to-pay'],
         ['Bluetooth', 'Works across a room, after pairing', 'Headsets, mice and pens'],
-        ['Tethering/hotspot', 'A phone shares its cellular data with a laptop: by cable (tethering) or as a small Wi-Fi network (hotspot)', 'Working where there is no Wi-Fi. It uses the phone’s data plan (Module 8)'],
+        ['Tethering/hotspot', 'A phone shares its cellular data with a laptop, by cable, Bluetooth or Wi-Fi (tethering). A hotspot is tethering over Wi-Fi: the phone makes a small network', 'Working where there is no Wi-Fi. It uses the phone’s data plan (Module 8)'],
       ] } },
       { p: '**Accessories on the exam’s list:** stylus (an active pen has a battery and pairs by Bluetooth), headsets, speakers, webcam, docking station, port replicator, and trackpad, drawing pad or track point. A **track point** is the small pointing stick in the middle of some laptop keyboards. It moves the pointer.' },
       { p: '**Not on this exam’s list, but you will meet it at work:** a **serial** connection sends one bit at a time, often through a 9-pin plug. It is how network gear is set up, through a USB adapter.' },

@@ -417,10 +417,10 @@ function testCheckData() {
   ]);
   assert.deepEqual(all.learn.questions.map((q) => q.choices[q.answer]), [
     'Read Lockout details for the source before you unlock it',
-    'Leave it disabled; re-enabling a leaver is HR’s decision, so send the manager to HR',
+    'Leave it disabled, and send the manager to HR',
     'Add the Finance groups and remove the Sales groups',
     'They haven’t signed out and back in',
-    'Verify Priya through the directory and open the ticket under her real account; don’t act on the email',
+    'Verify Priya through the directory, and don’t act on the email',
     'Send as',
   ]);
   for (const [id, check] of Object.entries(all)) {
