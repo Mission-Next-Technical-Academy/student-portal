@@ -1202,7 +1202,7 @@ const ITS06_CHECKS = {
       { q: 'A company buys phones for its delivery drivers. It enrolls each one, chooses its apps and can erase the whole phone. What does the exam call this kind of phone?',
         choices: ['Corporate-owned', 'Bring your own device', 'App protection only', 'A locator application'], answer: 0,
         why: 'The company owns the phone, so it manages all of it.',
-        ifWrong: [null, 'There, the employee owns the phone.', 'That manages only the work apps on someone’s own phone.','It finds a phone. It says nothing about who owns it.'] },
+        ifWrong: [null, 'There, the employee owns the phone.', 'That manages only the work apps on someone’s own phone.', 'It finds a phone. It says nothing about who owns it.'] },
     ],
   },
   aplusPhone: {
@@ -1217,7 +1217,7 @@ const ITS06_CHECKS = {
         why: 'The new app then has room.',
         ifWrong: [null, 'It uses more power and frees nothing.', 'Pairing is for Bluetooth.', 'It has nothing to do with storage.'] },
       { q: 'A phone gets hot and slow whenever one game runs in the background, and the battery is empty by 3 PM. What is the best first step?',
-        choices: ['Buy a second charger for the afternoon', 'Turn off NFC and Bluetooth to save power', 'Replace the SIM card with a new one','Stop the game from running in the background'], answer: 3,
+        choices: ['Buy a second charger for the afternoon', 'Turn off NFC and Bluetooth to save power', 'Replace the SIM card with a new one', 'Stop the game from running in the background'], answer: 3,
         why: 'It is what works the phone hard.',
         ifWrong: ['It hides the problem.', 'It uses very little power.', 'It has nothing to do with the game.', null] },
       { q: 'A driver’s phone paired with her truck’s speakers last week. Today it won’t connect, though Bluetooth is on and the speakers are on. What should she try next?',
