@@ -354,6 +354,40 @@ function itsLabTitle(labKey) {
   return lab ? lab.title : labKey;
 }
 
+/* This student's simulator work that exists only in this browser, as labels
+ * for the Sign Out warning (requestSignOut in app.js). The keys and flags are
+ * the simulator's own: prove.editedAt (hdProveEdited, removed once the server
+ * has the attempt), practiceSaved (hdPracticeReport) and the virtual machines'
+ * .unsynced mark, all in ui/helpdesk.js, and the guided lab's in-progress
+ * record (RESUME_KEY in ui/coach.js). An opened, untouched practice set counts:
+ * an extra question is better than lost work. */
+function itsUnsubmittedSimulatorWork(user) {
+  const own = itsOwnStudentIds(user);
+  const read = (key) => {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  };
+  const program = PROGRAMS.find((item) => item.slug === 'it-support');
+  const found = [];
+  Object.keys(localStorage).forEach((key) => {
+    const match = /^defender-lab\.helpdesk\.(prove|practice|vm)\.v1\.([^.]+)\.([^.]+)(\.unsynced)?$/.exec(key);
+    if (!match || !own.includes(match[3])) return;
+    const [, kind, moduleKey, , unsynced] = match;
+    if (kind === 'vm' ? !unsynced : unsynced) return;
+    const draft = kind === 'vm' ? null : read(key);
+    if (kind === 'prove' && !(draft && draft.prove && draft.prove.editedAt)) return;
+    if (kind === 'practice' && (!draft || draft.practiceSaved === true)) return;
+    const number = program.modules[moduleKey]?.number || 0;
+    const name = { prove: 'Prove It', practice: 'Practice Tickets', vm: 'Virtual Machine Lab' }[kind];
+    found.push({ number, label: number ? `Module ${number} ${name}` : name });
+  });
+  const labels = found.sort((a, b) => a.number - b.number).map((item) => item.label);
+  // The in-progress record outlives a sign-out; the work itself (state.v1)
+  // doesn't. An older launch's record names no student.
+  const resume = read('mnt.coach.resume');
+  if (resume && (!resume.student || own.includes(resume.student)) && localStorage.getItem('defender-lab.helpdesk.state.v1')) labels.push('Guided Lab');
+  return labels;
+}
+
 const itsLabSubmissionsInFlight = new Set();
 
 /* Back from the simulator: once a lab's save has worked, scroll the module
@@ -709,8 +743,9 @@ function itsCleanMatrixWork(input) {
   if ('request' in input) {
     const request = object(input.request);
     out.request = request ? {
-      item: text(request.item, 80), requestedFor: text(request.requestedFor, 80), approval: text(request.approval, 20), state: text(request.state, 30),
-      fields: Array.isArray(request.fields) ? request.fields.slice(0, 6).map((field) => ({ id: text(field && field.id, 30), label: text(field && field.label, 60), value: text(field && field.value, 80) })) : [],
+      item: text(request.item, 80), requestedFor: text(request.requestedFor, 80), approval: text(request.approval, 60), state: text(request.state, 30),
+      // 24 fields of 300 characters: the change request form (Module 7) has 18, typed up to 300.
+      fields: Array.isArray(request.fields) ? request.fields.slice(0, 24).map((field) => ({ id: text(field && field.id, 30), label: text(field && field.label, 60), value: text(field && field.value, 300) })) : [],
     } : null;
   }
   if ('parent' in input) out.parent = text(input.parent, 16);
@@ -743,7 +778,7 @@ function itsCleanCoachWork(input, coachId) {
   if (!input || typeof input !== 'object' || input.version !== 1 || !Array.isArray(input.tickets)) return null;
   const vm = ITS_VM_COACHES.includes(coachId) ? itsCleanVmState(input.vm) : null;
   const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
-  // Up to 12 tickets: Module 11's Lab 11.8 sends nine (three tickets and the
+  // Up to 12 tickets: Module 11's Lab 11.15 sends nine (three tickets and the
   // six that belong to its major-incident drill), in the simulator's own order.
   const tickets = input.tickets.slice(0, 12).filter((ticket) => ticket && typeof ticket === 'object' && /^[A-Z]{2,4}-\d{4}$/.test(ticket.id || '')).map((ticket) => ({
     id: text(ticket.id, 16),
@@ -803,7 +838,7 @@ function itsCleanCoachWork(input, coachId) {
   // Keep attempts comfortably below PostgREST's practical JSON payload limits.
   // The investigation's oldest events go first, then every ticket's history,
   // then every ticket's customer comments, and only then the student's notes.
-  // A ticket's last work note stays: Lab 11.8 and Lab 10.10 need one note on
+  // A ticket's last work note stays: Lab 11.15 and Lab 10.10 need one note on
   // some tickets to count as finished (2026-11-30).
   const tooBig = () => JSON.stringify(work).length > 48 * 1024;
   while (tooBig() && work.investigation && work.investigation.events.length) work.investigation.events.shift();

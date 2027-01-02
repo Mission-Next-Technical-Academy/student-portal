@@ -4,8 +4,9 @@
 -- (XB-0009, computer XC-01, action made-up-change, message zt): nothing here
 -- is the real lab's answer key. Rolls everything back.
 --
---   - the migration: Lab 9.1 no longer gates Module 9, the Prove It gates it
---     and takes an official grade, Lab 9.2 has no row, and the backup table
+--   - the migration: the guided lab (9.14) no longer gates Module 9, the Prove
+--     It gates it and takes an official grade, the practice set (9.15) has no
+--     row, and the backup table
 --     has no API access;
 --   - the engine on a package of Module 9's shape: let bindings that take the
 --     first time of an action and of a chat message, jsonpath checks that
@@ -29,13 +30,13 @@ end $$;
 
 -- ------------------------------------------------------------ migration
 select pg_temp.check((select not gates_completion and module_key = 'its-04' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-04-connectivity'),
-  'Lab 9.1 stays mapped but no longer gates Module 9');
+  'Lab 9.14 stays mapped but no longer gates Module 9');
 select pg_temp.check((select gates_completion and requires_official_score and module_key = 'its-04' from public.course_module_labs where track_code = 'HDESK' and lab_key = 'lab-its-04-prove-it'),
   'the Prove It gates Module 9 and takes an official grade');
 select pg_temp.check((select array_agg(lab_key) from public.course_module_labs where track_code = 'HDESK' and module_key = 'its-04' and gates_completion) = array['lab-its-04-prove-it'],
   'Module 9 gates on its Prove It only');
 select pg_temp.check(not exists (select 1 from public.course_module_labs where lab_key = 'lab-its-04-practice-tickets'),
-  'Lab 9.2 (practice tickets) has no row: it never gates');
+  'Lab 9.15 (practice tickets) has no row: it never gates');
 select pg_temp.check(public.prove_attempt_scorable('HDESK', 'lab-its-04-prove-it', '{"kind":"hdesk-prove"}'::jsonb),
   'an hdesk-prove package on the Prove It is scored at submit');
 select pg_temp.check((select relrowsecurity from pg_class where oid = 'public.module_progress_its04_gate_backup'::regclass),

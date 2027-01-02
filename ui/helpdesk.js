@@ -12769,7 +12769,7 @@ function hdNetIpconfig(command, machine, computerName) {
       if (option === 'release') {
         if (!hdNetUp(adapter)) { notes.push(`No operation can be performed on ${adapter.name} while it has its media disconnected.`); return; }
         const was = ip.address || '';
-        // Releasing an APIPA address is the same evidence as reading it (Lab 9.8 Part A).
+        // Releasing an APIPA address is the same evidence as reading it (Lab 9.14 Part A).
         if (hdNetApipa(was) && hdNetLinked(adapter)) hdWinSeen(machine, 'ipconfig:apipa');
         adapter.ip = { dhcp:true, address:'', mask:'', gateway:'', dnsServers:[], dhcpServer:'', ...(typeof ip.suffix === 'string' ? { suffix:ip.suffix } : {}), ...hdNetTypedDns(ip) };
         hdMachineAction(computerName, 'ip-release', `released ${adapter.name}'s address (${was || 'none'})`, { adapter:adapter.name, from:was });
@@ -12814,7 +12814,7 @@ function hdNetPing(command, machine) {
   const resolved = hdNetResolve(net, target);
   hdWinSeen(machine, `ping:${resolved.shown}`);
   if (resolved.failed) { hdLastCommandResult = `could not find host ${resolved.shown}`; return `Ping request could not find host ${target}. Please check the name and try again.`; }
-  // A reply from the PC's remembered answer, before any flush: Lab 9.8 Part B's
+  // A reply from the PC's remembered answer, before any flush: Lab 9.14 Part B's
   // coach reads this to tell a student who flushed first what they missed
   // (feedback only; nothing waits for it).
   if (resolved.cached && !HD_PROVE) {
@@ -13130,7 +13130,7 @@ function hdNetPanel(computerName, panel, adapterName, ssid) {
   if (panel === 'hardware' && adapter) { hdWinSeen(machine, `net-adapter:${adapter.name}`); hdProveOpened(`net-adapter:${computerName}:${adapter.name}`, `Settings › Network & internet › ${adapter.name} › Hardware properties · ${computerName}`); }
   if (panel === 'wifi' && adapter && hdNetWifiUp(adapter)) { hdWinSeen(machine, 'wifi-properties'); hdProveOpened(`wifi-properties:${computerName}`, `Settings › Network & internet › Wi-Fi › ${adapter.wifi.ssid} › Properties · ${computerName}`); }
   if (panel === 'known' && adapter) { hdWinSeen(machine, 'known-networks'); hdProveOpened(`known-networks:${computerName}`, `Settings › Wi-Fi › Manage known networks · ${computerName}`); }
-  // Edit IP settings opened: Module 9's Lab 9.8 step 8 and its Prove It (a chat message waits for it) read this.
+  // Edit IP settings opened: Module 9's Lab 9.14 step 8 and its Prove It (a chat message waits for it) read this.
   if (panel === 'edit' && adapter) hdWinSeen(machine, `net-edit:${adapter.name}`);
   hdNetFocus(() => { hdSave(); render(); });
 }
@@ -16467,6 +16467,7 @@ function hdIntuneChecks(device, cloud) {
  *   locate: { place, seen? }
  *   lockNote, wipeNote: one line under that button; actionsNote: a line that
  *     shows with or without the buttons.
+ *   enrolledSince: text after "Yes" on the Enrolled line.
  * Screen keys: intune-config:<name>, intune-apps:<name>, intune-locate:<name>. */
 const HD_INTUNE_TABS = [['overview', 'Overview', '', ''], ['configuration', 'Configuration', 'configuration', 'intune-config'], ['apps', 'Installed apps', 'installedApps', 'intune-apps'], ['locate', 'Locate device', 'locate', 'intune-locate']];
 function hdIntuneTabs(device) { return HD_INTUNE_TABS.filter(([, , key]) => !key || device[key]); }
@@ -16513,7 +16514,7 @@ VIEWS['helpdesk/intune'] = () => {
   const tab = open && tabs.some(([id]) => id === hdCloudView().deviceTab) ? hdCloudView().deviceTab : 'overview';
   const tabStrip = tabs.length > 1 ? hdCloudTabs(tabs, tab, 'hdIntuneTab') : '';
   const header = open ? `<aside class="card hd-object-pane" data-hd-intune-device="${hdEsc(open.name)}"><div class="card-header"><strong>${hdEsc(open.name)}</strong>${hdBadge(open.compliance, open.compliance === 'Compliant' ? 'ok' : open.compliance === 'Retired' ? 'muted' : 'bad')}</div><div class="card-body">${tabStrip}` : '';
-  const pane = !open ? '' : tab !== 'overview' ? `${header}${hdIntuneTabBody(open, tab, cloud)}</div></aside>` : `${header}<dl class="hd-dl"><dt>Primary user</dt><dd>${hdEsc(hdCloudName(open.user))}</dd><dt>Ownership</dt><dd data-hd-ownership>${hdEsc(open.ownership)}</dd>${open.model ? `<dt>Model</dt><dd>${hdEsc(open.model)}</dd>` : ''}<dt>OS version</dt><dd data-hd-os>${hdEsc(open.os || '')}</dd><dt>Compliance</dt><dd data-hd-compliance>${hdEsc(open.compliance)}</dd>${open.failing.length ? `<dt>Failing rule</dt><dd data-hd-failing>${hdEsc(open.failing.join(' · '))}</dd>` : ''}${open.graceEnded && open.compliance === 'Not compliant' ? `<dt>Grace period ended</dt><dd data-hd-grace>${hdEsc(open.graceEnded)}</dd>` : ''}<dt>Enrolled</dt><dd data-hd-enrolled>${open.enrolled ? 'Yes' : 'No'}</dd><dt>Last check-in</dt><dd data-hd-checkin>${hdEsc(open.lastCheckIn || '—')}</dd>${hdIntuneLockRow(open)}</dl>${hdIntuneChecks(open, cloud)}${hdIntuneActions(open)}</div></aside>`;
+  const pane = !open ? '' : tab !== 'overview' ? `${header}${hdIntuneTabBody(open, tab, cloud)}</div></aside>` : `${header}<dl class="hd-dl"><dt>Primary user</dt><dd>${hdEsc(hdCloudName(open.user))}</dd><dt>Ownership</dt><dd data-hd-ownership>${hdEsc(open.ownership)}</dd>${open.model ? `<dt>Model</dt><dd>${hdEsc(open.model)}</dd>` : ''}<dt>OS version</dt><dd data-hd-os>${hdEsc(open.os || '')}</dd><dt>Compliance</dt><dd data-hd-compliance>${hdEsc(open.compliance)}</dd>${open.failing.length ? `<dt>Failing rule</dt><dd data-hd-failing>${hdEsc(open.failing.join(' · '))}</dd>` : ''}${open.graceEnded && open.compliance === 'Not compliant' ? `<dt>Grace period ended</dt><dd data-hd-grace>${hdEsc(open.graceEnded)}</dd>` : ''}<dt>Enrolled</dt><dd data-hd-enrolled>${open.enrolled ? `Yes${open.enrolledSince ? ` · ${hdEsc(open.enrolledSince)}` : ''}` : 'No'}</dd><dt>Last check-in</dt><dd data-hd-checkin>${hdEsc(open.lastCheckIn || '—')}</dd>${hdIntuneLockRow(open)}</dl>${hdIntuneChecks(open, cloud)}${hdIntuneActions(open)}</div></aside>`;
   return `${hdPageHeader('Intune admin center', 'Devices › All devices (simulated).', hdCloudBack())}<div class="hd-ticket-layout" data-hd-intune><div class="hd-ticket-main"><div class="card"><div class="card-header"><strong>All devices</strong>${cloud.intune.minOs ? `<span class="muted">Minimum OS: ${hdEsc(cloud.intune.minOs)}</span>` : ''}</div><div class="table-wrap"><table><thead><tr><th>Device Name</th><th>Primary User</th><th>OS Version</th><th>Compliance</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No devices.</td></tr>'}</tbody></table></div></div></div><div class="hd-ticket-side">${pane}</div></div>`;
 };
 function hdIntuneOpen(name) {
@@ -19678,10 +19679,13 @@ function hdProveOpenCard(kind, id) {
   const spec = hdProveSpec();
   const list = spec && (kind === 'history' ? spec.history : kind === 'card' ? spec.evidence : null);
   const item = Array.isArray(list) ? list.find(entry => entry.id === id) : null;
-  if (hdProveLocked() || !item) return;
+  if (hdProveLocked() || !item || !hdProveCardShown(hdCapstone() ? hdCurrentTicket() : hdState.tickets[0], item)) return;
   hdProveOpened(`${kind}:${id}`, item.title);
   render();
 }
+// A graded card with after: '<question id>' is listed, and opens, once that line
+// was said to the caller. A card without it always shows.
+function hdProveCardShown(ticket, item) { return !item.after || hdEvidenceShown(ticket, { afterAsk:item.after }); }
 // Module 3: a warm handoff, a call to the chosen assignment group, logged in
 // the ticket history on the shift clock. Once per group. Never scored; the
 // instructor sees it.
@@ -20391,7 +20395,9 @@ function hdProveFreshLog(returnedAt) {
   // laptop, so the accounts start as the shift began, as in another browser.
   const shift = HD_PROVE && HD_PROVE.shift;
   if (shift && (shift.accountActions || shift.cloud)) {
-    hdState.userOverrides = {}; delete hdState.cloud; delete hdState.lockouts; hdState.acctDialog = null;
+    // cloudView too: an Intune device or tab left open would show without
+    // being recorded in this attempt.
+    hdState.userOverrides = {}; delete hdState.cloud; delete hdState.cloudView; delete hdState.lockouts; hdState.acctDialog = null;
     if (typeof hdAcctOtp !== 'undefined') hdAcctOtp = null;
   }
   prove.freshFor = returnedAt;
@@ -20609,7 +20615,7 @@ function hdProveTicketView(ticket) {
         ${hdProveRepliesCard(ticket)}
         ${hdConsoleChatCard(ticket)}${hdAtPrinterCard(ticket, locked)}
         ${hdProveOpenList('history', 'Earlier calls on this ticket', 'Open an entry to read it.', ticket.history, locked)}
-        ${hdProveOpenList('card', 'Evidence', 'Open a card to see it.', ticket.evidence, locked)}
+        ${hdProveOpenList('card', 'Evidence', 'Open a card to see it.', (ticket.evidence || []).filter(item => hdProveCardShown(ticket, item)), locked)}
         ${hdConsoleKbCard(ticket)}${hdConsoleCloudCard(ticket)}${hdConvertCard(ticket)}${hdTeamMessagesCard(ticket)}${hdCapstone() ? `${hdMajorCard(ticket)}${hdCapstoneCommentsCard(ticket, locked)}${hdCapstoneSystemsCard()}` : ''}
         <div class="card"><div class="card-header" ${HD_PROVE_HEADER}><strong>Your diagnosis</strong></div><div class="card-body"><label class="hd-sr-label" for="hd-prove-diagnosis">Your diagnosis</label><select id="hd-prove-diagnosis" class="select" ${off} onchange="hdProveChoose('diagnosis',this.value)"><option value="">Choose what this ticket is…</option>${prove.order.diagnosis.map(value => `<option ${prove.diagnosis === value ? 'selected' : ''}>${hdEsc(value)}</option>`).join('')}</select></div></div>
         ${hdProveWritingCard('keyFinding', prove, off)}
@@ -20915,6 +20921,23 @@ const HD_LAUNCH_STUDENT = (() => {
     return clean(coach && coach.student);
   } catch (_) { return ''; }
 })();
+
+// The course page signs a student out after 60 minutes with no activity, and
+// it can't see this tab. The time of the last action here goes to browser
+// storage, at most once a minute, and the course page (SIMULATOR_ACTIVITY_KEY
+// in portal/app.js) counts it as activity.
+const HD_ACTIVITY_MS = 60000;
+let hdActivityAt = 0;
+function hdActivityMark() {
+  const now = Date.now();
+  if (Math.abs(now - hdActivityAt) < HD_ACTIVITY_MS) return;
+  hdActivityAt = now;
+  try { localStorage.setItem('defender-lab.activity', String(now)); } catch (_) { /* storage blocked */ }
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  // wheel, not scroll: the simulator scrolls panels itself, with nobody there.
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(type => document.addEventListener(type, hdActivityMark, { passive:true, capture:true }));
+}
 
 /* ------------------------------------------------------------------ student's name on screen
  * The simulator's technician is stored as 'Riley Morgan' (assignedTechnician, note and

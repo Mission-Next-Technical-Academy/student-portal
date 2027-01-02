@@ -34,7 +34,10 @@ const LabRuntime = run('LabRuntime');
 const player = run('ITS04_PLAYER');
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const READINGS = [1, 2, 3, 4, 5];
+const READINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+// The order the lessons file holds them in: 9.6 to 9.9 (added 2026-12-30) sit
+// inside the four filed lessons.
+const FILED_ORDER = [1, 2, 6, 3, 4, 8, 5, 7, 9];
 
 const user = (name) => ({
   userId: `user-${name}`, email: `${name}@test.invalid`, trackCode: 'HDESK',
@@ -53,6 +56,7 @@ const questionsOf = (page) => [page.check, ...(page.more || [])];
 const dateOf = (u, n) => run('itsReadingDate')(u, 'its-04', n);
 const lessons = run('ITS04_ENGINE_LESSONS');
 const readingHeads = lessons.flatMap((lesson) => lesson.blocks.filter((block) => block.h));
+const headOf = (reading) => readingHeads[FILED_ORDER.indexOf(reading)];
 function fresh(u, responder = () => ({ data: null, error: null })) {
   ctx.localStorage.clear();
   ctx.supabaseResponder = responder;
@@ -60,14 +64,15 @@ function fresh(u, responder = () => ({ data: null, error: null })) {
   view(u);
 }
 function answerAll(reading) {
-  player[reading].forEach((page, i) => { open(reading, i); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
+  player[reading].forEach((page, i) => { open(reading, i); if (page.warm) run('M9.pickWarm')(page.warm.answer); questionsOf(page).forEach((check, q) => pick(check.answer, q)); });
 }
 
 /* -------------------------------------------------------------- coverage */
 
 function testCoverage() {
-  // The saved reading keys stay its-04-reading-1..5.
-  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), READINGS);
+  // The saved reading keys its-04-reading-1..5 are unchanged; 6 to 9 are new.
+  assert.deepEqual(copy(run('itsReadingNumbersIn')(lessons.flatMap((lesson) => lesson.blocks))), FILED_ORDER);
+  assert.deepEqual([...FILED_ORDER].sort((a, b) => a - b), READINGS);
   READINGS.forEach((reading) => {
     const { blocks } = run('M9.reading')(reading);
     assert.ok(blocks.length > 5 && !blocks.some((b) => b.h), `reading ${reading} segment`);
@@ -77,7 +82,7 @@ function testCoverage() {
       assert.ok(page.title, 'a page title: no Module 9 reading has an h5');
       [...Object.keys(page.swap || {}), ...Object.keys(page.after || {})].forEach((at) => assert.ok(page.at.includes(Number(at)), 'a part sits on a block of its page'));
       [...Object.values(page.swap || {}), ...Object.values(page.after || {})].forEach((name) => assert.equal(typeof run(`ITS04_PARTS.${name}`), 'function', `part ${name}`));
-      questionsOf(page).forEach((check) => {
+      [page.warm, ...questionsOf(page)].filter(Boolean).forEach((check) => {
         assert.ok(check.options.length >= 3, `"${check.q}" has 3 or more options`);
         assert.ok(check.options[check.answer], 'the answer is an option');
         assert.ok(check.answer >= 0, `"${check.q}" has exactly one ✓`);
@@ -95,15 +100,19 @@ function testCoverage() {
   assert.equal(its04Q('Q?', '✗ A — a', '✗ B — b', '✗ C — c').answer, -1, 'no ✓ is refused');
   assert.equal(its04Q('Q?', '✗ A — a', '✓ B — b', '✗ C — c').answer, 1, 'one ✓ is the answer');
   // Pages and questions per page, as the plan lists them.
-  assert.equal(READINGS.map((n) => player[n].length).join(), '10,4,8,7,4');
-  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '1121111111,1111,11211211,1111121,1111');
-  assert.equal(READINGS.reduce((sum, n) => sum + player[n].reduce((s, page) => s + questionsOf(page).length, 0), 0), 37, '37 page checks in all');
+  assert.equal(READINGS.map((n) => player[n].length).join(), '10,4,8,7,4,4,4,2,3');
+  assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '1121111111,1111,11211211,1111121,1111,3433,3333,33,333');
+  assert.equal(READINGS.reduce((sum, n) => sum + player[n].reduce((s, page) => s + questionsOf(page).length, 0), 0), 77, '77 page checks in all');
   const titles = (n) => copy(player[n].map((page) => page.title));
   assert.deepEqual(titles(1), ['The Path to the Router', 'Power, Wi-Fi and the Router', 'How the Internet Arrives, and Network Sizes', 'Cables and Their Connectors', 'Who Does the Physical Work', 'The Boxes on the Way Out', 'Cables and Connectors at a Glance', 'Tools You’ll Hear About', 'Connections and Network Types', 'The Whole Path, and Name It']);
   assert.deepEqual(titles(2), ['Four Numbers Every Device Needs', 'Private, Public and IPv6', 'How an Address Arrives', 'Read an Address']);
   assert.deepEqual(titles(3), ['The Six Questions', 'Problems That Aren’t “Down”', 'Ports, TCP and UDP', 'Two Rules and Your Fixes', 'The Checklist at a Glance', 'Read the Output', 'Ports You’ll Meet', 'The Commands']);
   assert.deepEqual(titles(4), ['The Three Bands', 'Settings, Standards and Short Range', 'Northstar’s Two Networks', 'DHCP from the Desk', 'DNS from the Desk', 'Bands and Standards at a Glance', 'Networks, Radios and Names']);
   assert.deepEqual(titles(5), ['The VPN', 'Joining the Domain', 'Saying It Plainly', 'When a Join Fails']);
+  assert.deepEqual(titles(6), ['Copper Cable: How Fast, How Far', 'Fiber, USB and Thunderbolt', 'Wi-Fi by Letter, and Power Down the Cable', 'Test Yourself First, Then the Network']);
+  assert.deepEqual(titles(7), ['Domain or Workgroup, and What Is Shared', 'The Four Numbers, Set by Hand or Automatically', 'Four Ways to Connect, and the Metered Switch', 'Trust: Network Profile, Firewall and Proxy']);
+  assert.deepEqual(titles(8), ['WPA2, WPA3, TKIP and AES', 'Who Checks the Sign-In']);
+  assert.deepEqual(titles(9), ['Router Settings', 'Wireless Settings', 'Firewall Settings: Which Doors Are Open']);
 }
 
 function testEveryPageDraws() {
@@ -121,7 +130,7 @@ function testEveryPageDraws() {
     // Each reading's own What You'll Learn shows on its first page, never later.
     const learn = html.includes('What You’ll Learn');
     assert.equal(learn, i === 0, `reading ${reading} page ${i + 1}: What You’ll Learn`);
-    if (learn) readingHeads[reading - 1].learn.forEach((line) => assert.ok(words(html).includes(plain(line)), line));
+    if (learn) headOf(reading).learn.forEach((line) => assert.ok(words(html).includes(plain(line)), line));
   }));
   // Commands in a page show as code.
   open(3, 7);
@@ -160,7 +169,7 @@ async function testGatingAndSave() {
   assert.match(dateOf(u, 1), /^\d{4}-/);
   html = view(u);
   assert.match(html, /9\.1 · Done[\s\S]*You Finished the Lesson[\s\S]*All 11 checks answered/);
-  assert.ok(html.includes(esc(readingHeads[0].comingUp)), '9.1’s Done card shows its own Coming up');
+  assert.ok(html.includes(esc(headOf(1).comingUp)), '9.1’s Done card shows its own Coming up');
   assert.match(html, /Next: 9\.2 · Addresses/);
   assert.equal(dateOf(u, 2), '', '9.2 is not done by finishing 9.1: one filed lesson, two readings');
 
@@ -168,15 +177,19 @@ async function testGatingAndSave() {
   await flush();
   html = view(u);
   assert.match(html, /9\.2 · Done/);
-  assert.ok(html.includes(esc(readingHeads[1].comingUp)), '9.2’s Done card shows its own Coming up');
-  assert.ok(!html.includes(esc(readingHeads[0].comingUp)), 'and not 9.1’s');
+  assert.ok(html.includes(esc(headOf(2).comingUp)), '9.2’s Done card shows its own Coming up');
+  assert.ok(!html.includes(esc(headOf(1).comingUp)), 'and not 9.1’s');
   assert.match(html, /Next: 9\.3 · The Connectivity Checklist/);
   READINGS.slice(2).forEach((n) => { answerAll(n); });
-  await flush();
+  // The saves queue behind each other: seven need more turns than one flush gives.
+  for (let i = 0; i < 4; i += 1) await flush();
   READINGS.forEach((n) => assert.match(dateOf(u, n), /^\d{4}-/, `its-04-reading-${n}`));
   html = (open(5, 3), view(u));
   assert.match(html, /9\.5 · Done/);
-  assert.match(html, /Next: 9\.6 · Knowledge Check/);
+  assert.match(html, /Next: 9\.6 · Speeds, Distances and Power/);
+  html = (open(9, 2), view(u));
+  assert.match(html, /9\.9 · Done/);
+  assert.match(html, /Next: 9\.10 · Knowledge Check/);
 }
 
 // Readings 1 and 2 are one filed lesson (its-04-lesson-01): each reading
@@ -190,10 +203,10 @@ async function testBothReadingsSurviveReload() {
   run('M9.reset(); M9.loadedFor = null; M9.screen = null; M9.player = null');
   const home = view(u);
   const row = (n) => new RegExp(`<a class="hdl-row is-(\\w+)" href="[^"]*" data-hdl-go="its04-reading-${n}">`).exec(home)[1];
-  assert.deepEqual(READINGS.map(row), ['done', 'done', 'next', 'todo', 'todo'], 'both lines of the shared lesson stay Done after a reload');
+  assert.deepEqual(READINGS.map(row), ['done', 'done', 'next', 'todo', 'todo', 'todo', 'todo', 'todo', 'todo'], 'both lines of the shared lesson stay Done after a reload');
   assert.match(dateOf(u, 1), /^\d{4}-/);
   assert.match(dateOf(u, 2), /^\d{4}-/);
-  assert.match(home, /2\/7 Done/);
+  assert.match(home, /2\/13 Done/);
 }
 
 async function testFailedSave() {
@@ -239,6 +252,7 @@ const PART_STATES = {
   join: () => current('join', 4),
   voice: () => [{ voice: 'tech' }, { voice: 'user' }],
   errors: () => current('errors', 3),
+  settings: () => current('settings', 4),
 };
 // Everything the page shows, over every state its part can be in.
 function pageWords(u, reading, page) {
@@ -384,6 +398,44 @@ function testParts() {
   run('M9.ui = {}');
 }
 
+// The parts added for Lessons 9.6 to 9.9 (2026-12-30).
+function testNewParts() {
+  const u = user('parts3');
+  fresh(u);
+  // 9.8 page 2's sign-in table: six boxes, closed until opened.
+  run('M9.ui = {}');
+  let html = (open(8, 0), view(u));
+  assert.match(html, /0 of 6 boxes opened/);
+  assert.ok(!words(html).includes('One shared passphrase'), 'closed at first');
+  run("M9.ui = { wpa: ['0-1', '2-0'] }");
+  html = (open(8, 0), view(u));
+  assert.match(html, /2 of 6 boxes opened/);
+  assert.ok(words(html).includes('One shared passphrase') && words(html).includes('An authentication server'));
+  // 9.9 page 2's toggle: the factory settings, then the same router set up.
+  run('M9.ui = {}');
+  html = (open(9, 1), view(u));
+  assert.match(words(html), /ROUTER-5F20/);
+  assert.doesNotMatch(words(html), /Guest on, kept apart/);
+  run("M9.ui = { setup: 'after' }");
+  html = (open(9, 1), view(u));
+  assert.match(words(html), /Guest on, kept apart/);
+  // 9.7 page 2's settings explorer names one ticket for each setting.
+  run("M9.ui = { settings: ['0'], 'settings-current': '0' }");
+  html = (open(7, 1), view(u));
+  assert.match(words(html), /I moved desks and nothing works/);
+  // Each new lesson opens with one warm-up, and Next waits for it too.
+  assert.deepEqual([6, 7, 8, 9].map((n) => player[n].filter((page) => page.warm).length), [1, 1, 1, 1], 'one warm-up each');
+  open(6, 0);
+  questionsOf(player[6][0]).forEach((check, q) => pick(check.answer, q));
+  assert.match(view(u), /data-k="forward" disabled/, 'the warm-up is not answered yet');
+  run('M9.pickWarm')(player[6][0].warm.answer);
+  assert.match(view(u), /data-k="forward">Next Page/);
+  // Every new part draws on some page of the player.
+  const used = [6, 7, 8, 9].flatMap((n) => player[n].flatMap((page) => [...Object.values(page.swap || {}), ...Object.values(page.after || {}), ...(page.parts || [])]));
+  ['copper', 'thunderbolt', 'poe', 'symptoms', 'whose', 'settings', 'metered', 'proxy', 'wifiGrid', 'radius', 'routerSort', 'factory', 'routerOrder'].forEach((name) => assert.ok(used.includes(name), `${name} is on a page`));
+  run('M9.ui = {}');
+}
+
 /* ------------------------------------------- names and Prove It safety */
 
 // Everything this module's player adds: the questions, options, feedback and
@@ -407,12 +459,18 @@ function testNamesDontCollide() {
   assert.doesNotMatch(added, /\b(INC|RITM|KB)\d{7}\b|\bHD-\d{4}\b|\bKB-\d{4}\b/);
 }
 
-// The Prove It's cause (a static address left from another network) is
-// taught in Lesson 9.2 as written; no check or part practices it.
+// The Prove It's topic is taught in Lesson 9.2 as written; no check or part
+// of Lessons 9.1 to 9.5 practices it (reworded 2026-12-30).
 function testProveItSafety() {
   const CAUSE = /static address|from another network|DHCP Enabled: No|192\.168\.0\.20|guest Wi-Fi|Edit IP settings/i;
-  const checks = READINGS.flatMap((n) => player[n].flatMap(questionsOf));
+  const checks = [1, 2, 3, 4, 5].flatMap((n) => player[n].flatMap(questionsOf));
   checks.forEach((check) => assert.doesNotMatch(JSON.stringify(check), CAUSE, `"${check.q}" never names the Prove It cause`));
+  // Lessons 9.6 to 9.9 (2026-12-30) are the addendum's wording: a wrong choice
+  // may use one of these phrases; a question and its right answer never do.
+  [6, 7, 8, 9].flatMap((n) => player[n].flatMap((page) => [page.warm, ...questionsOf(page)])).filter(Boolean).forEach((check) => {
+    assert.doesNotMatch(JSON.stringify([check.q, check.options[check.answer]]), CAUSE, `"${check.q}" never names the Prove It cause`);
+    assert.doesNotMatch(JSON.stringify(check), /from another network|DHCP Enabled: No|192\.168\.0\.20/i, `"${check.q}"`);
+  });
   // The parts' own lines too (the reading text they show is as written).
   const source = addedText();
   const partsCode = source.slice(source.indexOf('/* ---------------------------------------------------- Interactive parts */'));
@@ -437,6 +495,7 @@ function testCiRunsThisFile() {
   await testFailedSave();
   testPartsShowAllText();
   testParts();
+  testNewParts();
   testNamesDontCollide();
   testProveItSafety();
   testCiRunsThisFile();

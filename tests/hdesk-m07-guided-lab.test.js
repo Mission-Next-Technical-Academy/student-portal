@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 7 (key its-05) Practice It, Lab 7.8 (ui/helpdesk-coaches.js
+// Help Desk Module 7 (key its-05) Practice It, Lab 7.17 (ui/helpdesk-coaches.js
 // "hd-m05"): the morning server check on HD-2189 (INC0010500), coached set
 // its-05-guided, and the incident the student raises from it, HD-2190
 // (INC0010501).
@@ -16,7 +16,8 @@
 //     the spec: one warning tile, Priya Shah's effective access is Read,
 //     GG-HR-Contributors has four members.
 //   - HD-2190 saves with the attempt (its writing, Impact, Urgency, priority
-//     and group), and the instructor sheet maps Lab 7.8 to HD-2189 and HD-2190.
+//     and group), and the instructor sheet maps Lab 7.17 to HD-2189, HD-2190,
+//     HD-2324 and HD-2325.
 //   - HD-2108 and HD-2117 are in no student queue; a saved run of the old
 //     hd-m05 starts fresh.
 //
@@ -184,6 +185,11 @@ function screenSteps(tab) {
   tab.run("hdChangeLogOpen('CHG-7801')");
   assert.match(tab.view('helpdesk/change-log'), /CHG-7801[\s\S]*Add DNS A record for timeclock-02[\s\S]*J\. Keller[\s\S]*Completed/);
   at(tab, 6, '6 done');
+  // Its Plan tab, and Lesson 7.10's copy of the same record (2026-12-30).
+  tab.run("hdChangeTab('plan')");
+  assert.match(tab.view('helpdesk/change-log'), /data-hd-change-plan><dt>Risk level<\/dt><dd>Low<\/dd><dt>Rollback plan<\/dt><dd>Delete the timeclock-02 A record<\/dd>/);
+  const lesson = require('node:fs').readFileSync(require('node:path').join(__dirname, '../portal/it-support-module-05-player.js'), 'utf8');
+  for (const [label, value] of JSON.parse(tab.run("JSON.stringify(HD_ITS05_LAB_CHANGES[0].plan)"))) assert.ok(lesson.includes(`['${label}', '${value}']`), `${label} matches Lesson 7.10`);
   // 7 and 8: the HR share's two layers, then Priya Shah's effective access.
   tab.server('NS-FILE01', '#/helpdesk/file-server');
   tab.run("hdFileSet({ share:'HR', tab:'share' })");
@@ -439,11 +445,12 @@ function testOldCoachRunIsForgotten() {
   assert.equal(again.coachStep(), 2, 'the new run resumes');
 }
 
-// The instructor sheet maps Lab 7.8 to HD-2189 and HD-2190; an older attempt
+// The instructor sheet maps Lab 7.17 to HD-2189, HD-2190 and, with Parts B and
+// C, HD-2324 and HD-2325; an older attempt
 // keeps HD-2108 and HD-2117 (tests/admin-sheets/hdesk.cases.js has the cases).
 function testSheetMapping() {
   const source = fs.readFileSync(path.join(ROOT, 'portal', 'admin-sheets', 'hdesk.js'), 'utf8');
-  assert.match(source, /'lab-its-05-server-ad': \['HD-2189', 'HD-2190'\]/);
+  assert.match(source, /'lab-its-05-server-ad': \['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'\]/);
   assert.match(source, /EARLIER_TICKETS_BY_LAB = \{[^}]*'lab-its-05-server-ad': \['HD-2108', 'HD-2117'\]/);
   const coaches = fs.readFileSync(path.join(UI, 'helpdesk-coaches.js'), 'utf8');
   assert.match(coaches, /'hd-m05': [^\n]*\['HD-2189', 'HD-2190'\] : \['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'\]/);
@@ -638,6 +645,10 @@ function testAllFourParts() {
   const tab = sim(PARTS_URL(), { opener });
   assert.equal(tab.run('hdState.ticketSet'), 'its-05-guided-abcd');
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id).sort()')), [CHECK, TRAVEL, CHANGE]);
+  // The three tickets load in a random order; step 1's ticket is the open one,
+  // also after a reload (added 2026-12-30).
+  assert.equal(tab.run('hdState.selectedTicketId'), CHECK, 'step 1 opens its own ticket');
+  assert.equal(sim(PARTS_URL(false), { local: tab.local, session: tab.session }).run('hdState.selectedTicketId'), CHECK, 'and keeps it');
   const coach = tab.coach('hd-m05');
   assert.equal(coach.steps.length, 60, '18 steps, 17 + 13 + 11, then Finish');
   const allow = plain(coach.allow);
