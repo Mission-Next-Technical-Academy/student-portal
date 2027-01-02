@@ -298,7 +298,14 @@ async function testModuleTwelveNotice() {
   const LAB = 'lab-its-12-capstone';
   const user = hdUser({ attempts: { [LAB]: returned() }, feedback: { [LAB]: note('Escalate the phishing ticket <first>.') } });
   fresh(user);
+  // As on Modules 1 to 11 (2026-12-30): Module Home marks the capstone
+  // Returned, and the notice with the notes is on the capstone's own screen.
+  const M = run('its12Learn');
+  Object.assign(M, { loadedFor: null, player: null, screen: null });
+  assert.match(moduleLab(12).view(user, HD), /data-hdl-go="its12-capstone"[\s\S]*?<span class="hdl-chip">Returned</);
+  M.screen = 'prove';
   const html = moduleLab(12).view(user, HD);
+  M.screen = null;
   assert.match(html, /Returned for revision/, 'Module 12 shows the return notice');
   assert.match(html, /Escalate the phishing ticket &lt;first&gt;\./, 'notes are HTML-escaped');
 }

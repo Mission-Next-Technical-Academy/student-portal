@@ -911,6 +911,7 @@ function capstoneGateIsOpen(user) {
 function capstoneGateLine(item) {
   const action = item.kind === 'prove'
     ? (item.status === 'waiting' ? 'Waiting for your instructor' : item.status === 'returned' ? 'Not passed yet' : 'Not submitted yet')
+    : item.kind === 'reading' ? 'Finish' // the gate says "Mark as done"; lessons now finish by themselves
     : (item.action || '');
   // The database words a reading "Reading N"; students see its lesson number.
   const label = item.kind === 'reading' && typeof itsLessonTitle === 'function' ? itsLessonTitle(item.module_number, item.label) : item.label;
@@ -918,20 +919,86 @@ function capstoneGateLine(item) {
 }
 
 // "What's left (n)": one line per item, in module order, each a link when asked.
-function capstoneGateListHtml(items, { links = true } = {}) {
-  const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort));
+function capstoneGateListHtml(items, { links = true, canOpen = () => true } = {}) {
+  // Two items can share a sort (Readings 1 and 1b): the item key settles it.
+  const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort) || String(a.item_key).localeCompare(String(b.item_key)));
   return `<p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
     <ul class="text-base space-y-1" data-capstone-gate-list>
       ${rows.map((item, index) => {
         const first = index === 0 || rows[index - 1].module_number !== item.module_number;
         const line = esc(capstoneGateLine(item));
-        const body = links && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
+        const body = links && canOpen(item.module_number) && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
           ? `<a href="${esc(item.link)}" class="text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]">${line}</a>`
           : line;
         return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-[var(--mn-muted)]" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
       }).join('')}
     </ul>`;
 }
+
+// What a student has left before the capstone opens: the database's list, or
+// that it could not be read. Used by the program card, the lock page and the alert.
+// An item in a module that is still locked has no link: it would open a lock page.
+function capstoneGateLeftHtml(user) {
+  const program = PROGRAMS.find((p) => p.slug === 'it-support');
+  const canOpen = (number) => Object.values(program.modules).some((module) => module.number === number && hasModuleAccess(user, program.slug, module.key));
+  const loaded = !!user.capstoneGate && user.capstoneGate.loaded;
+  const locked = loaded && user.capstoneGate.items.some((item) => !canOpen(item.module_number));
+  return loaded
+    ? `${locked ? '<p class="text-[var(--mn-muted)] text-base mt-2">A module without links is still locked. To open it, submit the Prove It in each module before it.</p>' : ''}${capstoneGateListHtml(user.capstoneGate.items, { canOpen })}`
+    : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>';
+}
+
+// The capstone alert (2026-12-30) is for a student whose capstone is locked,
+// never for staff.
+function capstoneAlertApplies(user, slug, module) {
+  return !!user && !user.isAdmin && !user.isInstructor && isCapstoneGateModule(slug, module)
+    && isModuleEntitled(user, slug, module.key) && !capstoneGateIsOpen(user);
+}
+
+// Opening the locked capstone from the program card or "Your Modules" lists
+// every task left, each a link to its module.
+function showCapstoneGateAlert(user, trigger) {
+  document.getElementById('capstone-gate-dialog')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'capstone-gate-dialog';
+  backdrop.className = 'mnt-marked-lab-backdrop';
+  backdrop.innerHTML = `<div class="mnt-marked-lab-dialog bg-white rounded-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="capstone-gate-title">
+      <div class="sticky -top-6 -mt-6 pt-6 bg-white flex items-start justify-between gap-4 pb-2">
+        <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Finish Modules 1 to 11 First</h2>
+        <button type="button" class="mnt-marked-lab-close" style="position: static" data-close-capstone-gate>Close</button>
+      </div>
+      <p class="text-base text-[var(--mn-muted)]">The capstone opens when every part of Modules 1 to 11 is complete.</p>
+      <div data-capstone-gate>${capstoneGateLeftHtml(user)}</div>
+    </div>`;
+  let layer = null;
+  const close = () => {
+    backdrop.remove();
+    window.removeEventListener('hashchange', close);
+    if (layer) layer.close(false);
+    // Opened from "Your Modules": that list is shut now, so focus its button.
+    const panel = trigger && trigger.closest('[data-menu-panel].hidden');
+    const back = panel ? document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`) : trigger;
+    if (back && back.isConnected) back.focus();
+  };
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop || event.target.closest('[data-close-capstone-gate], a[href]')) close();
+  });
+  window.addEventListener('hashchange', close);
+  document.body.appendChild(backdrop);
+  const closeButton = backdrop.querySelector('[data-close-capstone-gate]');
+  if (typeof MntModal !== 'undefined') layer = MntModal.open(backdrop.querySelector('[role="dialog"]'), { onEscape: close, initialFocus: closeButton, restoreFocus: null });
+  else {
+    layer = plainEscapeLayer(backdrop, close);
+    closeButton.focus();
+  }
+}
+
+document.addEventListener('click', async (event) => {
+  const trigger = event.target.closest('[data-capstone-alert]');
+  if (!trigger) return;
+  const user = await currentUser();
+  if (user) showCapstoneGateAlert(user, trigger);
+});
 
 /* Help Desk unlock rule (owner decision 2026-12-13): submitting a module's
  * Prove It opens the next module. A returned one locks only the modules after
@@ -5757,10 +5824,7 @@ function formatHandsOnDuration(minutes) {
 // programs, which keep their card text.
 function helpDeskHomeFacts(program, key) {
   if (program.slug !== 'it-support') return null;
-  const module = program.modules[key];
-  const facts = typeof HdeskLearn !== 'undefined' ? HdeskLearn.homeFacts(key, module) : null;
-  if (facts) return facts;
-  return key === 'its-12' && typeof its12HomeFacts === 'function' ? its12HomeFacts(module) : null;
+  return typeof HdeskLearn !== 'undefined' ? HdeskLearn.homeFacts(key, program.modules[key]) : null;
 }
 
 function moduleParentRecords(program, module, labs) {
@@ -7273,6 +7337,9 @@ function moduleCard(program, key, user) {
         ? `<a href="#/program/${esc(program.slug)}/module/${m.number}"
              class="shrink-0 inline-flex items-center justify-center bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-4 py-2.5 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer"
              data-module-primary-action>${moduleActionLabel}</a>`
+        : m.status !== 'draft' && capstoneAlertApplies(user, program.slug, m)
+        ? `<button type="button" data-capstone-alert aria-haspopup="dialog"
+             class="shrink-0 inline-flex items-center justify-center gap-2 border border-[var(--mn-mission-blue)] text-[var(--mn-mission-blue)] font-semibold px-4 py-2.5 rounded-xl text-sm cursor-pointer"><i class="ri-lock-line" aria-hidden="true"></i> Open Capstone</button>`
         : ''}
     </div>
 
@@ -7354,9 +7421,7 @@ function moduleCard(program, key, user) {
                      ${isModuleEntitled(user, program.slug, key) && isCapstoneGateModule(program.slug, m)
                        ? `<div data-capstone-gate>
                             <p class="text-[var(--mn-mission-blue-dark)] font-medium text-base mb-1">The capstone opens when every part of Modules 1 to 11 is complete.</p>
-                            ${user.capstoneGate && user.capstoneGate.loaded
-                              ? capstoneGateListHtml(user.capstoneGate.items)
-                              : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>'}
+                            ${capstoneGateLeftHtml(user)}
                           </div>`
                      : isModuleEntitled(user, program.slug, key) && program.slug === 'it-support'
                        ? (lockingModule
@@ -7725,6 +7790,9 @@ function viewNoAccess(user, program, reason = 'not_enrolled', moduleKey = null) 
             ? 'You’ll be able to open this module once the one before it is marked complete.'
             : `${esc(program.cardTitle)} is not part of your current enrollment.`}
         </p>
+        ${capstone && capstoneAlertApplies(user, program.slug, program.modules[moduleKey])
+          ? `<div class="text-left mb-8" data-capstone-gate>${capstoneGateLeftHtml(user)}</div>`
+          : ''}
         <a href="#/portal" class="inline-block bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold px-8 py-3.5
                                   rounded-xl transition-all hover:-translate-y-0.5 cursor-pointer">Back to My Programs</a>
       </div>
@@ -9088,6 +9156,7 @@ async function render(options = {}) {
     if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
     document.getElementById('instructor-message-pane')?.remove();
     document.getElementById('marked-lab-dialog')?.remove();
+    document.getElementById('capstone-gate-dialog')?.remove();
     closeDiplomaCertificate();
     document.getElementById('test-reset-modal')?.remove();
     // Keep the address bar aligned with the view.  Rendering the login screen
