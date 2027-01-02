@@ -128,12 +128,14 @@ const servers = (local) => sim({ url: 'https://academy.test/sim/?practice=test-s
 const NEW_MARKERS = /data-hd-(server-state|server-detail|server-warnings|server-tool|services=|service-start|server-logs|server-log-picker|server-event|shares=|share-detail|effective-access|folder-sizes|change-log|change-detail|servers-card)/;
 const NOT_THERE = { 'helpdesk/server-services': /Not available on this server in this shift/, 'helpdesk/server-events': /Not available on this server in this shift/, 'helpdesk/change-log': /Change log<\/h1><div class="page-subtitle">Not available in this shift/ };
 // master's output before this change, on the shared shift and Module 1's
-// Prove shift (its serverOverrides has only status and service).
+// Prove shift (its serverOverrides has only status and service). file-server
+// re-pinned 2027-01-02: its three UNC paths got their backslashes back.
 const PINNED = {
-  shared: { 'server-manager': 'e7d2cd8ebb2bd7f108cf6f3f087f6f6dca6c37d7ac91b899984a1e056bcfe9f8', 'file-server': '6646e5dce87c3d033c761dac395de789257a2147195b658a0eefa11ab2111325', environment: '2a38246a45ae620515c16903b03a4996e3aa78454e2a79539dd9a3641e2309d8' },
-  prove: { 'server-manager': 'd6bafbfa666c90b569db7a8628384bb0f94bdbe8cbc7ef702222f31e60b19395', 'file-server': '6646e5dce87c3d033c761dac395de789257a2147195b658a0eefa11ab2111325', environment: 'e8dea220fac4c3a2cb45008aed9feb054956b5cf234ea5369e2dd086ee53b762' },
+  shared: { 'server-manager': 'e7d2cd8ebb2bd7f108cf6f3f087f6f6dca6c37d7ac91b899984a1e056bcfe9f8', 'file-server': '3eace23d4c14c2647314de6e8d24bed8777fbb4fb95ea296f7f9c75a9023374a', environment: '2a38246a45ae620515c16903b03a4996e3aa78454e2a79539dd9a3641e2309d8' },
+  prove: { 'server-manager': 'd6bafbfa666c90b569db7a8628384bb0f94bdbe8cbc7ef702222f31e60b19395', 'file-server': '3eace23d4c14c2647314de6e8d24bed8777fbb4fb95ea296f7f9c75a9023374a', environment: 'e8dea220fac4c3a2cb45008aed9feb054956b5cf234ea5369e2dd086ee53b762' },
 };
 function assertFixed(tab, label) {
+  for (const share of ['Finance', 'HR', 'Operations']) assert.ok(tab.view('helpdesk/file-server').includes(`\\\\NS-FILE01\\${share}</code>`), `${label} ${share} UNC path`);
   assert.equal(tab.view('helpdesk/server-manager'), tab.run('hdServerManagerFixed()'), `${label} server-manager`);
   assert.equal(tab.view('helpdesk/file-server'), tab.run('hdFileServerFixed()'), `${label} file-server`);
   assert.doesNotMatch(tab.view('helpdesk/event-viewer'), NEW_MARKERS, `${label} event-viewer`);

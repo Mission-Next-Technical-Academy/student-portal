@@ -460,6 +460,15 @@ async function testModuleElevenPageSubmit(work) {
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 
+// A graded shift opens no message on its own: drawing the inspector records the
+// headers as seen, so the student has to pick the message.
+function testInspectorOpensNothingByItself() {
+  const tab = sim('its-12', 'stu-inspector');
+  tab.run('hdState.selectedTicketId = hdState.openedTicketId = hdState.tickets[0].id');
+  assert.match(tab.view('helpdesk/mail-inspector'), /data-hd-cloud-missing/);
+  same(plain(tab.run('hdState.serverSeen || []')).filter((key) => key.startsWith('mail-')), [], 'nothing recorded');
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m11-prove\.test\.js$/m);
 }
@@ -471,7 +480,7 @@ function testCiRunsThisFile() {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
   for (const test of [testFreshShift, testChat, testScreenshotCard, testOlderCardsAlwaysShow, testScreensAreRecorded, testTypedLine, testTierOneChangesNothing, testDeleteRuleIsRecorded, testWarmHandoff,
-    testNothingRehearsesTheCause, testOlderShiftsUnchanged, testRubric, testCiRunsThisFile]) {
+    testNothingRehearsesTheCause, testOlderShiftsUnchanged, testRubric, testInspectorOpensNothingByItself, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;

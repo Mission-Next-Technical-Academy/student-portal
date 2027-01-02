@@ -3378,9 +3378,10 @@
       {
         route: '#/helpdesk/mail-inspector', target: '[data-hd-mail-field], [data-hd-mail-headers], .hd-mail',
         title: 'Compare Who the Message Says It Is From',
-        instruction: 'Open the message in the <strong>mail inspector</strong>. Compare <strong>From</strong>, <strong>Reply-To</strong> and <strong>Return-Path</strong>.',
+        instruction: 'In the <strong>mail inspector</strong>, compare <strong>From</strong>, <strong>Reply-To</strong> and <strong>Return-Path</strong>.',
         body: 'Why: The display name says IT; the addresses say who really sent it. Success looks like: From “Northstar IT Service Desk” <code>it-support@northstar-helpdesk.example.net</code> (Northstar’s domain is <code>northstar.example</code>); Reply-To <code>northstar.itdesk@freemail.example</code>; Return-Path <code>bounce@mailer.example-login.test</code>.',
         waitLabel: 'Next Step: Headers Read',
+        ack: true,
         check: () => hd9Seen(HD9_A, 'mail-headers:', true),
       },
       {
@@ -3389,6 +3390,7 @@
         instruction: 'Open <strong>Authentication-Results</strong>.',
         body: 'Why: Module 7 taught the records that say who may send for a domain; this is the result of checking them. Success looks like: <code>spf=fail</code> · <code>dkim=none</code> · <code>dmarc=fail</code>.',
         waitLabel: 'Next Step: Authentication-Results Read',
+        ack: true,
         check: () => hd9Seen(HD9_A, 'mail-auth:', true),
       },
       {
