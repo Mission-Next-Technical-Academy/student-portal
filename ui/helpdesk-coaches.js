@@ -3103,8 +3103,8 @@
       {
         route: '#/helpdesk/ticket', target: '.hd-kb-search, .hd-related-knowledge, [data-hd-kb-open="KB-0095"]',
         title: 'Find KB-0095 and Read Its Audience',
-        instruction: 'On INC0010537, type the exact error text in the <strong>Knowledge Base</strong> search box on the ticket, then open <strong>KB-0095</strong>. Read its <strong>Audience</strong>, then attach it to INC0010537.',
-        body: 'Why: Theory from approved knowledge, and who owns the fix. Success looks like: KB-0095: <strong>Audience: Desktop Support</strong>. Tier 1 collects the evidence, escalates P3 and offers a hot desk; never rejoins or repairs.',
+        instruction: 'On INC0010537, type the exact error text in the <strong>Knowledge Base</strong> search box on the ticket, then open <strong>KB-0095</strong>. Read its audience (<strong>Desktop Support</strong>, beside the title), then attach it to INC0010537.',
+        body: 'Why: Theory from approved knowledge, and who owns the fix. Success looks like: KB-0095 is for <strong>Desktop Support</strong>. Tier 1 collects the evidence, escalates P3 and offers a hot desk; never rejoins or repairs.',
         waitLabel: 'Next Step: KB-0095 Read and Attached',
         check: () => hd2Rule(HD8_B, { kb: 'KB-0095' }) && hd2Rule(HD8_B, { attached: 'KB-0095' }),
       },
