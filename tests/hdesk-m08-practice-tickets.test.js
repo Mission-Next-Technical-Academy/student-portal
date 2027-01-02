@@ -648,7 +648,7 @@ const WORK = {
     tab.run(`hdConvertSet('${id}', 'item', 'Extend the end date'); hdConvertSet('${id}', 'requestedFor', 'Lysander Quade'); hdConvertToRequest('${id}')`);
     tab.open(id);
     tab.run("hdState.adTab = 'users'; hdOpenUser('u-1157')");
-    assert.match(tab.run('JSON.stringify(hdState)') + tab.open(id), /until September 30, 2026/, 'the approval gives the whole date to enter');
+    assert.match(tab.open(id), /until September 30, 2026/, 'the approval gives the whole date to enter');
     tab.run("hdState.adTab = 'users'; hdOpenUser('u-1157')");
     tab.input('hd-expiry-date', '2026-09-30');
     tab.run("hdAcctExpiryFrom('u-1157')");
