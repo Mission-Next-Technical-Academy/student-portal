@@ -925,8 +925,9 @@ function hdProveOpened(source, label) {
   if (!HD_PROVE || !hdState.prove || hdProveLocked()) return;
   if (hdState.prove.opened.includes(key)) {
     // Module 9 (shift reopenLog): the same screen is logged again once an
-    // action has changed something since its last entry.
-    if (HD_PROVE.shift.reopenLog !== true) return;
+    // action has changed something since its last entry. Not the 'screen:'
+    // entries, which are logged on every redraw.
+    if (HD_PROVE.shift.reopenLog !== true || source.startsWith('screen:')) return;
     const events = hdState.prove.events;
     const last = events.map(event => event.type === 'evidence_opened' && event.source === source).lastIndexOf(true);
     if (!events.slice(last + 1).some(event => event.type === 'action_taken')) return;
@@ -20340,7 +20341,11 @@ function hdProvePrefillActions(work, prove, ticket) {
       if (hdAtPrinterStartOver(machine)) oldLaptop = true;
     }
     if (HD_PROVE.shift.windowsSummary === true) oldLaptop = hdProvePrefillWindows(work.machine, machine, fixture) === false;
-    if (HD_PROVE.shift.networkSummary === true) hdProvePrefillNetwork(work.machine, machine, name);
+    if (HD_PROVE.shift.networkSummary === true) {
+      // Version 1 work saved no metered values, so its laptop isn't put back.
+      if (Object.values(work.machine.adapters || {}).some(was => was && typeof was.metered === 'boolean')) hdProvePrefillNetwork(work.machine, machine, name);
+      else oldLaptop = true;
+    }
     if (HD_PROVE.shift.remoteSummary === true) hdProvePrefillRemote(work.machine, machine);
     hdState.machines = { ...(hdState.machines || {}), [name]:machine };
   }

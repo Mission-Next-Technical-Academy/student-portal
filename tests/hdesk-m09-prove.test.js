@@ -536,6 +536,13 @@ function testScreenLoggedAgainAfterAChange() {
   assert.match(DRIVE(tab), /Syncing/);
   assert.equal(opens(drive), 3);
   assert.equal(new Set(tab.prove().opened).size, tab.prove().opened.length, 'the opened list stays unique');
+  // A 'screen:' entry comes from every redraw, so it is never logged again.
+  const redraw = () => tab.run("hdProveOpened('screen:helpdesk/onedrive', 'OneDrive')");
+  redraw();
+  METERED(tab, true);
+  redraw();
+  assert.equal(opens('screen:helpdesk/onedrive'), 1);
+  METERED(tab, false);
   // A shift without the switch logs a screen once, whatever changed.
   tab.run("HD_PROVE.shift = { ...HD_PROVE.shift, reopenLog: false }");
   METERED(tab, true);
@@ -556,6 +563,19 @@ function testReturnedAttemptRestoresMetered() {
   other.run(`(() => { const m = hdClone(HD_PROVE_SHIFTS['its-04'].machines[${j(PC)}]); hdProvePrefillNetwork(${j(machine)}, m, ${j(PC)}); hdState.machines[${j(PC)}] = m; })()`);
   same(plain(other.run('hdProvePackage()')).machine, machine);
   assert.match(DRIVE(other), /Syncing/);
+
+  // Work saved before the metered values existed: neither its laptop nor its close is put back.
+  const closed = { ...plain(tab.run('hdProvePackage()')), completedAt: new Date().toISOString(), assignedTo: 'Riley Morgan',
+    decision: 'Resolve', ticketState: 'Resolved', resolutionCode: tab.run('HD_PROVE_RESOLUTION_CODES[0]') };
+  const reopen = (work) => {
+    const again = sim('its-04', 'stu-metered-older');
+    assert.equal(again.run(`hdProvePrefill(${j(work)})`), true);
+    return { status: again.run('hdState.tickets[0].status'), ip: plain(again.run(`hdMachine(${j(PC)}).network.adapters[0].ip`)) };
+  };
+  assert.equal(reopen(closed).status, 'Resolved');
+  const older = reopen({ ...closed, machine: { adapters: { [WIRED.name]: { dhcp: true } } } });
+  assert.equal(older.status, 'In Progress');
+  same(older.ip, WIRED.ip);
 }
 
 // The longest values the screens can leave still fit the 4 KB machine limit.
