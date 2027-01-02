@@ -1,3 +1,12 @@
+**2027-01-01 (Megan; branch `shared/save-simulator-drafts-on-sign-out`, "Sign-out saves Help Desk simulator drafts to the account, and sign-in restores them"; shared `portal/app.js`, `bin/ci-check.sh` (one new test) — please review those):**
+Signing out still deletes the Help Desk simulator's drafts from the browser. They are now saved to the student's account first, and come back at the next sign-in on any device.
+- **`portal/app.js`:** `signOut()` saves the drafts before the purge, for up to 8 seconds. `requestSignOut()` saves first and opens the warning box only for work that could not be saved. `signIn()` and `buildUserFromSession()` both call the new `restoreSimulatorDrafts()`. `fetchUserDetails()` also returns `caseStateLoaded`.
+- **New route `#/signout`:** runs `requestSignOut()`. M360's Sign Out links will use it in a later PR.
+- **Where drafts are saved:** `module_progress.case_state[<module>]['hdesk-sim-drafts']`, Help Desk students only. A saved draft is 20,000 to 115,000 characters in most cases, so that module's row is larger until the student submits.
+- **SOC:** no SOC work is saved or restored. Staff and non-Help-Desk accounts still get the warning box.
+- **Megan's files:** `portal/it-support-shared.js` (collect, save, restore and clear the drafts), `tests/signout-simulator-drafts.test.js` (new), `tests/signout-simulator-work.test.js`.
+- **No migration.**
+
 **2027-01-01 (Megan; branch `shared/warn-before-losing-lab-work`, PR #402 "Sign Out warns about unfinished simulator work, and simulator activity keeps students signed in"; shared `portal/app.js`, `bin/ci-check.sh` (one new test) — please review those):**
 Signing out deletes the Help Desk simulator's drafts from the browser. The Sign Out buttons now ask first when the student has some. Using the simulator now also counts as activity for the 60-minute idle sign-out.
 - **`portal/app.js`:** the Sign Out buttons call the new `requestSignOut()`, which calls `signOut()` when there is nothing to lose or the student picks Sign Out Anyway. `signOut()` itself never asks, so the idle timer still signs out without a question.
