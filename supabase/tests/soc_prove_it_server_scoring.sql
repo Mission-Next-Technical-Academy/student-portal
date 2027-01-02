@@ -322,13 +322,12 @@ create temp table t_ids (name text primary key, id uuid);
 grant select on t_ids to authenticated;
 create function pg_temp.submit(p_user text, p_work jsonb, p_track text default 'SOCAN', p_lab text default 'lab-soc-demo-prove',
     p_version text default 'soc-demo-prove-v1', p_done boolean default true, p_score int default 88) returns uuid language plpgsql as $$
-declare v_id uuid;
+declare v_id uuid := gen_random_uuid();
 begin
   perform pg_temp.act_as(p_user);
-  insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
-    values (auth.uid(), p_track, p_lab, (case when not p_done then 'in_progress' when p_score < 70 then 'submitted' else 'complete' end)::progress_state, p_score, p_work, p_version, 'portal-client-scorer-v1', now(),
-            case when p_done then now() end)
-    returning id into v_id;
+  insert into public.lab_attempts (id, user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
+    values (v_id, auth.uid(), p_track, p_lab, (case when not p_done then 'in_progress' when p_score < 70 then 'submitted' else 'complete' end)::progress_state, p_score, p_work, p_version, 'portal-client-scorer-v1', now(),
+            case when p_done then now() end);
   perform pg_temp.act_clear();
   return v_id;
 end $$;
@@ -377,9 +376,11 @@ select pg_temp.expect_error($$select public.prove_score('{}', '{}')$$, null, 'SO
 select pg_temp.expect_error($$select public.prove_check('{}', '{"type":"path_equals","path":"a","value":1}')$$, null, 'SOC student: cannot run a check');
 select pg_temp.expect_error($$select public.prove_attempt_scorable('SOCAN', 'lab-soc-demo-prove', '{"kind":"soc-prove"}')$$, null, 'SOC student: cannot call the routing helper');
 select pg_temp.expect_error($$select public.rescore_lab_attempt((select id from t_ids where name = 'good'))$$, 'not_course_staff', 'SOC student: cannot rescore');
-select pg_temp.check((select not (result ? 'recommendation') from public.lab_attempts where user_id = auth.uid() and lab_key = 'lab-soc-demo-prove'),
+select pg_temp.check((select not (result ? 'recommendation') from public.lab_attempts_readable where user_id = auth.uid() and lab_key = 'lab-soc-demo-prove'),
   'SOC student: their own row holds no recommendation');
 select pg_temp.act_clear();
+select pg_temp.check((select not (result ? 'recommendation') from public.lab_attempts where id = (select id from t_ids where name = 'good')),
+  'the stored row holds no recommendation');
 
 select pg_temp.act_as('4');
 select pg_temp.check((select count(*) from public.lab_attempt_recommendations where track_code = 'SOCAN') = 4

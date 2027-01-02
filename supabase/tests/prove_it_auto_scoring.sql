@@ -132,12 +132,11 @@ create function pg_temp.weak_work() returns jsonb language sql as $$
     'fields', jsonb_build_object('category', 'c', 'type', 't', 'priority', 'P3'));
 $$;
 create function pg_temp.submit(p_user text, p_work jsonb, p_version text default 'demo-prove-v1') returns uuid language plpgsql as $$
-declare v_id uuid;
+declare v_id uuid := gen_random_uuid();
 begin
   perform pg_temp.act_as(p_user);
-  insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
-    values (auth.uid(), 'HDESK', 'lab-demo-01-prove', 'complete', 100, p_work, p_version, 'instructor-review-v1', now(), now())
-    returning id into v_id;
+  insert into public.lab_attempts (id, user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
+    values (v_id, auth.uid(), 'HDESK', 'lab-demo-01-prove', 'complete', 100, p_work, p_version, 'instructor-review-v1', now(), now());
   perform pg_temp.act_clear();
   return v_id;
 end $$;
@@ -340,8 +339,8 @@ select pg_temp.expect_error($$insert into public.assessment_answer_keys (track_c
 select pg_temp.expect_error($$select public.prove_score('{}', '{}')$$, null, 'student: cannot run the engine');
 select pg_temp.expect_error($$select public.score_lab_attempt(pg_temp.rec(null)).id$$, null, 'student: cannot run the scorer');
 select pg_temp.check((select score is null and not (result ? 'recommendation') and not (result ? 'recommended_score')
-  from public.lab_attempts where user_id = auth.uid() and lab_key = 'lab-demo-01-prove'), 'student: their own row has no score and no recommendation');
-select pg_temp.expect_error($$select public.rescore_lab_attempt((select id from public.lab_attempts where user_id = auth.uid() and lab_key = 'lab-demo-01-prove'))$$,
+  from public.lab_attempts_readable where user_id = auth.uid() and lab_key = 'lab-demo-01-prove'), 'student: their own row has no score and no recommendation');
+select pg_temp.expect_error($$select public.rescore_lab_attempt((select id from public.lab_attempts_readable where user_id = auth.uid() and lab_key = 'lab-demo-01-prove'))$$,
   'not_course_staff', 'student: cannot rescore');
 select pg_temp.check((select count(*) from public.admin_grading_queue) = 0, 'student: the staff grading queue shows nothing');
 select pg_temp.act_clear();
