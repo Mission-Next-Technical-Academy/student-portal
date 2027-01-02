@@ -408,10 +408,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       { ...savedTicket('HD-2276', { worked: true }), console: { checklist: { ticked: ['laptop'], notes: { accessories: 'Dock is on order.' } }, tasks: [{ group: 'Desktop Support (Tier 2)', kb: 'KB-0125', text: 'Set up the laptop', fields: { site: 'HQ-01' } }] } }]),
     expect: { html: ['data-sheet-section="queue-hd-2276"', 'Dock is on order.', 'site: HQ-01'], notHtml: [] },
   },
-  // Module 10 (its-08) from 2026-11-27: Lab 10.6 grades HD-2255 (Part A,
+  // Module 10 (its-08) from 2026-11-27: Lab 10.10 grades HD-2255 (Part A,
   // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
   {
-    name: 'Lab 10.6 new attempt grades HD-2255 and HD-2110',
+    name: 'Lab 10.10 new attempt grades HD-2255 and HD-2110',
     row: coachRow('hdesk-m08-lab101', 'lab-its-08-unfamiliar-problems', [
       { ...savedTicket('HD-2255', { worked: true, priority: 'P4' }), console: { kbOpened: [], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [] } },
       savedTicket('HD-2110', { worked: true, priority: 'P3', status: 'In Progress' }),
@@ -425,7 +425,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // An attempt saved before 2026-11-27 holds HD-2110 and HD-2111 and keeps the
   // sheet it was worked against.
   {
-    name: 'Lab 10.6 older attempt keeps HD-2110 and HD-2111',
+    name: 'Lab 10.10 older attempt keeps HD-2110 and HD-2111',
     row: coachRow('hdesk-m08-older', 'lab-its-08-unfamiliar-problems', [savedTicket('HD-2110', { worked: true }), savedTicket('HD-2111', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2110"', 'data-sheet-section="scenario-hd-2111"', 'data-sheet-section="troubleshooting-hd-2110"'], notHtml: ['data-sheet-section="scenario-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'] },
   },
