@@ -12220,6 +12220,12 @@ function overrideHistoryHtml(events) {
   return events.map((e) => `<div class="text-xs text-gray-600 mt-1" data-override-event>${esc(new Date(e.created_at).toLocaleString())} · ${esc(accountNameText({ user_id: e.admin_user_id }) || 'Admin with no name on file')} · ${e.action === 'set' ? 'Override set' : 'Override removed'} ${e.add_hours ? 'with hours' : 'without hours'} · ${esc(e.reason)}</div>`).join('');
 }
 
+// The current override's reason: its newest history row.
+function currentOverrideReasonHtml(events) {
+  const latest = events[events.length - 1];
+  return latest && latest.action === 'set' ? `<div class="text-xs text-gray-600 mt-1" data-override-reason>Reason: ${esc(latest.reason)}</div>` : '';
+}
+
 function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false, capstoneGate = null, overrideEvents = []) {
   // Help Desk only: the list the student's locked Module 12 card shows.
   const capstoneGateSection = !capstoneGate ? ''
@@ -12268,7 +12274,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
              ${allModuleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
                <tr class="border-b border-gray-100">
                  <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}${canOverrideModules ? overrideHistoryHtml((overrideEvents || []).filter((e) => e.module_key === m.module_key)) : ''}</td>
-                 <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>
+                 <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}${m.admin_override && canOverrideModules ? currentOverrideReasonHtml((overrideEvents || []).filter((e) => e.module_key === m.module_key)) : ''}</td>
                  <td class="px-4 py-2 text-gray-600">${m.percent === null || m.percent === undefined || m.percent === '' ? '—' : `${esc(m.percent)}%`}</td>
                  <td class="px-4 py-2">
                    ${!canOverrideModules ? '<span class="text-xs text-gray-600" title="Only a global administrator can override module completion">—</span>' : `<button type="button"
