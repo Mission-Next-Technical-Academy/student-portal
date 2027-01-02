@@ -2,9 +2,9 @@
 -- opens only when every part of Modules 1 to 11 is complete. Neutral values
 -- only: no answer key. Rolls everything back.
 --
---   - the list: 69 readings, 29 checks, 24 labs, 11 Prove Its, 18 guided lab
+--   - the list: 93 readings, 38 checks, 24 labs, 11 Prove Its, 18 guided lab
 --     parts and 54 practice tickets, one row each;
---   - the parts and tickets (20261230104517, added 2026-12-30): an attempt's
+--   - the parts and tickets (20270102041500, added 2026-12-30): an attempt's
 --     result.parts is what counts, across any of the student's attempts;
 --   - Module 1's A+ items (20261227191237, added 2026-12-27) and Module 5's
 --     (20261228024538, added 2026-12-27): a student missing one is told by its
@@ -134,7 +134,7 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- ------------------------------------------------------------ the list
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 69, '69 readings');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'reading') = 93, '93 readings');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'part') = 18, '18 guided lab parts');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'ticket') = 54, '54 practice tickets');
 select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i where i.kind in ('part', 'ticket')
@@ -142,7 +142,7 @@ select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items 
     and l.item_key = split_part(i.item_key, ':', 1) and split_part(l.label, ' · ', 1) = split_part(i.label, ' · ', 1))),
   'every part and ticket belongs to a lab row of its module and carries that lab''s number');
 select pg_temp.expect_error($$insert into public.hdesk_capstone_gate_items (module_key, module_number, kind, item_key, label, link, sort) values ('its-01', 1, 'other', 'x', 'x', '#', 1)$$, '23514', 'an unknown kind is still refused');
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'check') = 29, '29 checks');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'check') = 38, '38 checks');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'lab') = 24, '24 guided labs and practice sets');
 select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where kind = 'prove') = 11, '11 Prove Its');
 select pg_temp.check((select count(distinct module_key) from public.hdesk_capstone_gate_items) = 11, 'Modules 1 to 11 only');
@@ -211,11 +211,16 @@ select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coales
 -- Module 3 (its-11) gained its three A+ rows (2026-12-28).
 -- Module 4 (its-02) gained its nine A+ rows (2026-12-28).
 -- Module 6 (its-07) gained its eight A+ rows (2026-12-29).
+-- Module 10 (its-08) gained its four A+ rows (2026-12-30).
+-- Module 9 (its-04) gained its six A+ rows (2026-12-30).
+-- Module 8 (its-06) gained its seven A+ rows (2026-12-30).
+-- Module 7 (its-05) gained its nine A+ rows (2026-12-29).
+-- Module 11 (its-09) gained its seven A+ rows (2026-12-30).
 -- Every module but 1 gained its parts and tickets (2026-12-30).
-select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03')) = 168, 'no other module gained or lost a row');
+select pg_temp.check((select count(*) from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03')) = 201, 'no other module gained or lost a row');
 select pg_temp.check((select array_agg(module_key || ':' || n order by module_number) from (
     select module_key, module_number, count(*) as n from public.hdesk_capstone_gate_items where module_key not in ('its-01', 'its-03') group by 1, 2) c)
-  = array['its-10:16', 'its-11:13', 'its-02:35', 'its-07:23', 'its-05:19', 'its-06:19', 'its-04:18', 'its-08:12', 'its-09:13'],
+  = array['its-10:16', 'its-11:13', 'its-02:35', 'its-07:23', 'its-05:28', 'its-06:26', 'its-04:24', 'its-08:16', 'its-09:20'],
   'each of the other modules has its own row count');
 -- Their labels, actions and links keep the seed's forms, and each check its own words.
 select pg_temp.check(not exists (select 1 from public.hdesk_capstone_gate_items i where i.module_key not in ('its-01', 'its-03') and (
@@ -232,11 +237,17 @@ select pg_temp.check((select array_agg(module_key || '|' || item_key || '|' || l
     'its-02|aplusSetupCheckCompleted|A+ check: OS setup and safety|Pass at 70%', 'its-02|aplusHardwareCheckCompleted|A+ check: Hardware and printers|Pass at 70%',
     'its-07|checkCompleted|Knowledge check|Pass at 70%',
     'its-07|aplusMalwareCheckCompleted|A+ check: Malware|Pass at 70%', 'its-07|aplusSoftwareCheckCompleted|A+ check: Software and hardening|Pass at 70%',
-    'its-05|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-05|aplusCheckCompleted|A+ check|Pass at 70%',
-    'its-06|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-06|aplusCheckCompleted|A+ check|Pass at 70%',
-    'its-04|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-04|aplusCheckCompleted|A+ check|Pass at 70%',
-    'its-08|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-08|aplusCheckCompleted|A+ check|Pass at 70%',
-    'its-09|securityCheckCompleted|Security check|Pass at 70%', 'its-09|escalationCheckCompleted|Escalation check|Pass at 70%'
+    'its-05|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-05|aplusCheckCompleted|A+ check: Servers, DNS and DHCP|Pass at 70%',
+    'its-05|aplusSecurityCheckCompleted|A+ check: Windows security|Pass at 70%', 'its-05|aplusChangeCheckCompleted|A+ check: Change, backup and scripting|Pass at 70%',
+    'its-06|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-06|aplusCheckCompleted|A+ check: Phone networks and cloud|Pass at 70%',
+    'its-06|aplusCloudCheckCompleted|A+ check: Cloud tools and securing phones|Pass at 70%', 'its-06|aplusPhoneCheckCompleted|A+ check: Phone troubleshooting|Pass at 70%',
+    'its-04|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-04|aplusCheckCompleted|A+ check: Core 1 networking|Pass at 70%',
+    'its-04|aplusSpeedsCheckCompleted|A+ check: Speeds, distances and power|Pass at 70%', 'its-04|aplusWindowsNetCheckCompleted|A+ check: Windows networking and security|Pass at 70%',
+    'its-08|learnCheckCompleted|Knowledge check|Pass at 70%', 'its-08|aplusCheckCompleted|A+ check: Ports, power and displays|Pass at 70%',
+    'its-08|aplusRemoteCheckCompleted|A+ check: Remote access and environment|Pass at 70%',
+    'its-09|securityCheckCompleted|Security check|Pass at 70%', 'its-09|escalationCheckCompleted|Escalation check|Pass at 70%',
+    'its-09|aplusMeasuresCheckCompleted|A+ check: Security measures|Pass at 70%',
+    'its-09|aplusThreatsCheckCompleted|A+ check: Threats, evidence and disposal|Pass at 70%'
   ], 'and their checks are as seeded');
 -- The complete student loses one new item at a time: told about it, by its label, and nothing else.
 create function pg_temp.missing_labels(p_user uuid) returns text[] language sql as $$
@@ -364,6 +375,170 @@ begin
 end $$;
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 6 item done, nothing is left');
 
+-- ------------------------------------------------------------ Module 7's A+ items (2026-12-29)
+-- Module 7's twenty-eight rows, each with the label and action students see.
+select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coalesce(action, '') order by sort)
+  from public.hdesk_capstone_gate_items where module_key = 'its-05') = array[
+    'its-05-reading-1|Reading 1|Mark as done', 'its-05-reading-2|Reading 2|Mark as done', 'its-05-reading-3|Reading 3|Mark as done',
+    'its-05-reading-4|Reading 4|Mark as done', 'its-05-reading-5|Reading 5|Mark as done', 'its-05-reading-6|Reading 6|Mark as done',
+    'its-05-reading-7|Reading 7|Mark as done', 'its-05-reading-8|Reading 8|Mark as done', 'its-05-reading-9|Reading 9|Mark as done',
+    'its-05-reading-10|Reading 10|Mark as done', 'its-05-reading-11|Reading 11|Mark as done', 'its-05-reading-12|Reading 12|Mark as done',
+    'learnCheckCompleted|Knowledge check|Pass at 70%', 'aplusCheckCompleted|A+ check: Servers, DNS and DHCP|Pass at 70%',
+    'aplusSecurityCheckCompleted|A+ check: Windows security|Pass at 70%',
+    'aplusChangeCheckCompleted|A+ check: Change, backup and scripting|Pass at 70%',
+    'lab-its-05-server-ad|Lab 7.17 · Guided lab|Submit', 'lab-its-05-practice-tickets|Lab 7.18 · Practice tickets|Submit',
+    'lab-its-05-server-ad:HD-2324|Lab 7.17 · Part B|Finish',
+    'lab-its-05-server-ad:HD-2325|Lab 7.17 · Part C|Finish',
+    'lab-its-05-server-ad:part-D|Lab 7.17 · Part D|Finish',
+    'lab-its-05-practice-tickets:HD-2326|Lab 7.18 · Ticket 7-F (HD-2326)|Finish',
+    'lab-its-05-practice-tickets:HD-2327|Lab 7.18 · Ticket 7-G (HD-2327)|Finish',
+    'lab-its-05-practice-tickets:HD-2328|Lab 7.18 · Ticket 7-H (HD-2328)|Finish',
+    'lab-its-05-practice-tickets:HD-2329|Lab 7.18 · Ticket 7-I (HD-2329)|Finish',
+    'lab-its-05-practice-tickets:HD-2330|Lab 7.18 · Ticket 7-J (HD-2330)|Finish',
+    'lab-its-05-practice-tickets:HD-2331|Lab 7.18 · Ticket 7-K (HD-2331)|Finish',
+    'lab-its-05-prove-it|Prove It|'
+  ], 'Module 7 has its twenty-eight items, correctly labeled');
+-- The complete student loses one new or renamed item at a time.
+do $$
+declare i record;
+begin
+  for i in select * from public.hdesk_capstone_gate_items
+    where module_key = 'its-05' and sort between 7006 and 7104 and item_key <> 'learnCheckCompleted' order by sort loop
+    perform pg_temp.put(pg_temp.uid(1), 'its-05', i.state_path, case when i.kind = 'reading' then to_jsonb(''::text) else 'false'::jsonb end);
+    perform pg_temp.check(pg_temp.missing_labels(pg_temp.uid(1)) = array[i.label], 'missing ' || i.item_key || ': told ' || i.label || ' and nothing else');
+    perform pg_temp.put(pg_temp.uid(1), 'its-05', i.state_path, case when i.kind = 'reading' then to_jsonb('2026-12-29T10:00:00.000Z'::text) else 'true'::jsonb end);
+  end loop;
+end $$;
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 7 item done, nothing is left');
+
+-- ------------------------------------------------------------ Module 11's A+ items (2026-12-30)
+-- Module 11's twenty rows, each with the label and action students see.
+select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coalesce(action, '') order by sort)
+  from public.hdesk_capstone_gate_items where module_key = 'its-09') = array[
+    'its-09-reading-1|Reading 1|Mark as done', 'its-09-reading-2|Reading 2|Mark as done', 'its-09-reading-3|Reading 3|Mark as done',
+    'its-09-reading-4|Reading 4|Mark as done', 'its-09-reading-5|Reading 5|Mark as done', 'its-09-reading-6|Reading 6|Mark as done',
+    'its-09-reading-7|Reading 7|Mark as done', 'its-09-reading-8|Reading 8|Mark as done', 'its-09-reading-9|Reading 9|Mark as done',
+    'its-09-reading-10|Reading 10|Mark as done',
+    'securityCheckCompleted|Security check|Pass at 70%', 'escalationCheckCompleted|Escalation check|Pass at 70%',
+    'aplusMeasuresCheckCompleted|A+ check: Security measures|Pass at 70%',
+    'aplusThreatsCheckCompleted|A+ check: Threats, evidence and disposal|Pass at 70%',
+    'lab-its-09-security-incidents|Lab 11.15 · Guided lab|Submit', 'lab-its-09-practice-tickets|Lab 11.16 · Practice tickets|Submit',
+    'lab-its-09-practice-tickets:SEC-2336|Lab 11.16 · Ticket 11-F (SEC-2336)|Finish',
+    'lab-its-09-practice-tickets:SEC-2337|Lab 11.16 · Ticket 11-G (SEC-2337)|Finish',
+    'lab-its-09-practice-tickets:SEC-2338|Lab 11.16 · Ticket 11-H (SEC-2338)|Finish',
+    'lab-its-09-prove-it|Prove It|'
+  ], 'Module 11 has its twenty items, correctly labeled');
+-- The complete student loses one new item at a time.
+do $$
+declare i record;
+begin
+  for i in select * from public.hdesk_capstone_gate_items
+    where module_key = 'its-09' and sort between 11006 and 11104 and item_key not in ('securityCheckCompleted', 'escalationCheckCompleted') order by sort loop
+    perform pg_temp.put(pg_temp.uid(1), 'its-09', i.state_path, case when i.kind = 'reading' then to_jsonb(''::text) else 'false'::jsonb end);
+    perform pg_temp.check(pg_temp.missing_labels(pg_temp.uid(1)) = array[i.label], 'missing ' || i.item_key || ': told ' || i.label || ' and nothing else');
+    perform pg_temp.put(pg_temp.uid(1), 'its-09', i.state_path, case when i.kind = 'reading' then to_jsonb('2026-12-30T10:00:00.000Z'::text) else 'true'::jsonb end);
+  end loop;
+end $$;
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 11 item done, nothing is left');
+
+-- ------------------------------------------------------------ Module 8's A+ items (2026-12-30)
+-- Module 8's twenty-six rows, each with the label and action students see.
+select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coalesce(action, '') order by sort)
+  from public.hdesk_capstone_gate_items where module_key = 'its-06') = array[
+    'its-06-reading-1|Reading 1|Mark as done', 'its-06-reading-2|Reading 2|Mark as done', 'its-06-reading-3|Reading 3|Mark as done',
+    'its-06-reading-4|Reading 4|Mark as done', 'its-06-reading-5|Reading 5|Mark as done', 'its-06-reading-6|Reading 6|Mark as done',
+    'its-06-reading-7|Reading 7|Mark as done', 'its-06-reading-8|Reading 8|Mark as done', 'its-06-reading-9|Reading 9|Mark as done',
+    'learnCheckCompleted|Knowledge check|Pass at 70%', 'aplusCheckCompleted|A+ check: Phone networks and cloud|Pass at 70%',
+    'aplusCloudCheckCompleted|A+ check: Cloud tools and securing phones|Pass at 70%', 'aplusPhoneCheckCompleted|A+ check: Phone troubleshooting|Pass at 70%',
+    'lab-its-06-identity-access|Lab 8.14 · Guided lab|Submit', 'lab-its-06-practice-tickets|Lab 8.15 · Practice tickets|Submit',
+    'lab-its-06-identity-access:HD-2348|Lab 8.14 · Part C|Finish',
+    'lab-its-06-identity-access:HD-2349|Lab 8.14 · Part D|Finish',
+    'lab-its-06-practice-tickets:HD-2350|Lab 8.15 · Ticket 8-E (HD-2350)|Finish',
+    'lab-its-06-practice-tickets:HD-2351|Lab 8.15 · Ticket 8-F (HD-2351)|Finish',
+    'lab-its-06-practice-tickets:HD-2352|Lab 8.15 · Ticket 8-G (HD-2352)|Finish',
+    'lab-its-06-practice-tickets:HD-2353|Lab 8.15 · Ticket 8-H (HD-2353)|Finish',
+    'lab-its-06-practice-tickets:HD-2354|Lab 8.15 · Ticket 8-I (HD-2354)|Finish',
+    'lab-its-06-practice-tickets:HD-2355|Lab 8.15 · Ticket 8-J (HD-2355)|Finish',
+    'lab-its-06-practice-tickets:HD-2356|Lab 8.15 · Ticket 8-K (HD-2356)|Finish',
+    'lab-its-06-practice-tickets:HD-2357|Lab 8.15 · Ticket 8-L (HD-2357)|Finish',
+    'lab-its-06-prove-it|Prove It|'
+  ], 'Module 8 has its twenty-six items, correctly labeled');
+-- The complete student loses one new item at a time.
+do $$
+declare i record;
+begin
+  for i in select * from public.hdesk_capstone_gate_items
+    where module_key = 'its-06' and (sort between 8005 and 8009 or sort between 8103 and 8104) order by sort loop
+    perform pg_temp.put(pg_temp.uid(1), 'its-06', i.state_path, case when i.kind = 'reading' then to_jsonb(''::text) else 'false'::jsonb end);
+    perform pg_temp.check(pg_temp.missing_labels(pg_temp.uid(1)) = array[i.label], 'missing ' || i.item_key || ': told ' || i.label || ' and nothing else');
+    perform pg_temp.put(pg_temp.uid(1), 'its-06', i.state_path, case when i.kind = 'reading' then to_jsonb('2026-12-30T10:00:00.000Z'::text) else 'true'::jsonb end);
+  end loop;
+end $$;
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 8 item done, nothing is left');
+
+-- ------------------------------------------------------------ Module 9's A+ items (2026-12-30)
+-- Module 9's twenty-four rows, each with the label and action students see.
+select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coalesce(action, '') order by sort)
+  from public.hdesk_capstone_gate_items where module_key = 'its-04') = array[
+    'its-04-reading-1|Reading 1|Mark as done', 'its-04-reading-2|Reading 2|Mark as done', 'its-04-reading-3|Reading 3|Mark as done',
+    'its-04-reading-4|Reading 4|Mark as done', 'its-04-reading-5|Reading 5|Mark as done', 'its-04-reading-6|Reading 6|Mark as done',
+    'its-04-reading-7|Reading 7|Mark as done', 'its-04-reading-8|Reading 8|Mark as done', 'its-04-reading-9|Reading 9|Mark as done',
+    'learnCheckCompleted|Knowledge check|Pass at 70%', 'aplusCheckCompleted|A+ check: Core 1 networking|Pass at 70%',
+    'aplusSpeedsCheckCompleted|A+ check: Speeds, distances and power|Pass at 70%',
+    'aplusWindowsNetCheckCompleted|A+ check: Windows networking and security|Pass at 70%',
+    'lab-its-04-connectivity|Lab 9.14 · Guided lab|Submit', 'lab-its-04-practice-tickets|Lab 9.15 · Practice tickets|Submit',
+    'lab-its-04-connectivity:HD-2360|Lab 9.14 · Part D|Finish',
+    'lab-its-04-connectivity:part-E|Lab 9.14 · Part E|Finish',
+    'lab-its-04-practice-tickets:HD-2361|Lab 9.15 · Ticket 9-F (HD-2361)|Finish',
+    'lab-its-04-practice-tickets:HD-2362|Lab 9.15 · Ticket 9-G (HD-2362)|Finish',
+    'lab-its-04-practice-tickets:HD-2363|Lab 9.15 · Ticket 9-H (HD-2363)|Finish',
+    'lab-its-04-practice-tickets:HD-2364|Lab 9.15 · Ticket 9-I (HD-2364)|Finish',
+    'lab-its-04-practice-tickets:HD-2365|Lab 9.15 · Ticket 9-J (HD-2365)|Finish',
+    'lab-its-04-practice-tickets:HD-2366|Lab 9.15 · Ticket 9-K (HD-2366)|Finish',
+    'lab-its-04-prove-it|Prove It|'
+  ], 'Module 9 has its twenty-four items, correctly labeled');
+-- The complete student loses one new or renamed item at a time.
+do $$
+declare i record;
+begin
+  for i in select * from public.hdesk_capstone_gate_items
+    where module_key = 'its-04' and item_key in ('its-04-reading-6', 'its-04-reading-7', 'its-04-reading-8', 'its-04-reading-9',
+      'aplusCheckCompleted', 'aplusSpeedsCheckCompleted', 'aplusWindowsNetCheckCompleted') order by sort loop
+    perform pg_temp.put(pg_temp.uid(1), 'its-04', i.state_path, case when i.kind = 'reading' then to_jsonb(''::text) else 'false'::jsonb end);
+    perform pg_temp.check(pg_temp.missing_labels(pg_temp.uid(1)) = array[i.label], 'missing ' || i.item_key || ': told ' || i.label || ' and nothing else');
+    perform pg_temp.put(pg_temp.uid(1), 'its-04', i.state_path, case when i.kind = 'reading' then to_jsonb('2026-12-30T10:00:00.000Z'::text) else 'true'::jsonb end);
+  end loop;
+end $$;
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 9 item done, nothing is left');
+
+-- ------------------------------------------------------------ Module 10's A+ items (2026-12-30)
+-- Module 10's sixteen rows, each with the label and action students see.
+select pg_temp.check((select array_agg(item_key || '|' || label || '|' || coalesce(action, '') order by sort)
+  from public.hdesk_capstone_gate_items where module_key = 'its-08') = array[
+    'its-08-reading-1|Reading 1|Mark as done', 'its-08-reading-2|Reading 2|Mark as done', 'its-08-reading-3|Reading 3|Mark as done',
+    'its-08-reading-4|Reading 4|Mark as done', 'its-08-reading-5|Reading 5|Mark as done', 'its-08-reading-6|Reading 6|Mark as done',
+    'learnCheckCompleted|Knowledge check|Pass at 70%', 'aplusCheckCompleted|A+ check: Ports, power and displays|Pass at 70%',
+    'aplusRemoteCheckCompleted|A+ check: Remote access and environment|Pass at 70%',
+    'lab-its-08-unfamiliar-problems|Lab 10.10 · Guided lab|Submit', 'lab-its-08-practice-tickets|Lab 10.11 · Practice tickets|Submit',
+    'lab-its-08-unfamiliar-problems:part-C|Lab 10.10 · Part C|Finish',
+    'lab-its-08-practice-tickets:HD-2372|Lab 10.11 · Ticket 10-D (HD-2372)|Finish',
+    'lab-its-08-practice-tickets:HD-2373|Lab 10.11 · Ticket 10-E (HD-2373)|Finish',
+    'lab-its-08-practice-tickets:HD-2374|Lab 10.11 · Ticket 10-F (HD-2374)|Finish',
+    'lab-its-08-prove-it|Prove It|'
+  ], 'Module 10 has its sixteen items, correctly labeled');
+-- The complete student loses one new or relabeled item at a time.
+do $$
+declare i record;
+begin
+  for i in select * from public.hdesk_capstone_gate_items
+    where module_key = 'its-08' and sort between 10004 and 10103 and item_key <> 'learnCheckCompleted' order by sort loop
+    perform pg_temp.put(pg_temp.uid(1), 'its-08', i.state_path, case when i.kind = 'reading' then to_jsonb(''::text) else 'false'::jsonb end);
+    perform pg_temp.check(pg_temp.missing_labels(pg_temp.uid(1)) = array[i.label], 'missing ' || i.item_key || ': told ' || i.label || ' and nothing else');
+    perform pg_temp.put(pg_temp.uid(1), 'its-08', i.state_path, case when i.kind = 'reading' then to_jsonb('2026-12-30T10:00:00.000Z'::text) else 'true'::jsonb end);
+  end loop;
+end $$;
+select pg_temp.check(pg_temp.left_keys(pg_temp.uid(1)) = array[]::text[], 'with every Module 10 item done, nothing is left');
+
 -- ------------------------------------------------------------ parts and tickets (2026-12-30)
 -- Lesson 4.2's reading lists right after Lesson 4.1's.
 select pg_temp.check((select array_agg(label order by sort, item_key) from public.hdesk_capstone_gate_items where module_key = 'its-02' and sort between 4001 and 4002)
@@ -400,7 +575,7 @@ select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing(p
 select pg_temp.expect_error($$select * from public.hdesk_capstone_gate_missing_for(pg_temp.uid(2))$$, '42501', 'no API role can call the unchecked list');
 select pg_temp.expect_error($$insert into public.hdesk_capstone_gate_items (module_key, module_number, kind, item_key, label, link, sort) values ('its-01', 1, 'lab', 'x', 'x', '#', 1)$$, '42501', 'a student cannot add an item');
 select pg_temp.expect_error($$update public.hdesk_capstone_gate_items set label = 'x'$$, '42501', 'a student cannot change an item');
-select pg_temp.check((select count(*) = 205 from public.hdesk_capstone_gate_items), 'a student can read the 205 items');
+select pg_temp.check((select count(*) = 238 from public.hdesk_capstone_gate_items), 'a student can read the 238 items');
 select pg_temp.act_clear();
 select pg_temp.act_as(8);
 select pg_temp.check((select array_agg(item_key) from public.hdesk_capstone_gate_missing(pg_temp.uid(2))) = array['its-10-reading-2'], 'the Help Desk instructor can ask about a Help Desk student');

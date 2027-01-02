@@ -162,7 +162,7 @@ const PINNED = {
   'prove:its-03': { tickets: '19d98bc73a576471f390feb4a08a9a803fdcca020a2bb33d5ad7ad28137cb00f', screens: 'a7774fb556cc1f7a63cc1627fdbb021e35f63d52777ffa71cdb89b622cdce01b' },
   // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
   'prove:its-07': { tickets: '317e23cae975bc7ba7f208ad4640df6a99835c41746e291f964309797cb937c9', screens: '257b1a5bd4858874faa0a36ef220129d4ac39e9140200588139bb6faa4002a55' },
-  'prove:its-05': { tickets: '9797ca5803502671692e6e065b659b94020bfa88f81c368608c12bd17c04c800', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' },
+  'prove:its-05': { tickets: '5093a487e8b2e4bed57c99cd18fee7af583b7aa19eece11a0c336730ce4fd7e7', screens: 'e405fd4464db6c46681d1581d0081182e8af0a53a82d9dbadf327bd6c7da3cf0' }, // re-pinned 2026-12-30: Module 7's graded ticket, version 2
 };
 const NEW_ROUTES = ['helpdesk/m365-admin', 'helpdesk/entra-admin', 'helpdesk/intune', 'helpdesk/phone'];
 

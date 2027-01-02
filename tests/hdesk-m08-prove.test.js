@@ -144,7 +144,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-06-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-06-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 30, 'the coaching time box (decision 1)');
   same(tab.prove().fields, { ticketClass: '', category: '', impact: '', urgency: '', priority: '', group: '' }, 'every field starts empty');
   assert.equal(tab.run('hdShiftNow().toISOString()'), new Date(SHIFT.now).toISOString(), 'the shift clock');
@@ -156,9 +156,10 @@ function testFreshShift() {
   assert.match(html, /data-hd-prove-writing="keyFinding"/, 'the key-finding box');
   assert.match(html, /data-hd-keep-incident/, 'the request card');
   assert.match(html, /hd-team-messages/, 'the team messages card');
-  assert.equal(SPEC.diagnosisOptions.length, 4);
+  assert.equal(SPEC.diagnosisOptions.length, 5);
   assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, SPEC.pathPool.length, 'step ids are unique');
-  assert.ok(SPEC.pathPool.length >= 10, 'a long mixed list of steps');
+  assert.equal(SPEC.pathPool.length, 15, 'a long mixed list of steps');
+  assert.match(html, /data-hd-cloud-open="intune"/, 'the Intune admin center is offered on the ticket');
   assert.ok(SPEC.pathPool.every((step) => !/\b[A-Z]{2,}\b|\d/.test(step.text.replace(/\bMFA\b/g, ''))), 'no step names a team code, a record or a number');
   assert.ok(ITEMS.length >= 3 && MESSAGES.length >= 3, 'several catalog items and teams, so none stands out by being alone');
   assert.ok(!tab.run('hdKbArticles().some((a) => a.practiceOnly)'), 'no practice-only article in a Prove It');
@@ -218,6 +219,44 @@ function testDirectoryAndSources() {
   const fromTyping = sources(typed);
   [`ad-user:${first.id}`, `ad-user:${second.id}`].forEach((source) => assert.ok(fromTyping.includes(source), `typed: ${source}`));
   assert.equal(typed.prove().events.filter((e) => e.type === 'command_run').length, 3, 'each command is recorded');
+}
+
+// The shift's Intune record: read only, and each screen is recorded when it is
+// opened. A returned attempt starts with nothing selected, so it records again.
+const DEVICES = Object.keys(SHIFT.cloud.intune.devices);
+const deviceSources = (name) => [`intune-device:${name}`, `intune-apps:${name}`];
+function openDevice(tab, name) {
+  tab.run(`hdIntuneOpen(${j(name)})`);
+  const overview = tab.view('helpdesk/intune');
+  tab.run("hdIntuneTab('apps')");
+  return [overview, tab.view('helpdesk/intune')];
+}
+function testIntune() {
+  assert.equal(DEVICES.length, 1);
+  const [name] = DEVICES;
+  const device = SHIFT.cloud.intune.devices[name];
+  const tab = sim('its-06', 'stu-intune');
+  const list = tab.view('helpdesk/intune');
+  assert.ok(list.includes(`data-hd-intune-row="${name}"`), 'the device is listed');
+  assert.ok(!sources(tab).some((source) => source.startsWith('intune-')), 'listing it records nothing about it');
+  const [overview, apps] = openDevice(tab, name);
+  assert.ok(overview.includes(`data-hd-enrolled>Yes · ${device.enrolledSince}</dd>`), 'how long it has been enrolled');
+  assert.ok(overview.includes(tab.run('hdEsc')(device.actionsNote)));
+  assert.equal((overview.match(/data-hd-check=/g) || []).length, 4, 'four rules');
+  device.installedApps.forEach((app) => assert.ok(apps.includes(`data-hd-intune-app="${app.name}"`), app.name));
+  [overview, apps].forEach((html) => assert.doesNotMatch(html, /data-hd-intune-(lock|wipe|actions)/, 'no Lock or Wipe button'));
+  deviceSources(name).forEach((source) => assert.ok(sources(tab).includes(source), source));
+  // Returned: the log is empty and no device or tab is left open.
+  tab.run(`hdProveFreshLog(${j(new Date().toISOString())})`);
+  assert.doesNotMatch(tab.view('helpdesk/intune'), /data-hd-intune-device=/);
+  openDevice(tab, name);
+  deviceSources(name).forEach((source) => assert.ok(sources(tab).includes(source), `again: ${source}`));
+  // The Entra screen shows the last directory sync and offers nothing new.
+  tab.run(`hdEntraOpenUser(${j(PEOPLE[0].id)})`);
+  const entra = tab.view('helpdesk/entra-admin');
+  assert.match(entra, /data-hd-entra-last>[^<]*09:00</);
+  assert.match(entra, /data-hd-entra-onprem>Yes</);
+  assert.doesNotMatch(entra, /data-hd-entra-(wait|create)|hd-entra-search/);
 }
 
 function testSameControlsOnEveryAccount() {
@@ -395,6 +434,7 @@ function sampleWork() {
   tab.view('helpdesk/directory');
   tab.run(`hdOpenUser(${j(PEOPLE[0].id)})`); tab.view('helpdesk/active-directory');
   tab.run(`hdProveOpenCard('card', ${j(SPEC.evidence[0].id)})`);
+  openDevice(tab, DEVICES[0]);
   openRequest(tab, FIELD_ITEM, PEOPLE[0].name, approverOptions(FIELD_ITEM)[2]);
   tab.run(`hdTeamMessage(${j(TID)}, ${j(MESSAGES[1].id)})`);
   tab.ps(`Get-ADUser ${PEOPLE[1].username} -Properties Title`);
@@ -408,9 +448,10 @@ function testPortalKeepsTheWork(work) {
   assert.equal(saved.keyFinding, WRITING.keyFinding);
   same(saved.events.filter((e) => e.type === 'caller_question').map((e) => e.value), [QUESTIONS[1].id], 'the question is kept');
   same(saved.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), work.events.filter((e) => e.type === 'evidence_opened').map((e) => e.source), 'the sources are kept');
+  deviceSources(DEVICES[0]).forEach((source) => assert.ok(saved.events.some((e) => e.source === source), `kept: ${source}`));
   same(saved.events.filter((e) => e.type === 'action_taken').map((e) => [e.value, e.source]), work.events.filter((e) => e.type === 'action_taken').map((e) => [e.value, e.source]), 'the request and the message are kept, by value and source');
   assert.equal(clean({ ...work, keyFinding: '' }, 'its-06', LAB).reason, 'invalid', 'the key finding is required');
-  assert.equal(clean({ ...work, labKey: 'lab-its-05-prove-it', rubricVersion: 'hdesk-its-05-prove-v1' }, 'its-06', LAB).reason, 'invalid', 'refused under another lab key');
+  assert.equal(clean({ ...work, labKey: 'lab-its-05-prove-it', rubricVersion: 'hdesk-its-05-prove-v2' }, 'its-06', LAB).reason, 'invalid', 'refused under another lab key');
   return saved;
 }
 
@@ -429,7 +470,7 @@ function testReviewPanel(saved) {
   ['Print queues at submit', 'The laptop at submit'].forEach((heading) => assert.ok(!html.includes(heading), `no ${heading}`));
   saved.events.filter((e) => e.type === 'action_taken').forEach((e) => assert.ok(html.includes(pesc(e.label)), `action: ${e.label}`));
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-06-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-06-prove-v2');
   assert.equal(rubric.moduleKey, 'its-06');
   same(rubric.competencies.map((c) => c.points), [22, 17, 17, 33, 11]);
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
@@ -547,7 +588,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testOneQuestion, testDirectoryAndSources, testSameControlsOnEveryAccount, testRequestAndTeamMessages,
+  for (const test of [testFreshShift, testOneQuestion, testDirectoryAndSources, testIntune, testSameControlsOnEveryAccount, testRequestAndTeamMessages,
     testReturnedAttemptEarnsThemAgain, testOlderShiftsUnchanged, testPackage, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }

@@ -46,15 +46,15 @@
     // With parts=2 (HD_PARTS) Part B's HD-2256 is sent too, or alone when
     // Part A is already saved.
     'hd-m03': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2180'] : HD_PARTS.done.includes('HD-2180') ? ['HD-2256'] : ['HD-2180', 'HD-2256'],
-    // Module 9 (key its-04) Lab 9.8. Older attempts keep HD-2104 and HD-2105
+    // Module 9 (key its-04) Lab 9.14. Older attempts keep HD-2104 and HD-2105
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     // With parts=2 (2026-12-29) Part D's laptop ticket is sent too.
     'hd-m04': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2212', 'HD-2213', 'SR-2222'] : ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360'],
-    // Module 7 (key its-05) Lab 7.8. Older attempts keep HD-2108 and HD-2117
+    // Module 7 (key its-05) Lab 7.17. Older attempts keep HD-2108 and HD-2117
     // on their sheet (portal/admin-sheets/hdesk.js).
     // With parts=2 Parts B and C's tickets are sent too. Part D has none.
     'hd-m05': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2189', 'HD-2190'] : ['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'],
-    // Module 8 (key its-06) Lab 8.7. Older attempts keep SR-2107 and HD-2118
+    // Module 8 (key its-06) Lab 8.14. Older attempts keep SR-2107 and HD-2118
     // on their sheet (portal/admin-sheets/hdesk.js). The optional extension
     // (hd-m06-ext) sends nothing, so it has no entry.
     'hd-m06': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2196', 'HD-2197', 'SR-2207'] : ['HD-2196', 'HD-2197', 'SR-2207', 'HD-2348', 'HD-2349'],
@@ -62,10 +62,10 @@
     // sheet (portal/admin-sheets/hdesk.js).
     // With parts=2 Part B's HD-2312 and Part C's HD-2313 are sent too.
     'hd-m07': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2176'] : ['HD-2176', 'HD-2312', 'HD-2313'],
-    // Module 10 (key its-08) Lab 10.6. Older attempts keep HD-2110 and HD-2111
+    // Module 10 (key its-08) Lab 10.10. Older attempts keep HD-2110 and HD-2111
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m08': ['HD-2255', 'HD-2110'],
-    // Module 11 (key its-09) Lab 11.8. Older attempts keep SEC-2114 and SEC-2115
+    // Module 11 (key its-09) Lab 11.15. Older attempts keep SEC-2114 and SEC-2115
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     'hd-m09': ['SEC-2135', 'SEC-2226', 'HD-2232', 'HD-2233', 'HD-2234', 'HD-2235', 'HD-2236', 'HD-2237', 'HD-2238'],
     'hd-m10': ['HD-2158', 'HD-2159', 'HD-2160', 'SR-2161', 'HD-2162', 'SEC-2163', 'HD-2276'],
@@ -1580,7 +1580,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m05 ---- */
-  /* Module 7 (key its-05) Lab 7.8, the morning server check on HD-2189 (coached
+  /* Module 7 (key its-05) Lab 7.17, the morning server check on HD-2189 (coached
    * set its-05-guided). Feedback only, no points. Every check reads saved state
    * (the shift's server and directory screens, the command history, the two
    * tickets), never a tick box, so a step done early passes when it comes up.
@@ -1822,7 +1822,12 @@
     completionToken: 'hd-m05', home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet(HD7_PARTS ? 'its-05-guided-abcd' : 'its-05-guided');
-      if (typeof hdState !== 'undefined' && hdState) hdState.selectedTicketId = null;
+      if (typeof hdState !== 'undefined' && hdState) {
+        // With parts=2 the tickets load in a random order, so open the one
+        // step 1 names. Saved here, as a reload reads the save.
+        hdState.selectedTicketId = HD7_PARTS ? HD5_ID : null;
+        if (HD7_PARTS && typeof hdSave === 'function') hdSave();
+      }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/server-manager',
       '#/helpdesk/server-services', '#/helpdesk/server-events', '#/helpdesk/file-server', '#/helpdesk/change-log', '#/helpdesk/active-directory',
@@ -1875,7 +1880,7 @@
         route: '#/helpdesk/change-log', target: '[data-hd-change-log], [data-hd-change-detail]',
         title: 'Read CHG-7801 in the Change Log',
         instruction: 'Open the <strong>Change Log</strong> (the button on Server Manager). Open <strong>CHG-7801</strong>.',
-        body: 'Why: a change that lines up with a symptom is the fastest evidence you’ll ever find. A change with no symptom is just as worth knowing. Success looks like: CHG-7801 was last night at 22:40, “Add DNS A record for timeclock-02”, by J. Keller, Completed. Nothing this morning relates to it.',
+        body: 'Why: a change that lines up with a symptom is the fastest evidence you’ll ever find. A change with no symptom is just as worth knowing. Success looks like: CHG-7801 was last night at 22:40, “Add DNS A record for timeclock-02”, by J. Keller, Completed. The <strong>Plan</strong> tab shows risk level Low and the rollback plan, “Delete the timeclock-02 A record”. Nothing this morning relates to it.',
         waitLabel: 'Next Step: CHG-7801 Opened',
         check: () => hd5Seen('change:CHG-7801'),
       },
@@ -2006,12 +2011,12 @@
   }
 
   /* ---------------------------------------------------------- hd-m06 ---- */
-  /* Module 8 (key its-06) Lab 8.7, an identity morning (coached set
+  /* Module 8 (key its-06) Lab 8.14, an identity morning (coached set
    * its-06-guided): Part A on HD-2196 (Noah Williams, a lockout that comes
    * back), Part B on HD-2197 and its request SR-2207 (Sam Rivera, a new work
    * phone). Feedback only, no points. Every check reads saved state (the
    * tickets, the shift's screen list, the command history, the phone), never
-   * a tick box, so a step done early passes when it comes up. Lab 8.7 types
+   * a tick box, so a step done early passes when it comes up. Lab 8.14 types
    * cmdkey /list (required) and Get-ADUser (or reads the same pane); ticket
    * 8-C types the third line, whoami /groups. Every other step passes from its
    * screen or from its optional command, which earn the same evidence key. Phone and cloud changes record on whichever ticket is
@@ -2431,7 +2436,7 @@
     ],
   });
 
-  /* hd-m06-ext: the optional extension of Lab 8.7 (coached set
+  /* hd-m06-ext: the optional extension of Lab 8.14 (coached set
    * its-06-extension), HD-2101 with its lockout source shown as Tier 2 work.
    * It has no completion token and is not in HD_COACH_TICKET_IDS, so nothing
    * is sent and nothing reaches the lab record. Tier 1 reads the source and
@@ -2451,7 +2456,7 @@
     home: '#/helpdesk/tickets',
     resetState: () => {
       if (typeof hdUseTicketSet === 'function') hdUseTicketSet('its-06-extension');
-      // HD-2101 starts open, for the same reason as Lab 8.7's HD-2196.
+      // HD-2101 starts open, for the same reason as Lab 8.14's HD-2196.
       if (typeof hdState !== 'undefined' && hdState) { hdState.selectedTicketId = HD6E_ID; hdState.openedTicketId = HD6E_ID; }
     },
     allow: ['#/helpdesk/dashboard', '#/helpdesk/tickets', '#/helpdesk/ticket', '#/helpdesk/windows', '#/helpdesk/powershell', '#/helpdesk/active-directory',
@@ -2504,7 +2509,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m04 ---- */
-  /* Module 9 (key its-04) Lab 9.8, the connectivity checklist (coached set
+  /* Module 9 (key its-04) Lab 9.14, the connectivity checklist (coached set
    * its-04-guided): Part A on HD-2212 (Jonah Pryce, a dead wall jack), Part B
    * on HD-2213 (Farah Qureshi, an intranet whose address moved), Part C on
    * the request SR-2222 (a new starter's laptop joined to the domain).
@@ -2643,7 +2648,7 @@
         body: 'Why: Checklist question 4: the gateway, then a company server, then the way out. Success looks like: Replies in 1–2 ms; <code>files</code> is <strong>10.20.0.30</strong> and replies; tracert lists 10.20.10.1, then 10.20.255.1 (<code>nsfw01</code>, the firewall), then 10.20.255.2 (<code>nsrtr-fiber</code>), then the provider’s hops.',
         waitLabel: 'Next Step: Gateway, Files and the Way Out Tested',
         check: () => hd4Run(HD4_A, HD4_PC_A, hd4Ping('10\\.20\\.10\\.1'), 'ping:10.20.10.1', 'ip-renew')
-          && hd4Run(HD4_A, HD4_PC_A, hd4Ping('files(\\.northstar\\.example)?'), 'ping:files.northstar.example', 'ip-renew')
+          && HD_FILE_SERVER_NAMES.some((name) => hd4Run(HD4_A, HD4_PC_A, hd4Ping('(files|ns-file01)(\\.northstar\\.example)?'), `ping:${name}`, 'ip-renew'))
           && hd4Run(HD4_A, HD4_PC_A, hd4Tracert('www\\.example\\.com'), 'tracert:www.example.com', 'ip-renew'),
       },
       {
@@ -2652,7 +2657,7 @@
         instruction: 'On NS-WS-0319, check that the file share service and the DNS service answer. The port number says which service. <details><summary>Show me the command</summary><code>Test-NetConnection files.northstar.example -Port 445</code>, then <code>Test-NetConnection dc01.northstar.example -Port 53</code></details>',
         body: 'Why: Checklist question 6: are the services there? The port number says which service (Table 9 in Lesson 9.3). Success looks like: Both <strong>TcpTestSucceeded : True</strong>. File shares (445) and DNS (53) answer.',
         waitLabel: 'Next Step: Ports 445 and 53 Tested',
-        check: () => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:files.northstar.example:445', 'ip-renew')
+        check: () => HD_FILE_SERVER_NAMES.some((name) => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, `port:${name}:445`, 'ip-renew'))
           && hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:dc01.northstar.example:53', 'ip-renew'),
       },
       {
@@ -2888,7 +2893,7 @@
   }
 
   /* ---------------------------------------------------------- hd-m08 ---- */
-  /* Module 10 (key its-08) Lab 10.6, two remote sessions (coached set
+  /* Module 10 (key its-08) Lab 10.10, two remote sessions (coached set
    * its-08-guided): Part A on HD-2255 (Marisol Vega, a headset that plays
    * nothing after docking, fixed over Quick Assist), Part B on HD-2110 (Sofia
    * Martin, a laptop that won’t sign in after a restore, reached with Remote
@@ -3020,7 +3025,7 @@
       {
         route: '#/helpdesk/ticket', target: '#hd-note-input, .hd-comments, #hd-resolution-code',
         title: 'Write the Note and the Customer Note, Then Resolve',
-        instruction: 'On INC0010533, write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>customer note</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
+        instruction: 'On INC0010533, press <strong>Assign to Me</strong> if you see it. Write the <strong>work note</strong> with the lines Reported:, Tried: and Result:, post a <strong>customer note</strong> to Marisol in plain words, set the resolution code to <strong>Solution provided</strong> and resolve the ticket.',
         body: 'Why: Document so the next technician never starts over. Success looks like: Note has Reported / Tried / Result with the session times; customer note is plain language; ticket <strong>Resolved</strong>. A model note:<br><strong>Reported:</strong> No sound in her headset on Teams since she docked this morning; others can hear her. Called from her desk phone.<br><strong>Tried:</strong> Verified by callback and employee ID. Quick Assist with her consent, 09:08 to 09:14; she closed personal tabs first. Settings › Sound: output had switched to Monitor speakers (DisplayPort Audio) on docking; changed it to Headset Earphone (USB Audio); test tone heard; Teams test call clear.<br><strong>Result:</strong> Headset sound working; Marisol confirmed; session ended 09:14.<br>A model customer note: Hi Marisol, you can hear your calls again. When you docked, Windows started sending sound to your monitor, which has no speakers, instead of your headset. We’ve switched it back. If it happens again after docking, the sound setting is the place to look, or just call us. We’re closing your ticket now. – Riley',
         waitLabel: 'Next Step: INC0010533 Noted and Resolved',
         check: () => hd2Rule(HD8_A, { note: true }) && hd2Rule(HD8_A, { comment: true })
@@ -3046,7 +3051,7 @@
       {
         route: '#/helpdesk/remote-support', target: '[data-hd-remote-tool="quick-assist"], [data-hd-remote-tool="remote-support"], [data-hd-remote-find], [data-hd-remote-request]',
         title: 'Reach the Sign-in Screen with Remote Support',
-        instruction: 'In <strong>Remote Support</strong>, try <strong>Quick Assist</strong> first, then switch to <strong>Remote Support › NS-LT-0131 › Request session</strong>. Say: “You’ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.” Never use <em>Connect Without Asking</em> on a person’s PC, and never ask for her password: she signs in herself. If you did connect without asking, open the <strong>Dashboard</strong>, press <strong>Reset Shift</strong>, then start the lab again from your course page.',
+        instruction: 'In <strong>Remote Support</strong>, try <strong>Quick Assist</strong> first: press <strong>Help Someone (Make a Code)</strong> and read why it refuses. Then switch to <strong>Remote Support › NS-LT-0131 › Request session</strong>. Say: “You’ll see a request on your screen from Riley Morgan, Service Desk. Please choose Allow.” Never use <em>Connect Without Asking</em> on a person’s PC, and never ask for her password: she signs in herself. If you did connect without asking, open the <strong>Dashboard</strong>, press <strong>Reset Shift</strong>, then start the lab again from your course page.',
         body: 'Why: Nobody is signed in, so Quick Assist can’t reach her. The company tool’s agent runs at the sign-in screen, and she still chooses. Success looks like: Quick Assist: “Nobody is signed in to NS-LT-0131.” Remote Support: agent <strong>Online</strong>; Sofia allows; <strong>Connected at the sign-in screen 09:23</strong>.',
         waitLabel: 'Next Step: Connected at the Sign-in Screen, with Her Allow',
         check: () => hd2Did(HD8_B, 'quick-assist-refused')
@@ -3096,10 +3101,10 @@
         check: () => hd2Rule(HD8_B, { serverSeen: 'ad-computer:' + HD8_PC_B }),
       },
       {
-        route: '#/helpdesk/knowledge-base', target: '.hd-kb-search, .hd-related-knowledge, [data-hd-kb-open="KB-0095"]',
+        route: '#/helpdesk/ticket', target: '.hd-kb-search, .hd-related-knowledge, [data-hd-kb-open="KB-0095"]',
         title: 'Find KB-0095 and Read Its Audience',
-        instruction: 'Search the knowledge base for the exact error text and open <strong>KB-0095</strong>. Read its <strong>Audience</strong>, then attach it to INC0010537.',
-        body: 'Why: Theory from approved knowledge, and who owns the fix. Success looks like: KB-0095: <strong>Audience: Desktop Support</strong>. Tier 1 collects the evidence, escalates P3 and offers a hot desk; never rejoins or repairs.',
+        instruction: 'On INC0010537, type the exact error text in the <strong>Knowledge Base</strong> search box on the ticket, then open <strong>KB-0095</strong>. Read its audience (<strong>Desktop Support</strong>, beside the title), then attach it to INC0010537.',
+        body: 'Why: Theory from approved knowledge, and who owns the fix. Success looks like: KB-0095 is for <strong>Desktop Support</strong>. Tier 1 collects the evidence, escalates P3 and offers a hot desk; never rejoins or repairs.',
         waitLabel: 'Next Step: KB-0095 Read and Attached',
         check: () => hd2Rule(HD8_B, { kb: 'KB-0095' }) && hd2Rule(HD8_B, { attached: 'KB-0095' }),
       },
@@ -3282,7 +3287,7 @@
     return MODULE_COACHES[MODULE_COACHES.length - 1];
   }
 
-  /* hd-m09 — Module 11 (key its-09) Lab 11.8, report it, lock it, run the major
+  /* hd-m09 — Module 11 (key its-09) Lab 11.15, report it, lock it, run the major
    * incident (coached set its-09-guided). Part A: SEC-2135, a reported phish
    * nobody clicked. Part B: SEC-2226, a stolen company phone. Part C: HD-2232,
    * the floor 4 power drill, with children HD-2233 to HD-2237 and HD-2238 left

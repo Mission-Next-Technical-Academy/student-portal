@@ -88,6 +88,8 @@ The module calls `itsReadingsRegister` itself, after `register`.
 
 A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). Module 8 uses it too, for Lessons 8.3 and 8.4, which share one filed lesson; its old `learnFor` and `comingUpFor` were removed (2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
 
+Module 11 registers four checks (`security`, `escalation`, `measures`, `threats`); the two A+ Checks pass at 70% and keep the student's picks across a reload (2026-12-30, checked against `portal/it-support-module-09.js` and `tests/hdesk-m11-page.test.js`). The engine did not change.
+
 ## Pages
 
 A page is `{ title, at, check?, more?, swap?, after?, parts? }`. (`parts`, added 2026-12-17 for Module 3: part names drawn after the page's blocks, for a page with `at: []`, such as Module 3's practice pages and Module 1's orientation check.)

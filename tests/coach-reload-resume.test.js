@@ -155,7 +155,7 @@ function fakeOpener() {
   return { sent, names, closed: false, focus() {}, postMessage: (data, origin) => (data && data.type === 'mnt-hd-name' ? names : sent).push({ data: JSON.parse(JSON.stringify(data)), origin }) };
 }
 
-// hd-m08 (Module 10's Lab 10.6, two tickets: HD-2255 then HD-2110, last step
+// hd-m08 (Module 10's Lab 10.10, two tickets: HD-2255 then HD-2110, last step
 // 24): triage HD-2255 and verify Marisol — the student is then on step 3, the
 // opening script. Until 2026-11-24 these tests used hd-m03 on HD-2109; Module
 // 5's lab replaced that coach. Until 2026-11-27 hd-m08 walked HD-2110 then
@@ -183,7 +183,7 @@ function testFirstLaunchStartsFreshAndCleansAddress() {
   assert.deepEqual(tab.screenTickets().sort(), ['HD-2110', 'HD-2255'], 'the page is redrawn after the reset, not left showing the old queue');
   assert.equal(tab.coachState().step, 0);
   assert.equal(tab.location.search, '?coach=hd-m08', 'restart and student leave the address bar');
-  // Lab 10.6's first step lives on the ticket (HD-2255 starts open).
+  // Lab 10.10's first step lives on the ticket (HD-2255 starts open).
   assert.equal(tab.location.hash, '#/helpdesk/ticket');
   assert.deepEqual(tab.resume(), { id: 'hd-m08', step: 0, student: STUDENT_A });
 }
@@ -345,6 +345,20 @@ function testHdM02OldStepsResumeWithTheNewParts() {
   sim(url('hd-m02-vm'), { local });
   local.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m02-vm', step: 7, student: STUDENT_A }));
   assert.equal(sim(url('hd-m02-vm'), { local }).coachState().step, 7);
+}
+
+// Module 7's lab gained Parts B to D (2026-12-30), appended after Part A, so a
+// saved Part A step stays where it was and the Part A work is kept.
+function testHdM05UnfinishedPartAResumesWithTheNewParts() {
+  const local = store();
+  const url = `${SIM_URL}?coach=hd-m05&restart=1&student=${STUDENT_A}#/helpdesk/tickets`;
+  const old = sim(url, { local }); // the lab as it was
+  old.run(`hdTicketById('HD-2189').notes.push({ author: 'A', time: 'now', text: 'part A work' }); hdSave();`);
+  local.setItem('mnt.coach.resume', JSON.stringify({ id: 'hd-m05', step: 10, student: STUDENT_A }));
+  const tab = sim(url.replace('#', '&parts=2#'), { local });
+  assert.equal(tab.coachState().step, 10, 'still on step 10');
+  assert.equal(ticket(tab, 'HD-2189').notes.at(-1).text, 'part A work', 'work kept');
+  assert.ok(ticketIds(tab).includes('HD-2324') && ticketIds(tab).includes('HD-2325'), 'Parts B and C are added');
 }
 
 function testRelaunchDifferentStudentStartsFresh() {
@@ -728,6 +742,7 @@ const tests = [
   testOlderCoursePageResumesAfterReload,
   testHdM01OldStepOrderResumesOnAValidStep,
   testHdM02OldStepsResumeWithTheNewParts,
+  testHdM05UnfinishedPartAResumesWithTheNewParts,
   testSocM01LaunchStillStartsFresh,
   testSocM01ReloadKeepsFilterAndStep,
   testSocM01FinishUnchanged,

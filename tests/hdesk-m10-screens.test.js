@@ -64,10 +64,11 @@ function sim({ query = '', local = store(), fixtures = null } = {}) {
   };
 }
 
-/* ---------- Lab 10.6, Lab 10.7 and HD-2131 are exactly as on master ---------- */
+/* ---------- Lab 10.10, Lab 10.11 and HD-2131 are exactly as on master ---------- */
 // Every ticket screen, the Remote Support and Time & language screens, the menu
 // and the ticket shells, including the new lines typed there. Computed on
 // master at 1db961d with `node tests/hdesk-m10-screens.test.js --print-pins`.
+// The practice:its-08 pin was recomputed when 10-A gained Dana’s 4:00 request.
 const SHELL = ['hostname', 'whoami', 'dir', 'exit', 'mstsc', 'ssh trainee@TRAIN-LNX01', 'scp trainee@TRAIN-LNX01:/var/log/kiosk.log .', 'Test-WSMan TRAIN-SRV01', 'Enter-PSSession -ComputerName TRAIN-SRV01', 'Exit-PSSession', 'w32tm /query /status'];
 const SHIFTS = {
   'coached:its-08-guided': () => { const tab = sim(); assert.equal(tab.run("hdUseTicketSet('its-08-guided')"), true); return tab; },
@@ -86,7 +87,7 @@ function pinsOf(make) {
 }
 const PINNED = {
   'coached:its-08-guided': '52ac422a822f5d03390c57308e69c9db161f3382aa2c4b1de93c0aa2705f644d',
-  'practice:its-08': 'd1bed1310e5a8b4f89023ae20a194b223fc49afb4df1a69eec98a59761b017c2',
+  'practice:its-08': 'a4dd20cfcd4982af5b71fe033c7c796df30c3b8d9e10fa766d85d722421eb2cc',
   'prove:its-08': 'a22901b5a1de130bd0a7d04b889ca52ab84f486c97a97c3a5465b27a05fa8195',
 };
 if (process.argv.includes('--print-pins')) {

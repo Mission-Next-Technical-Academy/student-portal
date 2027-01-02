@@ -35,7 +35,7 @@ const M01_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2150', status: 'Reso
   outcomes: { verified: true, unlocked: true, confirmed: true, comment: true, note: true, code: true } } }] };
 // Module 4's Lab 4.20 too: HD-2134 and HD-2300 resolved, Parts C and D done.
 const M02_FINISHED_WORK = { version: 1, tickets: [{ id: 'HD-2134', status: 'Resolved' }, { id: 'HD-2300', status: 'Resolved' }], parts: ['C', 'D'] };
-// Module 11's Lab 11.8 too: SEC-2135 and SEC-2226 handed off with a note, HD-2232 resolved.
+// Module 11's Lab 11.15 too: SEC-2135 and SEC-2226 handed off with a note, HD-2232 resolved.
 const handedOff = (id) => ({ id, status: 'Escalated', notes: [{ author: 'Student', time: '10:00', text: 'Handed to Security Operations.' }] });
 const M11_FINISHED_WORK = { version: 1, tickets: [handedOff('SEC-2135'), handedOff('SEC-2226'), { id: 'HD-2232', status: 'Resolved' }] };
 const FINISHED_WORK = { 'hd-m01': M01_FINISHED_WORK, 'hd-m02': M02_FINISHED_WORK, 'hd-m09': M11_FINISHED_WORK };
@@ -232,7 +232,7 @@ async function testWalkthroughResubmitsOnlyReturnedLab() {
 
 /* ------------------------------------------ Modules 3-11 (walkthrough labs) */
 
-// Module 11 (key its-09), Lab 11.8, is the example walkthrough lab.
+// Module 11 (key its-09), Lab 11.15, is the example walkthrough lab.
 async function testModuleElevenWalkthroughResubmit() {
   const LAB = 'lab-its-09-security-incidents';
   const user = hdUser({ attempts: { [LAB]: returned() }, feedback: { [LAB]: note('Check the sender address before you escalate the message.') } });
