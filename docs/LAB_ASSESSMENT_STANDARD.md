@@ -212,6 +212,11 @@ determinations must receive equivalent competency credit. A passing score may
 come from different competency combinations, except explicitly defined
 critical/minimum competencies.
 
+### Critical errors (Help Desk, 2027-01-02)
+
+On a graded Help Desk attempt, a defined critical error scores zero. The attempt
+is not returned automatically: the instructor presses Return.
+
 ### Competency-based scoring
 
 Use competencies rather than only “questions correct / questions total.” A

@@ -869,7 +869,28 @@ function testMajorIncidentFeedback() {
   assert.match(action, /Raise problem/);
 }
 
-const tests = [testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testUpdateAfterTheParentIsResolved, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
+// The coach's Next lands on the inspector with nothing picked: the ticket's one
+// message shows, also after a reload.
+function testCoachNextShowsTheMessage() {
+  const local = store();
+  const lab = startLab(null, local);
+  at(lab, 0, 'A1 waits');
+  lab.triage(A, 'Security', 'Phishing (reported)', 'Exchange Online', '2', '1');
+  at(lab, 1, 'A2 waits');
+  lab.ps('whoami /groups');
+  at(lab, 2, 'A3 waits');
+  lab.open(A);
+  lab.ask(A, 'clicked');
+  at(lab, 3, 'A4 waits');
+  assert.equal(lab.location.hash, '#/helpdesk/mail-inspector');
+  assert.match(text(lab.view('helpdesk/mail-inspector')), /it-support@northstar-helpdesk\.example\.net/);
+  // The draw meets both reading checks: each step must wait for its button.
+  assert.deepEqual([3, 4].map((i) => Boolean(lab.coach().steps[i].ack)), [true, true]);
+  const again = sim(`${SIM_URL}?coach=hd-m09&student=${STUDENT}#/helpdesk/mail-inspector`, { local, session: lab.session });
+  assert.match(text(again.view('helpdesk/mail-inspector')), /it-support@northstar-helpdesk\.example\.net/, 'after a reload');
+}
+
+const tests = [testCoachNextShowsTheMessage, testLabOpensOnItsSet, testLab111, testReloadResume, testOldCoachRunIsForgotten, testStepsNeedTheWorkTheyName, testUpdateAfterTheParentIsResolved, testHandoffNeedsTheSocCall, testStartingSelectionSurvivesReload, testTier1ChangesNothing, testNotesAndReplies,
   testGroupName, testEndpointList, testEveryStepText, testPartsBAndCGiveNoAnswers, testMajorIncidentFeedback, testNoPromisedTimes, testTriageStringsAreTheDatas, testTicketsAndOldTickets, testSheetMapping, testEveryArticleCheckIsInTheSteps, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {

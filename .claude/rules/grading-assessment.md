@@ -20,7 +20,7 @@ paths:
 
 # Grading and assessment rules
 
-Updated 2026-11-14. Full rationale and examples: `docs/LAB_ASSESSMENT_STANDARD.md`.
+Updated 2027-01-02. Full rationale and examples: `docs/LAB_ASSESSMENT_STANDARD.md`.
 Read that standard in full before a new or materially changed Prove It.
 
 ## Learning modes
@@ -59,7 +59,7 @@ Read that standard in full before a new or materially changed Prove It.
 - Keep technical credit when writing is weak; polish alone earns only writing credit.
 - Show each competency's earned and available points and why.
 - Keep rubrics as data, separate from rendering; avoid long `if` chains.
-- Help Desk: a defined critical error scores zero and returns the attempt. Other programs: ask the program owner (pending Alex's confirmation for SOC).
+- Help Desk: a defined critical error scores zero. The attempt is not returned automatically; the instructor presses Return (2027-01-02). Other programs: ask the program owner (pending Alex's confirmation for SOC).
 
 ## Answer keys
 
