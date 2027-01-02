@@ -695,7 +695,7 @@ function openSignOutWarning(drafts, trigger) {
   document.getElementById('signout-warning')?.remove();
   const pane = document.createElement('div');
   pane.id = 'signout-warning';
-  pane.className = 'fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/50';
+  pane.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/50';
   pane.style.zIndex = '2100'; // above the orientation tour (2000-2002), like the message pane
   pane.innerHTML = `
     <section role="alertdialog" aria-modal="true" aria-labelledby="signout-warning-title" aria-describedby="signout-warning-text" class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
