@@ -2229,12 +2229,13 @@ function itsProveReadSheet(sheet) {
   };
 }
 
-// Shown only when a cap rule in the key lowered the recommended score. The
-// points above still add up to the higher total, so the card has to say it.
+// Shown whenever a cap rule in the key fired. The points the instructor enters
+// aren't capped, so the card has to say it.
 function itsProveCapHtml(rec) {
-  if (!rec || rec.critical_error || !(rec.recommended_score < rec.recommended_total)) return '';
-  const reasons = (rec.critical_reasons || []).filter((c) => c.effect === 'cap').map((c) => c.reason).join(' ');
-  return `<p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-its-prove-rec-cap><strong>Recommended score capped at ${esc(String(rec.recommended_score))} (the points add up to ${esc(String(rec.recommended_total))}).</strong> ${esc(reasons)} To follow the cap, use Return.</p>`;
+  const caps = ((rec && rec.critical_reasons) || []).filter((c) => c.effect === 'cap');
+  if (!caps.length) return '';
+  const cap = esc(String(Math.min(...caps.map((c) => c.cap))));
+  return `<p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-its-prove-rec-cap><strong>Recommended score cap: ${cap}.</strong> ${esc(caps.map((c) => c.reason).join(' '))} The total above isn’t capped. To follow the cap, lower the points to ${cap} or less, then use Return.</p>`;
 }
 
 // The recommendation a card was drawn with (status 'scored'), or null.

@@ -371,15 +371,18 @@ async function testCriticalZeroIsSent() {
 }
 
 // The student's marked lab never shows the system's numbers or reasons.
-// A cap rule lowers the recommended score but not the points, so the card says so.
+// A cap rule doesn't limit the points the instructor enters, so the card says so.
 function testCappedScoreOnTheCard() {
   const capped = { ...REC, recommended_score: 69, critical_reasons: [{ id: 'x', effect: 'cap', cap: 69, reason: 'Staff-only cap reason.', feedback: 'Coach line.' }, { id: 'y', effect: 'flag', reason: 'A flag reason.' }] };
   const html = card(capped);
   const line = (/<p[^>]*data-its-prove-rec-cap[\s\S]*?<\/p>/.exec(html) || [''])[0];
-  assert.equal(text(line).trim(), 'Recommended score capped at 69 (the points add up to 83). Staff-only cap reason. To follow the cap, use Return.');
+  assert.equal(text(line).trim(), 'Recommended score cap: 69. Staff-only cap reason. The total above isn’t capped. To follow the cap, lower the points to 69 or less, then use Return.');
   assert.ok(html.indexOf('data-its-prove-total') < html.indexOf('data-its-prove-rec-cap') && html.indexOf('data-its-prove-rec-cap') < html.indexOf('data-its-prove-decide="approved"'), 'between the total and the buttons');
-  // Nothing is added without a lowered score.
-  [REC, REC_CRITICAL, null, undefined, { ...capped, recommended_total: 60, recommended_score: 60 }].forEach((rec) => assert.ok(!card(rec).includes('data-its-prove-rec-cap')));
+  // Also when the system's own total is under the cap, or a critical error that
+  // the instructor may clear hides it: the entered points can still pass 69.
+  [{ ...capped, recommended_total: 60, recommended_score: 60 }, { ...REC_CRITICAL, critical_reasons: [...REC_CRITICAL.critical_reasons, capped.critical_reasons[0]] }].forEach((rec) => assert.ok(card(rec).includes('data-its-prove-rec-cap')));
+  // Nothing is added when no cap rule fired.
+  [REC, REC_CRITICAL, null, undefined, { ...REC, critical_reasons: [capped.critical_reasons[1]] }].forEach((rec) => assert.ok(!card(rec).includes('data-its-prove-rec-cap')));
 }
 
 function testStudentSeesNothingNew() {
