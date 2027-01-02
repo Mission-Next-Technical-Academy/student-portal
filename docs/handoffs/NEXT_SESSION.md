@@ -1,3 +1,12 @@
+**2027-01-01 (Megan; branch `shared/see-all-labs-and-clear-feedback`, admin override fixes; shared `portal/app.js`, `supabase/`, `bin/ci-check.sh` — please review):**
+Three admin bugs that affect both courses are fixed.
+- **Completion guard:** a module can be marked complete only when its own approved work or a current override supports it. The old lab-count rule is gone.
+- **Removing an override:** a module with no approved work reopens, hours added by the override are removed, and the course completion date is cleared.
+- **Overriding:** the admin now chooses whether the module's hours are added.
+- **Student Detail:** every enrolled student is listed.
+- **SOC:** `portal/soc-analyst-module-01.js` shows a database refusal instead of "check your connection".
+- **Migration:** `20270102025329_admin_override_fixes.sql`. Apply it before merging.
+
 **2027-01-01 (Megan; branch `shared/warn-before-losing-lab-work`, PR #402 "Sign Out warns about unfinished simulator work, and simulator activity keeps students signed in"; shared `portal/app.js`, `bin/ci-check.sh` (one new test) — please review those):**
 Signing out deletes the Help Desk simulator's drafts from the browser. The Sign Out buttons now ask first when the student has some. Using the simulator now also counts as activity for the 60-minute idle sign-out.
 - **`portal/app.js`:** the Sign Out buttons call the new `requestSignOut()`, which calls `signOut()` when there is nothing to lose or the student picks Sign Out Anyway. `signOut()` itself never asks, so the idle timer still signs out without a question.
