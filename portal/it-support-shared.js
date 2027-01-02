@@ -1086,7 +1086,7 @@ function itsCleanCoachWork(input, coachId) {
   // Keep attempts comfortably below PostgREST's practical JSON payload limits.
   // The investigation's oldest events go first, then every ticket's history,
   // then every ticket's customer comments, and only then the student's notes.
-  // A ticket's last work note stays: Lab 11.15 and Lab 10.6 need one note on
+  // A ticket's last work note stays: Lab 11.15 and Lab 10.10 need one note on
   // some tickets to count as finished (2026-11-30).
   const tooBig = () => JSON.stringify(work).length > 48 * 1024;
   while (tooBig() && work.investigation && work.investigation.events.length) work.investigation.events.shift();

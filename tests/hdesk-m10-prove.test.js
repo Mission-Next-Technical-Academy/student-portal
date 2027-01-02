@@ -694,7 +694,7 @@ async function testModuleTenPageSubmit(work) {
   assert.ok(link, 'a launch link');
   assert.ok(link[1].replace(/&amp;/g, '&').includes(`?prove=its-08&student=${studentOf(user)}#/helpdesk/tickets`));
   assert.match(card, /rel="opener"/);
-  // Lab 10.6 is Practice It now.
+  // Lab 10.10 is Practice It now.
   const home = page().view(user, HD);
   const lab1 = home.slice(home.indexOf('id="its08-lab-10-1"'), home.indexOf('</section>', home.indexOf('id="its08-lab-10-1"')));
   assert.match(lab1, /Practice It · coached/);
