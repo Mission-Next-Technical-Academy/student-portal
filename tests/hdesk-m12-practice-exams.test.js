@@ -175,8 +175,11 @@ function testAttempt() {
   // Submit with gaps warns once, then marks them wrong.
   Exam.act('start');
   Exam.act('submit');
-  assert.equal(Exam.attempt('core1').done, false);
+  Exam.act('submit');
+  assert.equal(Exam.attempt('core1').done, false, 'a second Submit Exam does not finish with gaps');
   assert.match(text(page(user)), /90 questions have no answer\./);
+  // One line of a performance question filled: wrong, not blank.
+  pickRow(0, 0);
   // Carrying on drops the warning, so the next Submit warns again.
   Exam.act('next');
   assert.doesNotMatch(text(page(user)), /no answer\./);
@@ -185,6 +188,7 @@ function testAttempt() {
   Exam.act('finish');
   assert.equal(Exam.score('core1', Exam.attempt('core1')).got, 0);
   assert.match(text(page(user)), /Not Answered/);
+  assert.equal([...page(user).matchAll(/ri-close-line/g)].length, 1);
 
   // A damaged saved attempt is dropped, not thrown.
   const broken = student('broken');
