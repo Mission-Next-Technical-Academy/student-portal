@@ -668,7 +668,7 @@ function testModuleTwelveShiftOpens() {
 function testCapstoneEvidenceScreens() {
   const t = sim({ url: proveUrl('its-12', 'student-m12c'), withTest: false });
   t.run("hdProveServer.status = 'not_submitted'"); confirm(t);
-  // The change record: two extra Details lines on one change only.
+  // A change with extra fields lists them; one without them looks as before.
   t.open('HD-2149');
   const details = (number) => { t.run(`hdChangeLogOpen('${number}')`); return /data-hd-change-detail="[^]*?<\/dl>/.exec(t.view('helpdesk/change-log'))[0]; };
   assert.match(details('CHG-7804'), /<dt>Test of the service after the restart<\/dt><dd>Not recorded<\/dd><dt>End-user acceptance<\/dt><dd>Not recorded<\/dd><\/dl>/);
@@ -681,13 +681,21 @@ function testCapstoneEvidenceScreens() {
   const table = /<table data-hd-card-table>[^]*?<\/table>/.exec(page)[0];
   assert.match(table, /<th>Row<\/th><th>Owner<\/th><th>State<\/th>/);
   assert.equal((table.match(/<tr>/g) || []).length, 7, 'a heading row and six rows');
-  // The request's header names a directory person, and that person's account
-  // shows a last sign-in on screen.
+  // The fixtures agree with each other: the request, the account it cites, the
+  // two HR records and the sign-in on screen.
   const shift = json(t, "HD_PROVE_SHIFTS['its-12']");
-  const leaver = json(t, "HD_ITS12_USERS.find((u) => u.id === 'u-1111')");
-  const request = shift.tickets.find((x) => x.id === 'HD-2148').evidence.find((card) => card.id === 'sr-8931');
+  const ticket = shift.tickets.find((x) => x.id === 'HD-2148');
+  const request = ticket.evidence.find((card) => card.id === 'sr-8931');
+  const person = (id) => json(t, `[...HD_USERS, ...HD_ITS12_USERS].find((u) => u.id === '${id}')`);
+  const leaver = person('u-1111');
+  const other = person('u-1006');
   assert.ok(request.lines[0].includes(leaver.name) && request.lines[0].includes(leaver.employeeId));
-  assert.match(t.run("hdPowerShellOutput('Get-ADUser gkimball -Properties *')"), /LastLogonDate[^\n]*Last Wed 16:55/);
+  assert.ok(request.table.rows[1][2].endsWith(`Account: ${other.username}`));
+  assert.match(shift.directory.accounts['u-1006'].history, /^Disabled yesterday 17:32 by J\. Okoye .*SR-8931$/);
+  const hr = JSON.stringify(ticket.console.teamMessages);
+  assert.ok(hr.includes(`HR-8896 shows ${other.name} as active`) && hr.includes(`HR-8895 shows ${leaver.name} as a leaver, last day 25 Nov`));
+  // The last day was Wednesday, November 25; nothing shows a sign-in after it.
+  assert.match(t.run(`hdPowerShellOutput('Get-ADUser ${leaver.username} -Properties *')`), /LastLogonDate[^\n]*Last Wed 16:55/);
   // The workbook's sheet shows only while the workbook is open.
   t.open('HD-2145');
   t.run("hdOpenMachineScreen('NS-LT-0462', 'office-excel')");
