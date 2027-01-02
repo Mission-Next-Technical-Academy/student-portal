@@ -773,7 +773,7 @@ function testCheckContent() {
   // The right answers, by the choice's text. A+ question 10 is the new VPN question.
   assert.deepEqual(all.aplus.questions.slice(0, 10).map((q) => q.choices[q.answer]), [
     'The PC couldn’t get an address from DHCP', 'DNS', '445', 'Connect on the 5 GHz band',
-    'Power over Ethernet (PoE)', '172.20.4.10','WISP', 'A toner probe', 'Cat 6a', 'An encrypted VPN tunnel to the company',
+    'Power over Ethernet (PoE)', '172.20.4.10', 'WISP', 'A toner probe', 'Cat 6a', 'An encrypted VPN tunnel to the company',
   ]);
   assert.match(all.aplus.questions[9].q, /^A sales rep will work from a hotel/);
   assert.deepEqual(all.learn.questions.map((q) => q.choices[q.answer]), [
