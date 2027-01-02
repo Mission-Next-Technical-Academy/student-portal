@@ -304,7 +304,7 @@
     // criteria; the KB article and the after-action review are suggested only
     // ("check this") and entered by hand.
     'lab-its-12-capstone': {
-      version: 'it-support-capstone-v3',
+      version: 'it-support-capstone-v4',
       moduleKey: 'its-12',
       shape: 'capstone',
       ticketCount: { min: 7, max: 10 },

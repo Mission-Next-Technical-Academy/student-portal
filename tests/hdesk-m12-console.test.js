@@ -630,7 +630,7 @@ function testModuleTwelveShiftOpens() {
   data.run("hdProveServer.status = 'not_submitted'");
   assert.equal(data.run('hdCapstone()'), true);
   const shift = json(data, "HD_PROVE_SHIFTS['its-12']");
-  assert.equal(shift.labKey, 'lab-its-12-capstone'); assert.equal(shift.rubricVersion, 'it-support-capstone-v3');
+  assert.equal(shift.labKey, 'lab-its-12-capstone'); assert.equal(shift.rubricVersion, 'it-support-capstone-v4');
   assert.equal(shift.now, '2026-11-30T09:05:00Z');
   assert.deepEqual(shift.tickets.map((t) => t.id).sort(), ITS12_TICKETS.slice().sort());
   assert.deepEqual(shift.tickets.filter((t) => t.arrives).map((t) => [t.id, t.number, t.arrives.atShiftTime]), [['HD-2252', 'INC0010572', '09:12'], ['HD-2253', 'INC0010573', '09:14'], ['HD-2254', 'INC0010574', '09:17']]);
@@ -663,6 +663,63 @@ function testModuleTwelveShiftOpens() {
   assert.equal(json(data, "hdPrinter('NS-PAY-SECURE')").queue, 2);
   assert.equal(json(sim({ withTest: false }), "hdPrinter('NS-PAY-SECURE')").queue, 0);
 }
+/* ---------- The evidence screens added 2027-01-02 ----------
+ * What shows, where and when, and that the records agree with each other. */
+function testCapstoneEvidenceScreens() {
+  const t = sim({ url: proveUrl('its-12', 'student-m12c'), withTest: false });
+  t.run("hdProveServer.status = 'not_submitted'"); confirm(t);
+  // A change with extra fields lists them; one without them looks as before.
+  t.open('HD-2149');
+  const details = (number) => { t.run(`hdChangeLogOpen('${number}')`); return /data-hd-change-detail="[^]*?<\/dl>/.exec(t.view('helpdesk/change-log'))[0]; };
+  assert.match(details('CHG-7804'), /<dt>Test of the service after the restart<\/dt><dd>Not recorded<\/dd><dt>End-user acceptance<\/dt><dd>Not recorded<\/dd><\/dl>/);
+  assert.equal((details('CHG-7788').match(/<dt>/g) || []).length, 4);
+  // The off-boarding request is a checklist, shown once the card is opened.
+  t.open('HD-2148');
+  assert.doesNotMatch(t.view('helpdesk/ticket'), /data-hd-card-table/);
+  t.run("hdProveOpenCard('card','sr-8931')");
+  const page = t.view('helpdesk/ticket');
+  const table = /<table data-hd-card-table>[^]*?<\/table>/.exec(page)[0];
+  assert.match(table, /<th>Row<\/th><th>Owner<\/th><th>State<\/th>/);
+  assert.equal((table.match(/<tr>/g) || []).length, 7, 'a heading row and six rows');
+  // The fixtures agree with each other: the request, the account it cites, the
+  // two HR records and the sign-in on screen.
+  const shift = json(t, "HD_PROVE_SHIFTS['its-12']");
+  const ticket = shift.tickets.find((x) => x.id === 'HD-2148');
+  const request = ticket.evidence.find((card) => card.id === 'sr-8931');
+  const person = (id) => json(t, `[...HD_USERS, ...HD_ITS12_USERS].find((u) => u.id === '${id}')`);
+  const leaver = person('u-1111');
+  const other = person('u-1006');
+  assert.ok(request.lines[0].includes(leaver.name) && request.lines[0].includes(leaver.employeeId));
+  assert.ok(request.table.rows[1][2].endsWith(`Account: ${other.username}`));
+  assert.match(shift.directory.accounts['u-1006'].history, /^Disabled yesterday 17:32 by J\. Okoye .*SR-8931$/);
+  const hr = JSON.stringify(ticket.console.teamMessages);
+  assert.ok(hr.includes(`HR-8896 shows ${other.name} as active`) && hr.includes(`HR-8895 shows ${leaver.name} as a leaver, last day 25 Nov`));
+  // The last day was Wednesday, November 25; nothing shows a sign-in after it.
+  assert.match(t.run(`hdPowerShellOutput('Get-ADUser ${leaver.username} -Properties *')`), /LastLogonDate[^\n]*Last Wed 16:55/);
+  // The workbook's sheet shows only while the workbook is open.
+  t.open('HD-2145');
+  t.run("hdOpenMachineScreen('NS-LT-0462', 'office-excel')");
+  const excel = () => t.view('helpdesk/office-excel');
+  assert.doesNotMatch(excel(), /data-hd-sheet/);
+  t.run("hdOfficeOpenFile('NS-LT-0462')");
+  assert.match(excel(), /data-hd-excel="stopped"/); assert.doesNotMatch(excel(), /data-hd-sheet/);
+  t.run("hdOfficeSafeMode('NS-LT-0462', true); hdOfficeOpenFile('NS-LT-0462')");
+  assert.match(excel(), /data-hd-sheet[^]*Open enrollment[^]*L\.M\.[^]*\$418\.20[^]*D\.S\./);
+  assert.doesNotMatch(/data-hd-sheet[^]*?<\/table>/.exec(excel())[0], /E-\d{5}/, 'no employee ID in the made-up rows');
+  // KB-0154 opens from this shift's list, and the step list has one more line.
+  assert.deepEqual(json(t, "hdKbArticles().filter((a) => a.id === 'KB-0154').map((a) => !!a.practiceOnly)"), [false]);
+  const pool = shift.tickets.find((x) => x.id === 'HD-2145').pathPool;
+  assert.deepEqual([pool.length, pool[12].text], [13, 'Attach a screenshot of the open workbook']);
+  // No other shift sets any of this, and a workbook without a sheet shows none.
+  const others = json(t, "Object.keys(HD_PROVE_SHIFTS).filter((key) => key !== 'its-12').map((key) => HD_PROVE_SHIFTS[key])");
+  assert.doesNotMatch(JSON.stringify(others), /"sheet":\{|"table":\{"heads"/);
+  assert.ok(others.flatMap((s) => s.changes || []).every((change) => !change.fields));
+  const plain = cap(); confirm(plain); plain.open('HD-9801');
+  plain.run("hdOpenMachineScreen('NS-LT-0131', 'office-excel'); hdOfficeSafeMode('NS-LT-0131', true); hdOfficeOpenFile('NS-LT-0131')");
+  assert.match(plain.view('helpdesk/office-excel'), /data-hd-excel="opened"/);
+  assert.doesNotMatch(plain.view('helpdesk/office-excel'), /data-hd-sheet/);
+}
+
 function testNothingLeaksIntoOtherShifts() {
   const source = read('helpdesk-data.js');
   const inside = [];
@@ -682,7 +739,7 @@ function testNothingLeaksIntoOtherShifts() {
 
 const tests = [testOldShiftsUnchanged, testNsPaySecureReady, testRankFirstThenWork, testEachTicketHasItsOwnAnswers, testConfigurationItemField, testTimedArrivalsAreLinkedNotRanked,
   testMajorIncidentInTheShift, testCapstoneFixes, testKbAndAfterAction, testSubmitWhenComplete, testExcelSafeModeAndAddins, testQuickAssistCommandLineTakesOnlyExcel, testExcelOffWithoutOfficeState,
-  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testShiftAddsItsApplicationServer, testModuleTwelveShiftOpens,testNothingLeaksIntoOtherShifts, testOffByDefault];
+  testServerQueueResumeAndCancel, testVendorScreenIsReadOnly, testMonitoringScreen, testShiftAddsItsApplicationServer, testModuleTwelveShiftOpens, testCapstoneEvidenceScreens, testNothingLeaksIntoOtherShifts, testOffByDefault];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok - ${test.name}`); } catch (error) { failed += 1; console.error(`not ok - ${test.name}\n${error && error.stack || error}`); }

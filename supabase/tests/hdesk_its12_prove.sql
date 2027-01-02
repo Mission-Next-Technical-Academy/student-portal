@@ -206,7 +206,7 @@ end $$;
 -- left; this test writes as the table owner, with no signed-in user.
 insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
   values ('c2000000-0000-0000-0000-000000000001', 'HDESK', 'lab-its-12-capstone', 'complete', null,
-    '{"kind":"hdesk-prove","source":"mnt-prove-submit"}'::jsonb, 'it-support-capstone-v3', 'instructor-review-v1', now(), now());
+    '{"kind":"hdesk-prove","source":"mnt-prove-submit"}'::jsonb, 'it-support-capstone-v4', 'instructor-review-v1', now(), now());
 
 -- A student cannot write an HDESK capstone row from the browser.
 select pg_temp.act_as(1);
@@ -223,7 +223,7 @@ select public.record_lab_grade(
 select pg_temp.act_clear();
 select pg_temp.check((select count(*) = 1 from public.capstone_submissions where user_id = 'c2000000-0000-0000-0000-000000000001' and track_code = 'HDESK' and stage = 12),
   'an approved capstone writes one record');
-select pg_temp.check((select score = 82 and passed_critical_error_gate and critical_error_count = 0 and rubric_version = 'it-support-capstone-v3'
+select pg_temp.check((select score = 82 and passed_critical_error_gate and critical_error_count = 0 and rubric_version = 'it-support-capstone-v4'
     and answers->'breakdown' = '{"ranking":8,"tickets":50,"kb":14,"afterAction":10}'::jsonb and answers->'criticalErrors' = '[]'::jsonb
     and not (answers ? 'withdrawn')
   from public.capstone_submissions where user_id = 'c2000000-0000-0000-0000-000000000001' and stage = 12),
@@ -255,6 +255,47 @@ insert into public.capstone_submissions (user_id, track_code, stage, answers, sc
   values (auth.uid(), 'SOCAN', 12, '{}'::jsonb, 80, true);
 select pg_temp.check(true, 'a SOC student can still write their own capstone row');
 select pg_temp.act_clear();
+
+-- ------------------------------------------------------------ rubric version 4
+-- 20270102081408_hdesk_its12_capstone_v4.sql (2027-01-02), run again from the
+-- local migration history: it refuses while a version 3 attempt waits for
+-- review, and otherwise retires the version 3 key only.
+create temp table m as
+  select statements from supabase_migrations.schema_migrations where version = '20270102081408';
+select pg_temp.check((select count(*) = 1 and bool_and(cardinality(statements) >= 2) from m), 'the version 4 migration is in the local history');
+
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('c2000000-0000-0000-0000-000000000091', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cap12-v4@test.local');
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9900200091-HDESK', 'c2000000-0000-0000-0000-000000000091', 'HDESK', true, false, false);
+update public.assessment_answer_keys set is_active = false where track_code = 'HDESK' and lab_key = 'lab-its-12-capstone';
+insert into public.assessment_answer_keys (track_code, lab_key, rubric_version, revision, key, note)
+  values ('HDESK', 'lab-its-12-capstone', 'it-support-capstone-v3', 990, (select key from k), 'made-up, rolled back');
+insert into public.lab_attempts (user_id, track_code, lab_key, state, score, result, rubric_version, scoring_engine_version, started_at, completed_at)
+  values ('c2000000-0000-0000-0000-000000000091', 'HDESK', 'lab-its-12-capstone', 'submitted', null,
+    '{"kind":"hdesk-prove"}'::jsonb, 'it-support-capstone-v3', 'instructor-review-v1', now(), now());
+
+do $$
+declare
+  v_stmt text;
+  v_refused boolean := false;
+begin
+  begin
+    foreach v_stmt in array (select statements from m) loop execute v_stmt; end loop;
+  exception when raise_exception then
+    v_refused := sqlerrm like '%waiting for review%';
+  end;
+  perform pg_temp.check(v_refused, 'refused while a version 3 attempt waits for review');
+  perform pg_temp.check((select is_active from public.assessment_answer_keys where lab_key = 'lab-its-12-capstone' and revision = 990),
+    'a refused run leaves the version 3 key active');
+  -- Reviewed (approved or returned) is no longer waiting.
+  update public.lab_attempts set reviewed_at = now() where user_id = 'c2000000-0000-0000-0000-000000000091';
+  foreach v_stmt in array (select statements from m) loop execute v_stmt; end loop;
+  perform pg_temp.check(not (select is_active from public.assessment_answer_keys where lab_key = 'lab-its-12-capstone' and revision = 990),
+    'with nothing waiting, the version 3 key is retired');
+  perform pg_temp.check(exists (select 1 from public.lab_attempts where user_id = 'c2000000-0000-0000-0000-000000000091' and rubric_version = 'it-support-capstone-v3'),
+    'the version 3 attempt stays');
+end $$;
 
 \o
 select 'hdesk_its12_prove: all checks passed' as result;
