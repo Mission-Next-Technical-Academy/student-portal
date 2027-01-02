@@ -41,6 +41,7 @@ function loadPortal() {
       set: (t, p, value) => { t[p] = value; globalThis[p] = value; return true; } });
 
     var supabaseCalls = [];
+    var storageObjects = new Set(); // '<bucket>/<path>' of every stored object
     var supabaseResponder = () => ({ data: null, error: null });
     var supabaseRpcResponder = () => ({ data: null, error: null });
     var mntSupabase = {
@@ -66,7 +67,7 @@ function loadPortal() {
         return supabaseRpcResponder(name, args);
       },
       // Storage calls are recorded in supabaseCalls too ({ table: 'storage:<bucket>',
-      // op: 'upload' | 'remove' | 'createSignedUrl' }) and answered by supabaseResponder.
+      // op: 'upload' | 'remove' | 'list' | 'createSignedUrl' }) and answered by supabaseResponder.
       storage: {
         from(bucket) {
           const record = (op, payload, options) => {
@@ -75,8 +76,16 @@ function loadPortal() {
             return Promise.resolve(supabaseResponder(call));
           };
           return {
-            upload(objectPath, file, options) { return record('upload', { path: objectPath, file }, options); },
-            remove(paths) { return record('remove', paths); },
+            // Objects are tracked, so list() answers with what was stored
+            // unless the responder gives its own data or error.
+            upload(objectPath, file, options) { return record('upload', { path: objectPath, file }, options).then((res) => { if (!res || !res.error) storageObjects.add(bucket + '/' + objectPath); return res; }); },
+            remove(paths) { return record('remove', paths).then((res) => { if (!res || !res.error) paths.forEach((p) => storageObjects.delete(bucket + '/' + p)); return res; }); },
+            list(folder) {
+              return record('list', { folder }).then((res) => (res && (res.error || Array.isArray(res.data)) ? res : {
+                data: Array.from(storageObjects).filter((name) => name.startsWith(bucket + '/' + folder + '/')).map((name) => ({ name: name.slice((bucket + '/' + folder + '/').length) })),
+                error: null,
+              }));
+            },
             createSignedUrl(objectPath, expiresIn) { return record('createSignedUrl', { path: objectPath, expiresIn }); },
           };
         },
