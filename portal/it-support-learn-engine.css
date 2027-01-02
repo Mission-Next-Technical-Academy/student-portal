@@ -129,6 +129,9 @@
 .hdl-modlist-head span { color: var(--hdl-muted); font-size: 16px; }
 .hdl-mod { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; padding: 8px; border: 1px solid transparent; border-radius: 12px; background: #fff; }
 a.hdl-mod:hover { transform: translateX(2px); border-color: var(--hdl-rule); }
+/* The locked capstone's row is a button: it opens the list of tasks left (2026-12-30). */
+button.hdl-mod { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.hdl-mod:hover { border-color: var(--hdl-rule); }
 .hdl-mod.is-current { background: var(--mn-light-slate); border-color: var(--hdl-rule); }
 .hdl-mod.is-passed { background: var(--hdl-green-wash); border-color: #86c99c; }
 .hdl-mod-num { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #eef1f4; color: var(--hdl-muted); font-size: 16px; font-weight: 700; }
@@ -424,6 +427,13 @@ span.hdl-mod[tabindex] { cursor: default; }
 
 /* A [label](jump:id) link in lesson text: reads as a link, acts as a button (2026-12-17). */
 .hdl-jump { display: inline; padding: 0; border: 0; background: none; color: var(--mn-mission-blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+/* A check result's topic and its lesson link; a quote block; the "new pages"
+   line under a lesson's title (2026-12-30). */
+.hdl-shell .hdl-result .hdl-result-topic { margin: 8px 0 0; font-weight: 700; }
+.hdl-result-lesson { display: inline-block; min-height: 24px; padding: 0; border: 0; background: none; color: var(--mn-mission-blue); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.hdl-shell .hdl-quote { margin: 16px 0; padding: 8px 16px; border-left: 4px solid var(--mn-mission-blue); border-radius: 0 8px 8px 0; background: var(--mn-light-slate); }
+.hdl-shell .hdl-quote p { margin: 8px 0; }
+.hdl-shell .hdl-new-pages { margin: -24px 0 24px; color: var(--hdl-on-dark); font-size: 16px; font-weight: 700; }
 @media (max-width: 760px) {
   .hdl-hub { grid-template-columns: minmax(0, 1fr); }
   .hdl-hub-cell { grid-row: auto; grid-column: auto; }
@@ -461,6 +471,7 @@ span.hdl-mod[tabindex] { cursor: default; }
 .hdl-ai-box { display: flex; align-items: flex-start; gap: 12px; padding: 24px; border: 2px solid var(--mn-signal-orange); border-radius: 16px; background: #fff6f1; }
 .hdl-ai-box i { flex: none; color: var(--mn-mission-blue-dark); font-size: 24px; }
 .hdl-shell .hdl-ai-box p { margin: 0; color: var(--mn-mission-blue-dark); font-size: 18px; font-weight: 700; line-height: 1.5; }
+.hdl-shell .hdl-ai-box + p { margin-top: 16px; }
 .hdl-quiz-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
 .hdl-quiz-actions .hdl-back { display: inline-flex; align-items: center; gap: 8px; }
 .hdl-options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
