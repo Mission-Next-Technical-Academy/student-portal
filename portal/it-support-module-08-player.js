@@ -335,12 +335,12 @@ const ITS08_PLAYER = {
           ],
         },
         {
-          q: 'An admin connects to a coworker’s Windows 11 PC with Remote Desktop. What does the coworker see?',
+          q: 'An admin signs in to a coworker’s Windows 11 PC with Remote Desktop while she is away from her desk. What does her own screen show while he works?',
           answer: 1,
           options: [
             ['Every step the admin takes', 'That is how a shared-screen tool behaves.'],
             ['The lock screen', 'Remote Desktop takes the session over, so the person there can’t watch.'],
-            ['A request with an Allow button', 'Quick Assist and Remote Support ask that way.'],
+            ['Her desktop, working as usual', 'A Windows PC like hers lets one person at a time use it.'],
           ],
         },
       ],
@@ -517,7 +517,7 @@ const ITS08_PLAYER = {
       ],
     },
     {
-      title: 'Where It Goes When It’s Done', at: [12, 13, 14, 15, 16, 17], swap: { 13: 'wasteFinder' },
+      title: 'Where It Goes When It’s Done', at: [12, 13, 14, 15, 16, 17, 18], swap: { 13: 'wasteFinder' },
       check: {
         q: 'A user wants to drop two loose phone batteries into the paper recycling bin. What do you tell him?',
         answer: 0,

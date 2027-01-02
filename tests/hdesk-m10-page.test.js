@@ -14,7 +14,8 @@
 //     and save "complete"; fewer fail, save nothing and show no right answer; a
 //     failed save keeps the results.
 //   - The clock cause (a wrong clock, the CMOS battery, certificate date
-//     warnings) is taught in Lessons 10.2 and 10.3 and never appears in a check.
+//     warnings) is taught in Lessons 10.2 and 10.3 and never appears in a check,
+//     except the one approved CMOS battery question (added 2027-01-02).
 //   - Lab 10.10: the coach's Finish saves an attempt only when HD-2255 is
 //     Resolved, HD-2110 is not Resolved and has a note, and Part C is finished.
 //   - Lab 10.11: the practice set's message saves one completion record, and
@@ -63,7 +64,8 @@ const CSS_FILE = path.join(ROOT, 'portal/it-support-module-08.css');
 // parts so this file doesn't spell it out.
 const LATER_TICKET = ['HD', '21' + '31'].join('-');
 const BANNED = new RegExp(`${LATER_TICKET}|(?<!\\()Module 8\\b(?!’s)|lab VM|virtual machine`, 'i');
-// The clock cause: taught in Lessons 10.2 and 10.3, never asked.
+// The clock cause: taught in Lessons 10.2 and 10.3, never asked (one approved
+// exception, APPROVED_CLOCK_QUESTION, added 2027-01-02).
 const CLOCK_CAUSE = /clock|CMOS|certificate|time and\/or date|date is wrong|date and time|w32tm|Kerberos/i;
 // The build plan's task ids never appear.
 const PLAN_ID = /\b(?:[A-KM-Z]\d{2}|TD-\d{3})\b/;
@@ -215,10 +217,15 @@ function testPageContent() {
 }
 
 // The clock cause is taught in the lessons and nowhere a student is asked
-// about it.
+// about it, apart from the one question Megan approved on 2027-01-02.
+const APPROVED_CLOCK_QUESTION = 'A desktop was unplugged in storage for a year. It starts up thinking it is three years ago. After a time sync the clock is right, but the next morning it is wrong again. What is most likely failing?';
 function testClockCauseStaysOutOfTheChecks() {
   const all = checks();
-  Object.entries(all).forEach(([id, check]) => check.questions.forEach((q, i) => assert.doesNotMatch(JSON.stringify(q), CLOCK_CAUSE, `${id} question ${i + 1} never names the clock cause`)));
+  assert.equal(all.aplus.questions.filter((q) => q.q === APPROVED_CLOCK_QUESTION).length, 1, 'the approved question, once');
+  Object.entries(all).forEach(([id, check]) => check.questions.forEach((q, i) => {
+    if (id === 'aplus' && q.q === APPROVED_CLOCK_QUESTION) return;
+    assert.doesNotMatch(JSON.stringify(q), CLOCK_CAUSE, `${id} question ${i + 1} never names the clock cause`);
+  }));
   // Both labs submitted, so the Prove It screen opens (2026-12-26 lock).
   const user = hdUser({ [GUIDED]: submitted(), [PRACTICE]: submitted() });
   fresh(user);
