@@ -155,6 +155,28 @@ function hdStateKey() {
   if (HD_PRACTICE_SET) return `defender-lab.helpdesk.practice.v1.${HD_PRACTICE_SET.key}${HD_PRACTICE_SET.student ? `.${HD_PRACTICE_SET.student}` : ''}`;
   return HD_PROVE ? `defender-lab.helpdesk.prove.v1.${HD_PROVE.moduleKey}.${HD_PROVE.student}` : HD_STATE_KEY;
 }
+// Signing out on the course page saves this browser's simulator drafts to the
+// account, then deletes them (the defender-lab.* purge in portal/app.js
+// signOut). A tab left open must not write its copy back, so once it sees its
+// own saved work or the activity time deleted, it saves nothing more. A test
+// account's reset deletes the same keys and stops the tab the same way.
+let hdSignedOut = false;
+function hdSignedOutNow(event) {
+  if (hdSignedOut || !event || event.newValue !== null) return;
+  // key null: the whole storage was cleared.
+  const own = [hdStateKey(), 'defender-lab.activity', ...(HD_VM ? [hdVmKey()] : [])];
+  if (event.key !== null && !own.includes(event.key)) return;
+  hdSignedOut = true;
+  if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
+  const notice = document.createElement('div');
+  notice.className = 'callout warn';
+  notice.setAttribute('role', 'alert');
+  notice.setAttribute('data-hd-signed-out', '');
+  Object.assign(notice.style, { position:'fixed', top:'0', left:'0', right:'0', zIndex:'300', margin:'0' });
+  notice.textContent = 'This tab no longer saves your work, because you signed out on your course page or this lab was reset. Close this tab, then open the lab again from your course page.';
+  document.body.appendChild(notice);
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('storage', hdSignedOutNow);
 // Also carries the practice set's completion notice (hdPracticeNotice).
 function hdProveBlockedNotice() {
   return HD_PROVE && HD_PROVE.blocked
@@ -798,7 +820,7 @@ hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); hdSyncRouterNav(); hdS
 // Closed earlier but not confirmed (the course page was closed, or the save
 // failed): try once more when the practice set opens.
 if (HD_PRACTICE_SET) setTimeout(() => { if (!hdState.practiceSaved && hdPracticeClosed()) hdPracticeReport(); }, 0);
-function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); hdSyncRouterNav(); hdSyncConnNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
+function hdSave() { if (hdSignedOut || (HD_PROVE && HD_PROVE.blocked)) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); hdSyncRouterNav(); hdSyncConnNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
 // Another coach's reset (hd1Reset, hdResetTicketScope) swaps a coached set's
 // tickets for its own. The set's clock, work order and queue view then belong
 // to no ticket, so they leave the save with the set.
@@ -10834,7 +10856,7 @@ function hdVmRamLeft() { return hdVmHost().ramGb - hdVmRamUsed(); }
 // Saved here at once; to the server after a short pause, once the first
 // answer is in.
 function hdVmSave() {
-  if (!HD_VM || !hdVm) return;
+  if (!HD_VM || !hdVm || hdSignedOut) return;
   hdVm.savedAt = new Date().toISOString();
   try { localStorage.setItem(hdVmKey(), JSON.stringify(hdVm)); localStorage.setItem(hdVmUnsyncedKey(), hdVm.savedAt); } catch (_) { /* storage blocked */ }
   hdVmSync.unsynced = hdVm.savedAt;
@@ -10917,6 +10939,7 @@ function hdVmAskServer() {
 // The account's saved copy replaces this tab's. The view the student is on
 // (the Task Manager tab) stays this tab's own.
 function hdVmAdopt(server) {
+  if (hdSignedOut) return;
   hdVm = { ...server, taskTab:hdVm ? hdVm.taskTab : 'processes' };
   try { localStorage.setItem(hdVmKey(), JSON.stringify(hdVm)); localStorage.removeItem(hdVmUnsyncedKey()); } catch (_) { /* storage blocked */ }
   hdVmSync.unsynced = '';
@@ -10956,6 +10979,7 @@ function hdVmSaveLine() {
     invalid:'Your course page couldn’t read your VMs, so they are kept in this browser only.',
     unconfirmed:'Your course page didn’t confirm the save yet. Your VMs are kept in this browser, and the next change tries again.',
   };
+  if (hdSignedOut) return '';
   if (hdVmSync.phase === 'asking') return '<p class="muted" data-hd-vm-save="asking">Loading your saved VMs…</p>';
   if (hdVmSync.status === 'saved' && !hdVmSync.unsynced) return '<p class="muted" data-hd-vm-save="saved">Your VMs are saved to your course.</p>';
   if (line[hdVmSync.status]) return `<p class="muted" data-hd-vm-save="${hdEsc(hdVmSync.status)}">${hdEsc(line[hdVmSync.status])}</p>`;
@@ -20961,6 +20985,7 @@ const HD_LAUNCH_STUDENT = (() => {
 const HD_ACTIVITY_MS = 60000;
 let hdActivityAt = 0;
 function hdActivityMark() {
+  if (hdSignedOut) return;
   const now = Date.now();
   if (Math.abs(now - hdActivityAt) < HD_ACTIVITY_MS) return;
   hdActivityAt = now;
