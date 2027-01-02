@@ -108,6 +108,35 @@ function itswDraftFiles(user, labKey, state, fields) {
   };
 }
 
+/* True when Storage holds every file Submit is about to record. A file
+ * replaced or removed in another tab or on another device is missing: its
+ * path is dropped from the lab's state and its tile asks for it again
+ * (the caller saves the state). A failed check is not a pass. */
+async function itswDraftStored(user, labKey, upload, getState) {
+  try {
+    const folder = upload.files[0].path.split('/').slice(0, -1).join('/');
+    const { data, error } = await mntSupabase.storage.from(ITS_EVIDENCE_BUCKET).list(folder);
+    if (error || !Array.isArray(data)) {
+      console.error('lab evidence check failed', labKey, error);
+      return false;
+    }
+    const names = new Set(data.map((item) => item && item.name));
+    const missing = upload.files.filter((file) => !names.has(file.path.split('/').pop()));
+    const state = getState();
+    missing.forEach((file) => {
+      if (state && state[file.field] && state[file.field].path === file.path) {
+        const { path, ...rest } = state[file.field];
+        state[file.field] = rest;
+      }
+      itswEvidenceErrors.set(`${user.userId}|${file.field}`, `“${file.name}” is no longer saved to your account. Choose it again.`);
+    });
+    return !missing.length;
+  } catch (err) {
+    console.error('lab evidence check failed', labKey, err);
+    return false;
+  }
+}
+
 // This student's screenshots that aren't stored on the account, for the Sign
 // Out box (itsSaveSimulatorDrafts waits for the running uploads first).
 function itswUnsavedEvidence(user) {
@@ -125,7 +154,8 @@ function itswUploadEvidence(user, labKey, field, getState, onChange) {
   if (itswUploads.has(key)) return itswUploads.get(key);
   const file = itswPickedFiles.get(key);
   const state = getState();
-  if (!file || !state) return Promise.resolve(false);
+  // Not while Submit runs: it is about to record the files as they are now.
+  if (!file || !state || itsLabSubmitting(user, labKey)) return Promise.resolve(false);
   if (!itswDraftFolder(user, labKey, state) && typeof crypto !== 'undefined' && crypto.randomUUID) {
     const attempt = itsLabAttempt(user, labKey);
     state.evidenceDraft = { ...(state.evidenceDraft || {}), [labKey]: { id: crypto.randomUUID(), after: (attempt && attempt.completedAt) || null } };
@@ -149,9 +179,11 @@ function itswUploadEvidence(user, labKey, field, getState, onChange) {
     } catch (err) {
       error = err;
     }
+    // Signed out meanwhile (itswWatchSignOut emptied the map): save and
+    // redraw nothing, so no state is written back into the browser.
+    if (itswUploads.get(key) !== upload) return false;
     itswUploads.delete(key);
     const now = getState();
-    // Still this student's pick: not signed out or replaced meanwhile.
     const current = Boolean(now && now[field] && now[field].uploadedAt === meta.uploadedAt && itswPickedFiles.get(key) === file);
     if (error) {
       console.error('lab evidence draft upload failed', labKey, field, error);
@@ -197,7 +229,8 @@ function itswTakeEvidence(user, labKey, field, picked, getState, onChange) {
   const state = getState();
   if (!user || !picked || !state) return Promise.resolve(false);
   const key = `${user.userId}|${field}`;
-  if (itswUploads.has(key)) return Promise.resolve(false); // the tile's picker is off meanwhile
+  // The tile's picker is off while its file is saving or the lab is submitting.
+  if (itswUploads.has(key) || itsLabSubmitting(user, labKey)) return Promise.resolve(false);
   if (!picked.error && picked.file) {
     itswPickedFiles.set(key, picked.file);
     return itswUploadEvidence(user, labKey, field, getState, onChange);
@@ -208,9 +241,18 @@ function itswTakeEvidence(user, labKey, field, picked, getState, onChange) {
   state[field] = null;
   itswEvidenceErrors.set(key, `${picked.error || 'That file wasn’t added.'} ${hadFile ? 'Your earlier file was removed. ' : ''}Choose a file again.`);
   if (stored && typeof mntSupabase !== 'undefined' && mntSupabase.storage) {
-    Promise.resolve().then(() => mntSupabase.storage.from(ITS_EVIDENCE_BUCKET).remove([stored]))
+    // Kept in itswUploads so the picker stays off until the removal ends: a
+    // late removal could otherwise delete the next file picked for this path.
+    const removal = Promise.resolve().then(() => mntSupabase.storage.from(ITS_EVIDENCE_BUCKET).remove([stored]))
       .then((res) => { if (res && res.error) console.error('lab evidence draft removal failed', labKey, field, res.error); })
-      .catch((err) => console.error('lab evidence draft removal failed', labKey, field, err));
+      .catch((err) => console.error('lab evidence draft removal failed', labKey, field, err))
+      .then(() => {
+        if (itswUploads.get(key) !== removal) return false; // signed out meanwhile
+        itswUploads.delete(key);
+        onChange();
+        return false;
+      });
+    itswUploads.set(key, removal);
   }
   onChange();
   return Promise.resolve(false);
@@ -225,6 +267,7 @@ function itswEvidenceTile({ id, user, labKey, state, field, hint }) {
   const file = state && state[field];
   const error = itswEvidenceErrors.get(key) || '';
   const saving = itswUploads.has(key);
+  const busy = saving || itsLabSubmitting(user, labKey);
   const saved = !saving && itswEvidenceSaved(user, labKey, state, field);
   const failed = !saving && !saved && itswPickedFiles.has(key);
   const status = saving && file
@@ -239,7 +282,7 @@ function itswEvidenceTile({ id, user, labKey, state, field, hint }) {
     ${status}
     ${error ? `<p class="itsw-evidence-error" role="alert"><i class="ri-error-warning-line" aria-hidden="true"></i> ${esc(error)}</p>` : ''}
     ${failed ? `<button type="button" class="itsw-evidence-button" data-itsw-evidence-retry="${esc(id)}"><i class="ri-refresh-line" aria-hidden="true"></i> Try Again</button>` : ''}
-    <label class="itsw-evidence-button"${saving ? ' aria-disabled="true" style="opacity:.55;cursor:not-allowed"' : ''}><i class="ri-upload-2-line" aria-hidden="true"></i> ${saved ? 'Replace File' : 'Choose File'}<input type="file" accept="${Object.keys(ITSW_EVIDENCE_TYPES).join(',')}" data-itsw-evidence-input="${esc(id)}"${saving ? ' disabled' : ''} /></label>
+    <label class="itsw-evidence-button${failed ? ' itsw-evidence-button-second' : ''}"${busy ? ' aria-disabled="true" style="opacity:.55;cursor:not-allowed"' : ''}><i class="ri-upload-2-line" aria-hidden="true"></i> ${saved ? 'Replace File' : 'Choose File'}<input type="file" accept="${Object.keys(ITSW_EVIDENCE_TYPES).join(',')}" data-itsw-evidence-input="${esc(id)}"${busy ? ' disabled' : ''} /></label>
     ${saved ? `<span class="itsw-evidence-open"><button type="button" class="itsw-evidence-button itsw-evidence-button-second" data-its-evidence-open="${esc(file.path)}"><i class="ri-external-link-line" aria-hidden="true"></i> Open File</button> <span data-its-evidence-open-status></span></span>` : ''}
   </div>`;
 }
@@ -684,22 +727,24 @@ function itsAnnounceLabReturn(source) {
   setTimeout(settle, 500);
 }
 
-/* evidence: { state, fields } for an evidence lab. Its files are already in
- * the lab's draft folder (itswUploadEvidence), so the attempt is inserted
- * with that folder's id and nothing is uploaded here. If the insert is
- * refused the files stay as the draft, for another try. */
+/* evidence: { getState, fields } for an evidence lab. Its files are already
+ * in the lab's draft folder (itswUploadEvidence), so nothing is uploaded
+ * here: once Storage confirms every file is there (itswDraftStored), the
+ * attempt is inserted with that folder's id. If the insert is refused the
+ * files stay as the draft, for another try. */
 function itsSubmitLabAttempt(user, moduleKey, labKey, fields, evidence = null) {
   if (!user || typeof recordLabAttempt !== 'function') return Promise.resolve(false);
   const inFlightKey = `${user.userId}|${labKey}`;
   if (itsLabSubmissionsInFlight.has(inFlightKey) || !itsLabAcceptsAttempt(user, labKey)) return Promise.resolve(false);
-  const upload = evidence ? itswDraftFiles(user, labKey, evidence.state, evidence.fields) : null;
+  const upload = evidence ? itswDraftFiles(user, labKey, evidence.getState(), evidence.fields) : null;
   if (evidence && !upload) return Promise.resolve(false);
   itsLabSubmissionsInFlight.add(inFlightKey);
   // Help Desk defaults; a caller's own versions (the capstone's) win.
   const attemptMetadata = { rubricVersion: ITS_ATTEMPT_RUBRIC_VERSION, scoringEngineVersion: ITS_ATTEMPT_ENGINE_VERSION };
   const send = !upload
     ? recordLabAttempt(user, labKey, { ...attemptMetadata, ...fields })
-    : recordLabAttempt(user, labKey, { ...attemptMetadata, ...fields, id: upload.id, result: { ...(fields.result || {}), evidence_files: upload.files } })
+    : itswDraftStored(user, labKey, upload, evidence.getState)
+      .then((stored) => stored && recordLabAttempt(user, labKey, { ...attemptMetadata, ...fields, id: upload.id, result: { ...(fields.result || {}), evidence_files: upload.files } }))
       .then((saved) => {
         if (saved) itsUploadedEvidence.set(inFlightKey, upload.files);
         return saved;

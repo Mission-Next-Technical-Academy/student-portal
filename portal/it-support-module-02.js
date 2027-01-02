@@ -1423,7 +1423,22 @@ function its02EvidenceStatus(labKey) {
 // Re-render one evidence lab's whole section (tiles, status, Resubmit).
 function its02RenderEvidenceLab(labKey) {
   const section = document.getElementById(labKey === ITS02_LAB21_KEY ? 'its02-lab-2-1' : 'its02-lab-2-2');
-  if (section) section.outerHTML = labKey === ITS02_LAB21_KEY ? its02Lab21() : its02Lab22();
+  if (!section) return;
+  section.outerHTML = labKey === ITS02_LAB21_KEY ? its02Lab21() : its02Lab22();
+  its02WireEvidenceInputs(document.getElementById(section.id));
+}
+
+// Each picker gets its own listener. A redraw while a file dialog is open
+// (another tile's upload ended) detaches that input, and a detached input's
+// change event reaches no parent, so a listener on the page would miss it.
+function its02WireEvidenceInputs(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('[data-itsw-evidence-input]').forEach((input) => {
+    input.onchange = () => {
+      const file = itswReadEvidenceFile(input);
+      if (file) its02AddEvidence(input.dataset.itswEvidenceInput, file);
+    };
+  });
 }
 
 function its02EvidenceAttemptFields(labKey) {
@@ -1445,6 +1460,9 @@ function its02AddEvidence(inputId, picked = null) {
     if (its02User !== user) return;
     its02Save();
     its02RenderEvidenceLab(labKey);
+    // The redraw replaced the control that had focus: put it on this picker.
+    const input = document.querySelector(`[data-itsw-evidence-input="${inputId}"]`);
+    if (input && document.activeElement === document.body) input.focus();
   };
   // A refused pick empties the field (see itswTakeEvidence).
   return picked ? itswTakeEvidence(user, labKey, field, picked, getState, onChange) : itswUploadEvidence(user, labKey, field, getState, onChange);
@@ -1453,9 +1471,11 @@ function its02AddEvidence(inputId, picked = null) {
 // The Submit button: the lab's first submission, once every file is added.
 function its02SubmitLab(labKey) {
   if (!ITS02_EVIDENCE_LABS[labKey] || !its02State || !its02EvidenceReady(labKey)) return Promise.resolve(false);
-  return itsSubmitEvidenceLab(its02User, 'its-02', labKey, its02EvidenceAttemptFields(labKey), { state: its02State, fields: ITS02_EVIDENCE_LABS[labKey].fields }, () => {
+  return itsSubmitEvidenceLab(its02User, 'its-02', labKey, its02EvidenceAttemptFields(labKey), { getState: () => its02State, fields: ITS02_EVIDENCE_LABS[labKey].fields }, () => {
     its02RenderEvidenceLab(labKey);
   }).then((saved) => {
+    // A file found missing from Storage lost its path: keep that.
+    if (!saved) its02Save();
     if (saved && typeof markModuleLabComplete === 'function') markModuleLabComplete(its02User, 'it-support', 'its-02', labKey);
     // Module Home's summary follows the saved attempt; a failed write leaves it.
     if (saved) its02Learn.refreshHome();
@@ -1470,8 +1490,14 @@ function its02ResubmitLab(labKey) {
   if (!lab || !its02State) return Promise.resolve(false);
   const redo = itsEvidenceRedo(its02User, its02State, labKey, lab.fields);
   if (!redo.returned || !redo.allPresent || !redo.changed) return Promise.resolve(false);
-  return itsSubmitLabAttempt(its02User, 'its-02', labKey, its02EvidenceAttemptFields(labKey), { state: its02State, fields: lab.fields }).then((saved) => {
-    if (!saved) return false;
+  const pending = itsSubmitLabAttempt(its02User, 'its-02', labKey, its02EvidenceAttemptFields(labKey), { getState: () => its02State, fields: lab.fields });
+  its02RenderEvidenceLab(labKey); // the pickers are off while it runs
+  return pending.then((saved) => {
+    if (!saved) {
+      its02Save();
+      its02RenderEvidenceLab(labKey);
+      return false;
+    }
     delete its02State.redoBaseline[labKey];
     its02Save();
     if (typeof markModuleLabComplete === 'function') markModuleLabComplete(its02User, 'it-support', 'its-02', labKey);
@@ -1603,15 +1629,7 @@ function wireItsModuleTwoLab() {
   if (!shell || !its02State) return;
   its02Learn.wire(its02OnClick);
 
-  shell.addEventListener('change', (event) => {
-    const evidenceInput = event.target.closest('[data-itsw-evidence-input]');
-    if (evidenceInput) {
-      const file = itswReadEvidenceFile(evidenceInput);
-      if (!file) return;
-      const id = evidenceInput.dataset.itswEvidenceInput;
-      its02AddEvidence(id, file);
-    }
-  });
+  its02WireEvidenceInputs(shell);
 }
 
 // Each lab's finished work, read from the cleaned snapshot
