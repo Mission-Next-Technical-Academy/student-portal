@@ -3,8 +3,9 @@
 // Contracts:
 //   1. itsUnsubmittedSimulatorWork() lists this student's unsent simulator
 //      drafts, and nothing submitted, saved, already gone or someone else's.
-//   2. The Sign Out button asks first only when there is such work. A failed
-//      check signs out. The idle timer never asks.
+//   2. The Sign Out button asks only when such work could not be saved to the
+//      account (saving is covered in signout-simulator-drafts.test.js). A
+//      failed check signs out. The idle timer never asks.
 //   3. Simulator activity restarts the idle timer and updates the server's
 //      last_seen_at; an overdue timer checks the last activity first.
 //   4. The simulator writes its activity time, at most once a minute.
@@ -69,12 +70,19 @@ async function main() {
   assert.equal(counts(), '1,0', 'no drafts: signs out at once');
   work({ [`${SIM}.prove.v1.its-10.${me}`]: edited });
   await run('requestSignOut()');
-  assert.equal(counts(), '1,1', 'a draft: asks and does not sign out');
-  run(`globalThis.__check = itsUnsubmittedSimulatorWork; itsUnsubmittedSimulatorWork = () => { throw new Error('expected in this test'); };
+  assert.equal(counts(), '2,0', 'a draft that saved: signs out without asking');
+  work({ [`${SIM}.prove.v1.its-10.${me}`]: edited });
+  run(`__user.remoteCaseState = {}; supabaseResponder = () => ({ data: null, error: { message: 'expected in this test' } });
+    globalThis.__realError = console.error; console.error = () => {};`);
+  await run('requestSignOut()');
+  run('console.error = __realError; supabaseResponder = () => ({ data: null, error: null });');
+  assert.equal(counts(), '2,1', 'a draft that did not save: asks and does not sign out');
+  assert.deepEqual(run('__asked[0].join()'), 'Module 2 Prove It');
+  run(`globalThis.__check = itsSimulatorDrafts; itsSimulatorDrafts = () => { throw new Error('expected in this test'); };
     globalThis.__error = console.error; console.error = () => {};`);
   await run('requestSignOut()');
-  assert.equal(counts(), '2,1', 'a failed check never blocks signing out');
-  run('console.error = __error; itsUnsubmittedSimulatorWork = __check; openSignOutWarning = __realWarning;');
+  assert.equal(counts(), '3,1', 'a failed check never blocks signing out');
+  run('console.error = __error; itsSimulatorDrafts = __check; openSignOutWarning = __realWarning;');
 
   // 3. The idle timer, with a fake clock and captured timers and listeners.
   run(`globalThis.__now = 1e12; Date.now = () => __now;
