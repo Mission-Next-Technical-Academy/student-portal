@@ -2198,6 +2198,7 @@ function itsProveGradingCard(item, olderAttempt) {
         </label></div>
       </div>
       <p class="mt-3 text-base font-bold text-[var(--mn-mission-blue)]" data-its-prove-total aria-live="polite">Total: not scored yet</p>
+      ${itsProveCapHtml(scored)}
       <label class="mt-3 block ${label}">Notes to the student (a return needs at least one note)
         <textarea rows="3" data-its-prove-note ${box}></textarea>
       </label>
@@ -2226,6 +2227,14 @@ function itsProveReadSheet(sheet) {
     parts: fromRecommendation ? pick('data-its-prove-part') : {},
     acknowledged: fromRecommendation && !!sheet.querySelector('[data-its-prove-writing-ack]')?.checked,
   };
+}
+
+// Shown only when a cap rule in the key lowered the recommended score. The
+// points above still add up to the higher total, so the card has to say it.
+function itsProveCapHtml(rec) {
+  if (!rec || rec.critical_error || !(rec.recommended_score < rec.recommended_total)) return '';
+  const reasons = (rec.critical_reasons || []).filter((c) => c.effect === 'cap').map((c) => c.reason).join(' ');
+  return `<p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-its-prove-rec-cap><strong>Recommended score capped at ${esc(String(rec.recommended_score))} (the points add up to ${esc(String(rec.recommended_total))}).</strong> ${esc(reasons)} To follow the cap, use Return.</p>`;
 }
 
 // The recommendation a card was drawn with (status 'scored'), or null.
