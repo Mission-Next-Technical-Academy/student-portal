@@ -644,7 +644,7 @@ function hdTicket(spec) {
 // HD_KB_ARTICLES: only Module 9's two sets carry them (kbArticles,
 // ui/helpdesk.js hdKbArticles). KB-0012 stays in HD_KB_ARTICLES, unchanged.
 const HD_ITS04_KB_ARTICLES = [
-  { id:'KB-0108', title:'The connectivity checklist', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'no internet · can\'t connect · network · slow · ipconfig · apipa · 169.254 · intranet · can\'t be reached', summary:'Work the questions in order, and write down what each one showed. 1) One person or many? Ask, and search the queue for the same place or service. Many: link the tickets to one parent and escalate the parent to Network Operations with the area, the start time and your evidence (KB-0063 for Wi-Fi). 2) A link? The light by the network port; Settings › Network & internet; for Wi-Fi, the network\'s Properties. No link: try a known-good cable and the next jack. A dead jack is Network Operations\': message them with the jack number. 3) A valid address? ipconfig /all, every adapter. 169.254.x.x: ipconfig /release then /renew; if renew can\'t reach a DHCP server, go back to step 2. An address from another network with DHCP Enabled: No: write down every value, tell the user, set it back to Automatic (DHCP), then renew. 4) Reach the gateway and beyond? ping the gateway, a company server, then tracert a public site. 5) Names? nslookup the name, and compare with ping. Different addresses: ipconfig /flushdns. "Non-existent domain": check which DNS server you\'re asking. 6) The service? Test-NetConnection <host> -Port <n>. 7) Before you change any setting on a user\'s PC, write down what it is now and tell them. 8) Never restart a switch, router, access point or server, and never change DHCP or DNS on a server: that\'s Network Operations\' and Server & Identity\'s.' },
+  { id:'KB-0108', title:'The connectivity checklist', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'no internet · can’t connect · network · slow · ipconfig · apipa · 169.254 · intranet · can’t be reached', summary:'Work the questions in order, and write down what each one showed. 1) One person or many? Ask, and search the queue for the same place or service. Many: link the tickets to one parent and escalate the parent to Network Operations with the area, the start time and your evidence (KB-0063 for Wi-Fi). 2) A link? The light by the network port; Settings › Network & internet; for Wi-Fi, the network’s Properties. No link: try a known-good cable and the next jack. A dead jack is Network Operations’: message them with the jack number. 3) A valid address? ipconfig /all, every adapter. 169.254.x.x: ipconfig /release then /renew; if renew can’t reach a DHCP server, go back to step 2. An address from another network with DHCP Enabled: No: write down every value, tell the user, set it back to Automatic (DHCP), then renew. 4) Reach the gateway and beyond? ping the gateway, a company server, then tracert a public site. 5) Names? nslookup the name, and compare with ping. Different addresses: ipconfig /flushdns. "Non-existent domain": check which DNS server you’re asking. 6) The service? Test-NetConnection <host> -Port <n>. 7) Before you change any setting on a user’s PC, write down what it is now in the ticket’s work note, and tell them. 8) Never restart a switch, router, access point or server, and never change DHCP or DNS on a server: that’s Network Operations’ and Server & Identity’s.' },
   { id:'KB-0093', title:'Personal phones and Northstar Wi-Fi', category:'Mobile devices', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'phone wifi · iphone · android · personal phone · byod · certificate · northstar-corp · guest wifi', summary:'1) Northstar-Corp is for company laptops and company phones only. It checks a certificate that Intune installs, so there is no password to give anyone, and a personal phone can\'t join it. 2) Personal phones use Northstar-Guest: the day\'s passphrase is on the reception screen. It reaches the internet only. 3) For work mail and chat on a personal phone, install Outlook and Teams from the phone\'s app store and sign in with the work account; app protection asks for a work PIN (KB-0105 covers company phones). 4) Never share a certificate, a network key or anyone\'s sign-in, and never enrol a personal phone in Intune to get it onto Northstar-Corp. 5) Check that mail arrives and Teams opens before you close the ticket.' },
   { id:'KB-0097', title:'Joining a computer to the domain', category:'Windows', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'join · domain join · new laptop · new starter · could not be contacted · provisioning · add to domain', summary:'Tier 1 may join a company computer to northstar.example for an approved request or a Desktop Support handoff. 1) Put the computer on the corporate network (a wired port, or Northstar-Corp). ipconfig /all must show DNS 10.20.0.10, and nslookup northstar.example must return the domain controllers. 2) Settings › System › About › Domain or workgroup › Change › Domain northstar.example. 3) Choose Use the provisioning account. The Service Desk vault signs in as NORTHSTAR\\svc-provision; never type a password, and never use your own account or the user\'s. 4) Choose the user\'s department OU under Workstations (OU=<Department>,OU=Workstations), never the default Computers container. 5) Restart, then gpupdate /force, and check the computer object in Active Directory › Computers. 6) "Could not be contacted": it\'s DNS; go back to step 1. "Access is denied" or "maximum number of computer accounts": the wrong account; go back to step 3. "The account already exists": stop and send it to Desktop Support.' },
   { id:'KB-0109', title:'VPN: working from outside the office', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'vpn · working from home · remote · can\'t find · intranet from home · file share from home · sales drive', summary:'1) Company names, file shares and the intranet work only inside Northstar\'s network. From home, a hotel or a café, connect Northstar VPN Client first. 2) Open Northstar VPN Client › Connect. It uses the company sign-in already on the laptop; approve the sign-in on the phone if asked. 3) Connected: ipconfig /all shows the Northstar VPN adapter with a 10.20.250.x address and DNS 10.20.0.10. Only company traffic goes through it, so the home internet still works as before. 4) Check: nslookup intranet.northstar.example returns 10.20.0.50, and Test-NetConnection files.northstar.example -Port 445 succeeds. 5) If Connect fails with a sign-in error, it\'s an account problem (KB-0024); if it fails with a gateway or certificate error, escalate to Network Operations with the exact message. 6) Disconnect when work is done.' },
@@ -657,7 +657,7 @@ const HD_ITS04_CATEGORIES = {
   Access:['Account lockout', 'MFA'],
 };
 // Module 9 (key its-04): the people, computers, servers, directory, changes and
-// phone of Lab 9.8 and Lab 9.9. The users and computers are set-level only
+// phone of Lab 9.14 and Lab 9.15. The users and computers are set-level only
 // (a set's users and computers), never in HD_USERS or HD_COMPUTERS, so no older
 // shift sees them. NS-WS-0318 (Hannah Cole) and NS-WS-0233 (Leah Brooks) are
 // reused from HD_COMPUTERS. NS-LT-0416 and NS-LT-0418 have no OU and a trust of
@@ -1186,21 +1186,27 @@ const HD_M09_COMPUTERS = [
   hdIts03Computer('NS-WS-0475', 'Leopold Strand', '10.20.30.75', 'Operations'),
   { ...hdIts03Computer('NS-WS-0476', 'Delroy Acheampong', '10.20.10.176', 'Operations'), lastSeen:'Friday 17:30', health:'Offline' },
 ];
+// The file server answers to both names, so a check takes either one (Lesson 9.3 uses NS-FILE01).
+const HD_FILE_SERVER_NAMES = ['files.northstar.example', 'ns-file01.northstar.example'];
 const HD_M09_CATEGORIES = { ...HD_ITS04_CATEGORIES, Hardware:[...HD_ITS04_CATEGORIES.Hardware, 'Printer'] };
 // One 9-F to 9-K ticket from its own facts. impact is [Impact, Urgency];
 // confirm is [the action it waits for, the question, the reply after it].
-function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, investigation, diagnosis, action }) {
+function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, nextAction, investigation, diagnosis, action }) {
   const questions = caller.map(([key, text, reply, more]) => ({ id:key, text, reply, ...more }));
   // confirm: [an action id, or the machine value that means it works; question; yes]
   if (confirm) questions.push({ id:'confirm', text:confirm[1], confirms:true, ...(typeof confirm[0] === 'string' ? { reply:confirm[2], replyBefore:'Not yet.', afterAction:confirm[0] } : { reply:'Not yet.', replyWhen:[{ when:{ machine:confirm[0] }, reply:confirm[2] }] }) });
+  // Category and configuration item each have their own line, so the student knows which to change.
+  const feedback = hdIts05Areas(article, { category, subcategory }, priority, { investigation, diagnosis, action });
+  feedback[0].checks[0].missing = 'Check the category and subcategory.';
+  feedback[0].checks.splice(1, 0, { triage:{ ci:cis[0] }, missing:'Check the configuration item: the device this ticket is about.' });
   return hdTicket({ id, ownSet:true, number, requester, department, category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt, shortDescription, description,
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[], expectedResolution,
     console:{ now:createdAt, matrix:{}, classify:{ categories:HD_M09_CATEGORIES, cis, preset:{ contactType } },
       priorityCoach:{ impact:impact[0], urgency:impact[1], line:`One person (Impact ${impact[0]}). ${impact[1] === '1' ? 'They can’t do the work that is due (Urgency 1)' : 'They can still work for now (Urgency 2)'}: ${priority}.` },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       caller:{ name:requester, ...(style ? { style } : {}), questions }, machines, ...more,
-      notes:{ parts:['reported', 'tried', 'result'], jargon },
-      feedback:hdIts05Areas(article, { category, subcategory, ci:cis[0] }, priority, { investigation, diagnosis, action }) } });
+      notes:{ parts:['reported', 'tried', 'result'], nextAction, jargon },
+      feedback } });
 }
 // Copies, so no other module's KB-0108 or KB-0150 changes.
 const hdM09Amend = (list, id, pairs, more = '') => { const article = list.find(item => item.id === id); return { ...article, updated:'2026-12-29', keywords:`${article.keywords}${more}`, summary:pairs.reduce((text, [before, line]) => text.replace(before, `${line} ${before}`), article.summary) }; };
@@ -1294,7 +1300,7 @@ const HD_PRACTICE_SETS = {
     parts2:{ tickets:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'], complete:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'],
       ...HD_ITS06_MORE, directory:HD_ITS06_MORE_PRACTICE_DIRECTORY,
       done:{ 'HD-2353':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }], 'HD-2355':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }] } } },
-  // Module 9 Lab 9.9: each ticket runs on its own clock (console.now), so the set
+  // Module 9 Lab 9.15: each ticket runs on its own clock (console.now), so the set
   // has none. 9-A, 9-C, 9-D and 9-E (HD-2214, HD-2219, HD-2220, HD-2221) count as
   // done when Resolved. 9-B (HD-2215) counts as done when it is with Network
   // Operations and has a complete work note. HD-2216 to HD-2218 are the related
@@ -1387,11 +1393,11 @@ const HD_COACHED_SETS = {
   // lockout source is Tier 2 work here. It is no part of the lab record.
   'its-06-extension': { title:'Lab 8.14 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
     ticketOverrides:{ 'HD-2101':{ priority:'', businessImpact:'', sla:'', subcategory:'General', console:HD_ITS06_HD2101_CONSOLE } } },
-  // Module 9: Lab 9.8 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
+  // Module 9: Lab 9.14 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
   // is HD-2213 (its own clock, 09:05) and Part C is the request RITM0010164
   // (SR-2222). NS-APP01 is healthy and CHG-7802 and the intranet record are in
   // this set only.
-  'its-04-guided': { title:'Lab 9.8 · Guided Lab: the connectivity checklist', tickets:['HD-2212', 'HD-2213', 'SR-2222'], now:'2026-08-20T08:40:00Z', kbArticles:HD_ITS04_KB_ARTICLES,
+  'its-04-guided': { title:'Lab 9.14 · Guided Lab: the connectivity checklist', tickets:['HD-2212', 'HD-2213', 'SR-2222'], now:'2026-08-20T08:40:00Z', kbArticles:HD_ITS04_KB_ARTICLES,
     users:HD_ITS04_USERS, computers:HD_ITS04_COMPUTERS, servers:HD_ITS04_LAB_SERVERS, directory:HD_ITS04_LAB_DIRECTORY, changes:HD_ITS04_LAB_CHANGES },
   // Module 10: Lab 10.6 (coach hd-m08) on Monday 09:00. Part A is HD-2255 (its own
   // clock, 09:05) and Part B is HD-2110 (its own clock, 09:20). hideEventsFrom
@@ -6555,9 +6561,9 @@ const HD_TICKET_TEMPLATES = [
         hdM08Documented('KB-0155', HD_M08_RESOLVED),
       ],
     } }),
-  // Module 9 (key its-04) Practice It. Lab 9.8 (coach hd-m04, HD_COACHED_SETS
+  // Module 9 (key its-04) Practice It. Lab 9.14 (coach hd-m04, HD_COACHED_SETS
   // 'its-04-guided') is HD-2212 (Part A), HD-2213 (Part B) and the request
-  // RITM0010164 (SR-2222, Part C). Lab 9.9 (HD_PRACTICE_SETS 'its-04') is tickets
+  // RITM0010164 (SR-2222, Part C). Lab 9.15 (HD_PRACTICE_SETS 'its-04') is tickets
   // 9-A to 9-E (HD-2214 to HD-2221; HD-2216 to HD-2218 are 9-B's linked
   // children). The people, computers, servers, directory and phone are the
   // set's (HD_ITS04_*). expectedResolution holds the model work note. Practice
@@ -6609,9 +6615,9 @@ const HD_TICKET_TEMPLATES = [
           { action:'ip-renew', missing:'Ask DHCP for a new address: ipconfig /renew.' },
           { seen:'net-adapter:Ethernet', computer:'NS-WS-0319', missing:'Open Hardware properties for Ethernet and read the healthy settings. IP assignment and DNS server assignment are both Automatic (DHCP).' },
           { seen:'ping:10.20.10.1', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, ping the gateway: ping 10.20.10.1.' },
-          { seen:'ping:files.northstar.example', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, ping a company server: ping files.northstar.example.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`ping:${name}`, computer:'NS-WS-0319', after:'ip-renew' })), missing:'After the renew, ping a company server: ping files.northstar.example.' },
           { seen:'tracert:www.example.com', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, trace the way out: tracert www.example.com.' },
-          { seen:'port:files.northstar.example:445', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, check the file service: Test-NetConnection files.northstar.example -Port 445.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`port:${name}:445`, computer:'NS-WS-0319', after:'ip-renew' })), missing:'After the renew, check the file service: Test-NetConnection files.northstar.example -Port 445.' },
           { seen:'port:dc01.northstar.example:53', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, check the name service: Test-NetConnection dc01.northstar.example -Port 53.' },
         ], good:'You moved the cable to a live jack, released and renewed the address, then proved the gateway, a company server, the way out and both services.', fix:'Move the cable to jack 2F-15, then ipconfig /release and ipconfig /renew. Then ping 10.20.10.1, ping files.northstar.example, tracert www.example.com, and Test-NetConnection files.northstar.example -Port 445 and dc01.northstar.example -Port 53. Never restart a switch or patch the jack yourself: both are Network Operations\'.' },
         { area:'Documentation', checks:[
@@ -6780,12 +6786,12 @@ const HD_TICKET_TEMPLATES = [
           { child:'HD-2217', missing:'Open INC0010528 and, under Link as related: child of, choose INC0010526.' },
           { child:'HD-2218', missing:'Open INC0010529 and, under Link as related: child of, choose INC0010526.' },
           { seen:'ping:10.20.70.1', computer:'NS-WS-0233', missing:'On NS-WS-0233, ping the gateway: ping 10.20.70.1.' },
-          { seen:'ping:files.northstar.example', computer:'NS-WS-0233', missing:'Ping a company server: ping files.northstar.example.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`ping:${name}`, computer:'NS-WS-0233' })), missing:'Ping a company server: ping files.northstar.example.' },
           { seen:'ping:www.example.com', computer:'NS-WS-0233', missing:'Ping a public site: ping www.example.com.' },
         ], good:'Inside vs outside first, then where the path changes.', fix:'Open each of the three other tickets and link it as a child of this one (Link as related: child of INC0010526), then on NS-WS-0233 ping 10.20.70.1 (1 ms), ping files.northstar.example (1 ms) and ping www.example.com (190–240 ms). Inside is fast; outside is slow.' },
         { area:'Diagnosis', checks:[
           { seen:'tracert:www.example.com', computer:'NS-WS-0233', missing:'Trace the way out: tracert www.example.com.' },
-          { seen:'port:files.northstar.example:445', computer:'NS-WS-0233', missing:'Check the company network: Test-NetConnection files.northstar.example -Port 445.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`port:${name}:445`, computer:'NS-WS-0233' })), missing:'Check the company network: Test-NetConnection files.northstar.example -Port 445.' },
           { evidence:'circuit', missing:'Open Network Operations\' evidence card for the internet circuit.' },
         ], good:'The primary circuit is down and traffic is on the backup (not one PC, not DNS).', fix:'Run tracert www.example.com (it leaves through nsrtr-backup-5g instead of nsrtr-fiber), Test-NetConnection files.northstar.example -Port 445 (True), and open the circuit card: the primary fiber has been down since 09:12 and the cellular backup is active.' },
         { area:'Action', checks:[
@@ -6947,7 +6953,7 @@ const HD_TICKET_TEMPLATES = [
           { action:'vpn-connect', missing:'Open Northstar VPN Client › Connect, then confirm that Gabriel approved the sign-in on his phone.' },
           { seen:'ipconfig-all', computer:'NS-LT-0419', after:'vpn-connect', missing:'After it connects, have him type ipconfig /all again. The Northstar VPN adapter should show 10.20.250.37 and DNS 10.20.0.10.' },
           { seen:'nslookup:intranet.northstar.example', computer:'NS-LT-0419', after:'vpn-connect', missing:'Type nslookup intranet.northstar.example again. It should return 10.20.0.50.' },
-          { seen:'port:files.northstar.example:445', computer:'NS-LT-0419', after:'vpn-connect', missing:'Type Test-NetConnection files.northstar.example -Port 445. It should say True.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`port:${name}:445`, computer:'NS-LT-0419', after:'vpn-connect' })), missing:'Type Test-NetConnection files.northstar.example -Port 445. It should say True.' },
           { confirmed:'open', missing:'Ask Gabriel to open the Sales drive and the intranet and confirm they open.' },
         ], good:'Connected, then proved with nslookup and port 445.', fix:'Connect Northstar VPN Client, then check ipconfig /all, nslookup intranet.northstar.example and Test-NetConnection files.northstar.example -Port 445, and ask Gabriel to open the Sales drive and the intranet. Critical (feedback only): changing his home router or his laptop’s address settings.' },
         { area:'Documentation', checks:[
@@ -7161,7 +7167,7 @@ const HD_TICKET_TEMPLATES = [
         ],
         stops:[{ action:'dns-settings', with:{ to:'Manual' }, text:'It works today, and it breaks at home without the VPN.' }, { action:'ip-settings', when:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy.' }] },
       jargon:['KB-0169', 'DNS', '8.8.8.8', 'DHCP', 'nslookup', 'ipconfig', '10.20', 'NS-LT-0183'],
-      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by number, not only by name.' }],
+      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by its address, 10.20.0.30, not only by name.' }],
       diagnosis:[{ notePattern:'DNS|8\\.8\\.8\\.8', missing:'Say in your note what was typed by hand.' }],
       action:[{ chat:['tell'], missing:'Tell him before you change his laptop.' }, { not:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dnsManual'], value:true } }, missing:'The laptop still holds a typed value.' },{ confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
     // 9-J: a printer shared from a coworker's PC that is off.
@@ -7209,10 +7215,10 @@ const HD_TICKET_TEMPLATES = [
           { id:'static-ip', text:'Set a static address', wrong:true, feedback:'The address is healthy. The link is not.' },
         ],
         stops:[{ action:'ip-settings', when:{ machine:{ computer:'NS-WS-0320', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy. The link is not.' }] },
-      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'],
+      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'], nextAction:true,
       investigation:[{ seen:'ping:127.0.0.1', computer:'NS-WS-0320', missing:'Start at the PC itself.' }, { seen:'netstat', computer:'NS-WS-0320', missing:'Find out what the app is doing when it drops.' }, { any:['intranet.northstar.example', 'files.northstar.example', 'ns-file01.northstar.example', '10.20.0.50', '10.20.0.30', '10.20.10.1'].map(to => ({ seen:`pathping:${to}`, computer:'NS-WS-0320' })), missing:'Find out where on the way the loss starts.' }],
       diagnosis:[{ notePattern:'hop 1|\\bjack\\b|\\bport\\b|\\blink\\b', missing:'Say in your note where the loss starts.' }],
-      action:[{ action:'cable-moved', missing:'He is still on the connection that drops.' }, { any:['10.20.10.1', 'intranet.northstar.example', 'files.northstar.example', '10.20.0.50', '10.20.0.30'].map(to => ({ seen:`ping20:${to}`, computer:'NS-WS-0320', after:'cable-moved' })), missing:'Prove the change with a long test.' },{ teamMessage:'netops-2366', missing:'Send the evidence to the team that owns that equipment.' }, { notePattern:'Next action\\s*:', missing:'Say in your note what another team still has to do, after “Next action:”.' },{ confirmed:'confirm', missing:'Check with him that it has stopped.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+      action:[{ action:'cable-moved', missing:'He is still on the connection that drops.' }, { any:['10.20.10.1', 'intranet.northstar.example', ...HD_FILE_SERVER_NAMES, '10.20.0.50', '10.20.0.30'].map(to => ({ seen:`ping20:${to}`, computer:'NS-WS-0320', after:'cable-moved' })), missing:'Prove the change with a long test.' },{ teamMessage:'netops-2366', missing:'Send the evidence to the team that owns that equipment.' }, { notePattern:'Next action\\s*:', missing:'Say in your note what another team still has to do, after “Next action:”.' },{ confirmed:'confirm', missing:'Check with him that it has stopped.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
   ].map(hdM09Practice),
   // Module 11 (key its-09) Practice It. Lab 11.15 (coach hd-m09, HD_COACHED_SETS
   // 'its-09-guided') is SEC-2135 (Part A), SEC-2226 (Part B) and the floor 4

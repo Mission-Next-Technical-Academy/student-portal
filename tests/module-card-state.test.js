@@ -554,6 +554,12 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m8, /3 Labs<\/span>/);
   assert.match(m8, /1 Flashcard Deck<\/span>/);
   assert.match(m8, /6 Hours<\/span>/);
+  // Module 9: nine lessons and four checks, and its deck (added 2026-12-30).
+  const m9 = hdCard('its-04');
+  assert.match(m9, /13 Lessons &amp; Checks<\/span>/);
+  assert.match(m9, /3 Labs<\/span>/);
+  assert.match(m9, /1 Flashcard Deck<\/span>/);
+  assert.match(m9, /8 Hours<\/span>/);
   // Module 11 (key its-09): ten lessons and four checks, and its deck (added 2026-12-30).
   const m11 = hdCard('its-09');
   assert.match(m11, /14 Lessons &amp; Checks<\/span>/);

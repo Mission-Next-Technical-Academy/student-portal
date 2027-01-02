@@ -46,7 +46,7 @@
     // With parts=2 (HD_PARTS) Part B's HD-2256 is sent too, or alone when
     // Part A is already saved.
     'hd-m03': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2180'] : HD_PARTS.done.includes('HD-2180') ? ['HD-2256'] : ['HD-2180', 'HD-2256'],
-    // Module 9 (key its-04) Lab 9.8. Older attempts keep HD-2104 and HD-2105
+    // Module 9 (key its-04) Lab 9.14. Older attempts keep HD-2104 and HD-2105
     // (the instructor sheet's EARLIER_TICKETS_BY_LAB).
     // With parts=2 (2026-12-29) Part D's laptop ticket is sent too.
     'hd-m04': typeof HD_PARTS === 'undefined' || !HD_PARTS.on ? ['HD-2212', 'HD-2213', 'SR-2222'] : ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360'],
@@ -2509,7 +2509,7 @@
   });
 
   /* ---------------------------------------------------------- hd-m04 ---- */
-  /* Module 9 (key its-04) Lab 9.8, the connectivity checklist (coached set
+  /* Module 9 (key its-04) Lab 9.14, the connectivity checklist (coached set
    * its-04-guided): Part A on HD-2212 (Jonah Pryce, a dead wall jack), Part B
    * on HD-2213 (Farah Qureshi, an intranet whose address moved), Part C on
    * the request SR-2222 (a new starter's laptop joined to the domain).
@@ -2648,7 +2648,7 @@
         body: 'Why: Checklist question 4: the gateway, then a company server, then the way out. Success looks like: Replies in 1–2 ms; <code>files</code> is <strong>10.20.0.30</strong> and replies; tracert lists 10.20.10.1, then 10.20.255.1 (<code>nsfw01</code>, the firewall), then 10.20.255.2 (<code>nsrtr-fiber</code>), then the provider’s hops.',
         waitLabel: 'Next Step: Gateway, Files and the Way Out Tested',
         check: () => hd4Run(HD4_A, HD4_PC_A, hd4Ping('10\\.20\\.10\\.1'), 'ping:10.20.10.1', 'ip-renew')
-          && hd4Run(HD4_A, HD4_PC_A, hd4Ping('files(\\.northstar\\.example)?'), 'ping:files.northstar.example', 'ip-renew')
+          && HD_FILE_SERVER_NAMES.some((name) => hd4Run(HD4_A, HD4_PC_A, hd4Ping('(files|ns-file01)(\\.northstar\\.example)?'), `ping:${name}`, 'ip-renew'))
           && hd4Run(HD4_A, HD4_PC_A, hd4Tracert('www\\.example\\.com'), 'tracert:www.example.com', 'ip-renew'),
       },
       {
@@ -2657,7 +2657,7 @@
         instruction: 'On NS-WS-0319, check that the file share service and the DNS service answer. The port number says which service. <details><summary>Show me the command</summary><code>Test-NetConnection files.northstar.example -Port 445</code>, then <code>Test-NetConnection dc01.northstar.example -Port 53</code></details>',
         body: 'Why: Checklist question 6: are the services there? The port number says which service (Table 9 in Lesson 9.3). Success looks like: Both <strong>TcpTestSucceeded : True</strong>. File shares (445) and DNS (53) answer.',
         waitLabel: 'Next Step: Ports 445 and 53 Tested',
-        check: () => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:files.northstar.example:445', 'ip-renew')
+        check: () => HD_FILE_SERVER_NAMES.some((name) => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, `port:${name}:445`, 'ip-renew'))
           && hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:dc01.northstar.example:53', 'ip-renew'),
       },
       {
