@@ -155,6 +155,48 @@ function hdStateKey() {
   if (HD_PRACTICE_SET) return `defender-lab.helpdesk.practice.v1.${HD_PRACTICE_SET.key}${HD_PRACTICE_SET.student ? `.${HD_PRACTICE_SET.student}` : ''}`;
   return HD_PROVE ? `defender-lab.helpdesk.prove.v1.${HD_PROVE.moduleKey}.${HD_PROVE.student}` : HD_STATE_KEY;
 }
+// Signing out on the course page saves this browser's simulator drafts to the
+// account, then deletes them (the defender-lab.* purge in portal/app.js
+// signOut). A tab left open must not write its copy back, so once it sees its
+// own saved work or the activity time deleted, it saves nothing more. A test
+// account's reset deletes the same keys and stops the tab the same way.
+// A reload keeps the tab stopped (this tab's sessionStorage); a new launch from
+// the course page (student= in the address) starts saving again.
+const HD_SIGNED_OUT_KEY = 'defender-lab.helpdesk.signed-out';
+let hdSignedOut = (() => {
+  try {
+    if (new URLSearchParams(location.search).get('student')) { sessionStorage.removeItem(HD_SIGNED_OUT_KEY); return false; }
+    return sessionStorage.getItem(HD_SIGNED_OUT_KEY) === '1';
+  } catch (_) { return false; }
+})();
+function hdSignedOutNotice() {
+  if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
+  const notice = document.createElement('div');
+  notice.className = 'callout warn';
+  notice.setAttribute('role', 'alert');
+  notice.setAttribute('data-hd-signed-out', '');
+  Object.assign(notice.style, { position:'fixed', top:'0', left:'0', right:'0', zIndex:'300', margin:'0' });
+  notice.textContent = 'This tab no longer saves your work, because you signed out on your course page or this lab was reset. Close this tab, then open the lab again from your course page.';
+  document.body.appendChild(notice);
+}
+function hdSignedOutNow(event) {
+  if (hdSignedOut || !event || event.newValue !== null) return;
+  // Every simulator tab loads this file; only a Help Desk tab stops.
+  if (typeof helpDeskOnly === 'function' && !helpDeskOnly()) return;
+  // key null: the whole storage was cleared.
+  const own = [hdStateKey(), 'defender-lab.activity', ...(HD_VM ? [hdVmKey()] : [])];
+  if (event.key !== null && !own.includes(event.key)) return;
+  hdSignedOut = true;
+  try { sessionStorage.setItem(HD_SIGNED_OUT_KEY, '1'); } catch (_) { /* storage blocked: until a reload */ }
+  hdSignedOutNotice();
+}
+if (hdSignedOut) hdSignedOutNotice();
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('storage', hdSignedOutNow);
+// The saves made while a saved shift loads.
+function hdStore(state) {
+  if (hdSignedOut) return;
+  try { localStorage.setItem(hdStateKey(), JSON.stringify(state)); } catch (_) { /* storage blocked */ }
+}
 // Also carries the practice set's completion notice (hdPracticeNotice).
 function hdProveBlockedNotice() {
   return HD_PROVE && HD_PROVE.blocked
@@ -651,7 +693,7 @@ function hdScrubSavedCommands(state) {
     (Array.isArray(state.tickets) ? state.tickets : []).forEach(ticket => scrubText(ticket, 'reason', state.prove));
     if (state.prove.rewrite) ['shortDescription', 'description'].forEach(field => scrubText(state.prove.rewrite, field, state.prove));
   }
-  if (changed) { try { localStorage.setItem(hdStateKey(), JSON.stringify(state)); } catch (_) {} }
+  if (changed) { hdStore(state); }
   return state;
 }
 // A Prove draft saved under an earlier version of the ticket (its rubric
@@ -668,10 +710,10 @@ function hdProveUpgrade(saved) {
       if (source) Object.assign(ticket, { description:source.description, conversation:hdClone(source.conversation || []) });
     });
     saved.prove.rubricVersion = HD_PROVE.shift.rubricVersion;
-    try { localStorage.setItem(hdStateKey(), JSON.stringify(saved)); } catch (_) {}
+    hdStore(saved);
     return saved;
   }
-  if (HD_PROVE.shift.queue === true || hdCapstone()) { const fresh = hdFreshProveState(); try { localStorage.setItem(hdStateKey(), JSON.stringify(fresh)); } catch (_) {} return fresh; }
+  if (HD_PROVE.shift.queue === true || hdCapstone()) { const fresh = hdFreshProveState(); hdStore(fresh); return fresh; }
   const fresh = hdFreshProveState();
   const old = saved.prove;
   const text = value => (typeof value === 'string' ? value.slice(0, 4000) : '');
@@ -691,7 +733,7 @@ function hdProveUpgrade(saved) {
   const oldTicket = Array.isArray(saved.tickets) ? saved.tickets[0] : null;
   if (oldTicket && Array.isArray(oldTicket.notes)) fresh.tickets[0].notes = oldTicket.notes.slice();
   if (Array.isArray(saved.powershell)) fresh.powershell = saved.powershell.slice();
-  try { localStorage.setItem(hdStateKey(), JSON.stringify(fresh)); } catch (_) {}
+  hdStore(fresh);
   return fresh;
 }
 // A practice set saved before a ticket joined it (Module 1's set had three
@@ -786,7 +828,7 @@ function hdLoadState() {
     if (fits && saved.version === 1 && Array.isArray(saved.tickets)) return hdScrubSavedCommands(HD_PROVE ? hdProveUpgrade(saved) : hdEnsurePractice(hdPracticeSetUpgrade(saved)));
   } catch (_) {}
   const fresh = HD_PROVE ? hdFreshProveState() : HD_PRACTICE_SET ? hdFreshPracticeSetState() : hdFreshState();
-  localStorage.setItem(hdStateKey(), JSON.stringify(fresh));
+  hdStore(fresh);
   return fresh;
 }
 let hdState = hdLoadState();
@@ -798,7 +840,7 @@ hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); hdSyncRouterNav(); hdS
 // Closed earlier but not confirmed (the course page was closed, or the save
 // failed): try once more when the practice set opens.
 if (HD_PRACTICE_SET) setTimeout(() => { if (!hdState.practiceSaved && hdPracticeClosed()) hdPracticeReport(); }, 0);
-function hdSave() { if (HD_PROVE && HD_PROVE.blocked) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); hdSyncRouterNav(); hdSyncConnNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
+function hdSave() { if (hdSignedOut || (HD_PROVE && HD_PROVE.blocked)) return; hdDropStaleTicketSet(); hdSyncAssetsNav(); hdSyncBenchNav(); hdSyncTrainingNav(); hdSyncRouterNav(); hdSyncConnNav(); localStorage.setItem(hdStateKey(), JSON.stringify(hdState)); }
 // Another coach's reset (hd1Reset, hdResetTicketScope) swaps a coached set's
 // tickets for its own. The set's clock, work order and queue view then belong
 // to no ticket, so they leave the save with the set.
@@ -10838,7 +10880,7 @@ function hdVmRamLeft() { return hdVmHost().ramGb - hdVmRamUsed(); }
 // Saved here at once; to the server after a short pause, once the first
 // answer is in.
 function hdVmSave() {
-  if (!HD_VM || !hdVm) return;
+  if (!HD_VM || !hdVm || hdSignedOut) return;
   hdVm.savedAt = new Date().toISOString();
   try { localStorage.setItem(hdVmKey(), JSON.stringify(hdVm)); localStorage.setItem(hdVmUnsyncedKey(), hdVm.savedAt); } catch (_) { /* storage blocked */ }
   hdVmSync.unsynced = hdVm.savedAt;
@@ -10921,6 +10963,7 @@ function hdVmAskServer() {
 // The account's saved copy replaces this tab's. The view the student is on
 // (the Task Manager tab) stays this tab's own.
 function hdVmAdopt(server) {
+  if (hdSignedOut) return;
   hdVm = { ...server, taskTab:hdVm ? hdVm.taskTab : 'processes' };
   try { localStorage.setItem(hdVmKey(), JSON.stringify(hdVm)); localStorage.removeItem(hdVmUnsyncedKey()); } catch (_) { /* storage blocked */ }
   hdVmSync.unsynced = '';
@@ -10960,6 +11003,7 @@ function hdVmSaveLine() {
     invalid:'Your course page couldn’t read your VMs, so they are kept in this browser only.',
     unconfirmed:'Your course page didn’t confirm the save yet. Your VMs are kept in this browser, and the next change tries again.',
   };
+  if (hdSignedOut) return '';
   if (hdVmSync.phase === 'asking') return '<p class="muted" data-hd-vm-save="asking">Loading your saved VMs…</p>';
   if (hdVmSync.status === 'saved' && !hdVmSync.unsynced) return '<p class="muted" data-hd-vm-save="saved">Your VMs are saved to your course.</p>';
   if (line[hdVmSync.status]) return `<p class="muted" data-hd-vm-save="${hdEsc(hdVmSync.status)}">${hdEsc(line[hdVmSync.status])}</p>`;
@@ -20965,6 +21009,7 @@ const HD_LAUNCH_STUDENT = (() => {
 const HD_ACTIVITY_MS = 60000;
 let hdActivityAt = 0;
 function hdActivityMark() {
+  if (hdSignedOut) return;
   const now = Date.now();
   if (Math.abs(now - hdActivityAt) < HD_ACTIVITY_MS) return;
   hdActivityAt = now;
