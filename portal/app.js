@@ -388,6 +388,7 @@ async function fetchUserDetails(userId, trackCode) {
     remoteModuleProgress = Object.fromEntries((progressRows || []).map((r) => [r.module_key, r.state]));
     remoteModuleDetail = Object.fromEntries((progressRows || []).map((r) => [r.module_key, r.detail || {}]));
     remoteCaseState = Object.fromEntries((progressRows || []).map((r) => [r.module_key, r.case_state || {}]));
+    seedCaseStateBases(userId, trackCode, progressRows);
     caseStateLoaded = true;
   }
   if (verifiedResult.error) {
@@ -4925,6 +4926,136 @@ async function persistModuleCaseState(user, moduleKey, labId, state) {
   const queueKey = `${user.userId}:${user.trackCode}:${moduleKey}`;
   const previous = moduleCaseStateQueues.get(queueKey) || Promise.resolve();
   const write = previous.catch(() => {}).then(async () => {
+    if (!caseStateRpcMissing) {
+      const viaRpc = await persistCaseLabViaRpc(user, moduleKey, labId, state, queueKey);
+      if (viaRpc !== CASE_RPC_UNAVAILABLE) return viaRpc;
+    }
+    return persistCaseStateLegacy(user, moduleKey, labId, state);
+  }).catch((err) => { console.error('module case_state persistence threw', moduleKey, labId, err); return false; });
+  moduleCaseStateQueues.set(queueKey, write);
+  return write;
+}
+
+/* Three-way merge of one lab's saved state (CR-172-5). base is the copy this
+ * session last saw on the server, mine is what this session wants to save,
+ * theirs is the server's copy now. Plain objects merge key by key; anything
+ * else (scalars, arrays) takes mine when this session changed it, otherwise
+ * theirs. A key in base but missing from mine is a deliberate undo and stays
+ * deleted; a key missing from theirs that mine did not touch was deleted by
+ * the other session and stays deleted. No tombstones are stored. */
+function caseStateIsPlain(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+function caseStateEqual(a, b) {
+  if (a === b) return true;
+  if (caseStateIsPlain(a) && caseStateIsPlain(b)) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((k) => Object.prototype.hasOwnProperty.call(b, k) && caseStateEqual(a[k], b[k]));
+  }
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => caseStateEqual(v, b[i]));
+  return false;
+}
+function mergeCaseLabState(base, mine, theirs) {
+  if (!caseStateIsPlain(mine) || !caseStateIsPlain(theirs)) return caseStateEqual(mine, base) ? theirs : mine;
+  const has = (o, k) => caseStateIsPlain(o) && Object.prototype.hasOwnProperty.call(o, k);
+  const out = {};
+  const keys = new Set([...Object.keys(mine), ...Object.keys(theirs)]);
+  keys.forEach((key) => {
+    const inMine = has(mine, key); const inTheirs = has(theirs, key); const inBase = has(base, key);
+    const b = inBase ? base[key] : undefined;
+    if (inMine && inTheirs) {
+      out[key] = (caseStateIsPlain(mine[key]) && caseStateIsPlain(theirs[key]))
+        ? mergeCaseLabState(b, mine[key], theirs[key])
+        : (caseStateEqual(mine[key], theirs[key]) || !caseStateEqual(mine[key], b) ? mine[key] : theirs[key]);
+    } else if (inMine) {
+      // Gone from the server copy: keep it only when this session added or changed it.
+      if (!inBase || !caseStateEqual(mine[key], b)) out[key] = mine[key];
+    } else if (!inBase) {
+      out[key] = theirs[key]; // added by the other session
+    } // else: in base, missing from mine = this session undid it; stays deleted
+  });
+  return out;
+}
+
+/* Last server copy this browser saw, per module row: the revision and, per
+ * lab, the state it last saved or first loaded (the merge base). Seeded when
+ * the account's rows load (fetchUserDetails); never overwritten there, only
+ * once a refresh is on screen (adoptRefreshedCaseStateBases). */
+const caseStateBases = new Map();
+const CASE_RPC_UNAVAILABLE = Symbol('case-state-rpc-unavailable');
+const CASE_SAVE_ATTEMPTS = 4;
+let caseStateRpcMissing = false;
+function caseStateClone(value) { return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); }
+function seedCaseStateBases(userId, trackCode, progressRows) {
+  (progressRows || []).forEach((row) => {
+    const key = `${userId}:${trackCode}:${row.module_key}`;
+    const entry = caseStateBases.get(key) || { rev: null, labs: {} };
+    const labs = caseStateIsPlain(row.case_state) ? row.case_state : {};
+    Object.keys(labs).forEach((labId) => { if (!(labId in entry.labs)) entry.labs[labId] = caseStateClone(labs[labId]); });
+    caseStateBases.set(key, entry);
+  });
+}
+
+/* The learner now sees the refreshed rows, so they become the merge base:
+ * undoing another session's reading must count as an undo. A lab whose last
+ * save is unconfirmed keeps its old base, because that work is sent again. */
+function adoptRefreshedCaseStateBases(user) {
+  Object.entries(user.remoteCaseState || {}).forEach(([moduleKey, labs]) => {
+    const entry = caseStateBases.get(`${user.userId}:${user.trackCode}:${moduleKey}`);
+    if (!entry || !caseStateIsPlain(labs)) return;
+    new Set([...Object.keys(entry.labs), ...Object.keys(labs)]).forEach((labId) => {
+      if (LabRuntime.isCaseStateUnsynced(labId, user)) return;
+      if (labId in labs) entry.labs[labId] = caseStateClone(labs[labId]);
+      else delete entry.labs[labId];
+    });
+  });
+}
+
+// True/false when the RPC answered; CASE_RPC_UNAVAILABLE when it isn't deployed
+// (so the old read-merge-write path runs and client and migration ship in any order).
+async function persistCaseLabViaRpc(user, moduleKey, labId, state, queueKey) {
+  const entry = caseStateBases.get(queueKey) || { rev: null, labs: {} };
+  caseStateBases.set(queueKey, entry);
+  const mine = caseStateClone(state);
+  // The revision covers every lab. Keep its server snapshot separate from
+  // this tab’s last input, which can still lack another tab’s edits.
+  for (let attempt = 0; attempt < CASE_SAVE_ATTEMPTS; attempt += 1) {
+    const toSend = entry.server ? mergeCaseLabState(entry.labs[labId], mine, entry.server[labId]) : mine;
+    let response;
+    try {
+      response = await mntSupabase.rpc('save_module_case_lab', {
+        p_track_code: user.trackCode, p_module_key: moduleKey, p_lab_id: labId,
+        p_state: toSend, p_expected_rev: entry.rev,
+      });
+    } catch (err) { console.error('module case_state rpc threw', moduleKey, labId, err); return false; }
+    const { data, error } = response || {};
+    if (error) {
+      // A missing column or other database error must not disable concurrency checks.
+      if (error.code === 'PGRST202' || error.code === '42883' || (!error.code && error.status === 404)) {
+        caseStateRpcMissing = true;
+        return CASE_RPC_UNAVAILABLE;
+      }
+      console.error('module case_state rpc failed', moduleKey, labId, error);
+      return false;
+    }
+    if (!data || data.error || !Number.isSafeInteger(data.rev) || data.rev < 0) return false;
+    if (data.ok === true) {
+      entry.rev = data.rev;
+      entry.labs[labId] = mine;
+      entry.server = { ...entry.server, [labId]: toSend };
+      const live = user.remoteCaseState && user.remoteCaseState[moduleKey];
+      const liveLabs = live && typeof live === 'object' && !live.labId ? live : {};
+      user.remoteCaseState = { ...(user.remoteCaseState || {}), [moduleKey]: { ...entry.server, ...liveLabs } };
+      return true;
+    }
+    if (data.conflict !== true || !caseStateIsPlain(data.case_state)) return false;
+    entry.server = data.case_state;
+    entry.rev = data.rev;
+  }
+  console.error('module case_state kept conflicting; save abandoned', moduleKey, labId);
+  return false;
+}
+
+async function persistCaseStateLegacy(user, moduleKey, labId, state) {
+  {
     const { data, error: readError } = await mntSupabase.from('module_progress')
       .select('case_state').eq('user_id', user.userId).eq('track_code', user.trackCode)
       .eq('module_key', moduleKey).maybeSingle();
@@ -4968,9 +5099,7 @@ async function persistModuleCaseState(user, moduleKey, labId, state) {
     const liveLabs = live && typeof live === 'object' && !live.labId ? live : {};
     user.remoteCaseState = { ...(user.remoteCaseState || {}), [moduleKey]: { ...caseState, ...liveLabs } };
     return true;
-  }).catch((err) => { console.error('module case_state persistence threw', moduleKey, labId, err); return false; });
-  moduleCaseStateQueues.set(queueKey, write);
-  return write;
+  }
 }
 
 /* Only ever writes 'in_progress', and only when this module's row isn't
@@ -9103,6 +9232,7 @@ async function render(options = {}) {
     const refreshedDetails = await fetchUserDetails(user.userId, user.trackCode);
     if (!isCurrentRouteRender(renderGeneration)) return;
     Object.assign(user, refreshedDetails);
+    adoptRefreshedCaseStateBases(user);
     _cachedUser = user;
   }
 
