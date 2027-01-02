@@ -963,8 +963,8 @@ function showCapstoneGateAlert(user, trigger) {
   backdrop.id = 'capstone-gate-dialog';
   backdrop.className = 'mnt-marked-lab-backdrop';
   backdrop.innerHTML = `<div class="mnt-marked-lab-dialog bg-white rounded-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="capstone-gate-title">
-      <button type="button" class="mnt-marked-lab-close" data-close-capstone-gate>Close</button>
-      <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-2 pr-20">Finish Modules 1 to 11 First</h2>
+      <button type="button" class="mnt-marked-lab-close" style="position: sticky; float: right" data-close-capstone-gate>Close</button>
+      <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Finish Modules 1 to 11 First</h2>
       <p class="text-base text-[var(--mn-muted)]">The capstone opens when every part of Modules 1 to 11 is complete.</p>
       <div data-capstone-gate>${capstoneGateLeftHtml(user)}</div>
     </div>`;

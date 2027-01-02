@@ -207,7 +207,7 @@ function its12ShiftSvg(layout) {
   const id = `its12-dg-shift-${layout}-arrow`;
   let body = its12Markers(id);
   if (layout === 'wide') {
-    const width = 768, top = 4, w = 116, step = 130;
+    const width = 768, top = 4, w = 117, step = 130;
     const h = Math.max(...d.steps.map((b) => its12BoxHeight(b, w)));
     const mid = top + h / 2;
     for (let i = 0; i < d.steps.length - 1; i += 1) body += its12Arrow(i * step + w + 2, mid, (i + 1) * step - 2, mid, id);
