@@ -901,11 +901,28 @@ const its12Learn = HdeskLearn.register({
 // A saved "done" from elsewhere (itsReadingSet) redraws Module Home.
 itsReadingsRegister('its-12', () => its12Learn.user, () => its12Learn.refreshHome());
 
+// Reference, not a step (2027-01-02): the practice exams and each module's own
+// flashcard deck. Nothing here counts toward a task or the capstone's lock.
+function its12Resources(user, program) {
+  const decks = Object.values(program.modules).filter((module) => !module.isCapstone).sort((a, b) => a.number - b.number)
+    .map((module) => `<li><a href="#/program/it-support/module/${module.number}" data-hdl-other-deck="${module.number}">Module ${module.number} · ${esc(HdeskLearn.moduleTitle(module.title))}</a></li>`).join('');
+  return `<section class="its01-section px-resources" id="its12-resources" aria-labelledby="its12-resources-title">
+  <div class="its01-section-heading"><span><i class="ri-stack-line" aria-hidden="true"></i></span><div><p class="its01-kicker">Reference — not a graded step</p><h2 id="its12-resources-title">Resources</h2></div></div>
+  <h3>Practice Exams</h3>
+  ${HdPracticeExam.links(user)}
+  <h3>Flashcards</h3>
+  <p>Run a set before a readiness check. Flashcards are optional and are not graded.</p>
+  <ol class="px-decks">${decks}</ol>
+</section>`;
+}
+
 function viewItsModuleTwelve(user, program) {
-  return its12Learn.view(user, program);
+  return HdPracticeExam.view(user, program)
+    || its12Learn.view(user, program, { after: () => its12Resources(user, program) });
 }
 function wireItsModuleTwelve() {
-  its12Learn.wire();
+  its12Learn.wire((event) => HdPracticeExam.click(event));
+  HdPracticeExam.wire();
 }
 
 registerModuleLab({ program: 'it-support', moduleNumber: 12, moduleKey: 'its-12', view: viewItsModuleTwelve, wire: wireItsModuleTwelve, onMessage: its12OnMessage });

@@ -141,6 +141,7 @@ node tests/hdesk-m10-player.test.js
 node tests/hdesk-m11-page.test.js
 node tests/hdesk-m11-player.test.js
 node tests/hdesk-m12-page.test.js
+node tests/hdesk-m12-practice-exams.test.js
 node tests/hdesk-m07-guided-lab.test.js
 node tests/hdesk-m07-practice-tickets.test.js
 node tests/hdesk-m07-content.test.js
