@@ -25,6 +25,7 @@ const HdeskLearn = (() => {
   const modules = {};
   // The lesson a "Review Lesson" link to another module asked for ('9.6'), until that module's page opens it.
   let lessonToOpen = null;
+  let deckToOpen = null; // a module number, from a [data-hdl-other-deck] link
 
   const SECTIONS = [
     { id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' },
@@ -158,6 +159,7 @@ const HdeskLearn = (() => {
         m.player = null;
         m.screen = null;
         if (lessonToOpen && lessonToOpen.split('.')[0] === String(config.moduleNumber)) lessonToOpen = null;
+        if (deckToOpen === String(config.moduleNumber)) deckToOpen = null;
       });
       // A reload or tab close cancels a save in flight. That is not a failed
       // save: the pass stays in this browser, marked unsynced, and the next
@@ -2102,10 +2104,17 @@ ${options.after ? options.after() : ''}
         lessonToOpen = null;
         if (step && step.reading !== undefined && !locked(step)) show(step.reading);
       }
+      // After the router has scrolled the new page to the top.
+      if (deckToOpen === String(N)) {
+        deckToOpen = null;
+        setTimeout(() => focusOnHome(`${P}-flashcards`), 0);
+      }
       shell.addEventListener('click', (event) => {
-        // The link itself opens the other module; its page then opens the lesson.
+        // The link itself opens the other module; its page then opens the lesson or deck.
         const other = event.target.closest('[data-hdl-other-lesson]');
         if (other && !event.metaKey && !event.ctrlKey && !event.shiftKey) lessonToOpen = other.dataset.hdlOtherLesson;
+        const wantsDeck = event.target.closest('[data-hdl-other-deck]');
+        if (wantsDeck && !event.metaKey && !event.ctrlKey && !event.shiftKey) deckToOpen = wantsDeck.dataset.hdlOtherDeck;
         const jump = event.target.closest('[data-hdl-jump]');
         if (jump) {
           event.preventDefault();
