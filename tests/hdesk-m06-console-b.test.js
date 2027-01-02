@@ -198,10 +198,13 @@ function testOldTicketsTurnNothingOn() {
   for (const key of Object.keys(plain.run('HD_PROVE_SHIFTS')).filter((k) => !module6(k))) {
     const url = `https://academy.test/sim/?prove=${key}&student=student-m06#/helpdesk/tickets`;
     const prove = sim({ url }); const before = sim({ url, withTest: false });
+    // Module 9's graded ticket shows OneDrive's status since its version 2
+    // (2027-01-01); it shows none of the other new controls.
+    const markers = key === 'its-04' ? new RegExp(NEW_MARKERS.source.replaceAll('|onedrive', '')) : NEW_MARKERS;
     for (const name of before.run('hdComputers().map((c) => c.name)')) {
       prove.select(name); before.select(name);
       assert.equal(prove.desktop(), before.desktop(), `prove ${key} ${name} desktop`);
-      assert.doesNotMatch(prove.desktop(), NEW_MARKERS, `prove ${key} ${name}`);
+      assert.doesNotMatch(prove.desktop(), markers, `prove ${key} ${name}`);
       assert.match(prove.out('Get-MpThreatDetection'), OUTSIDE, `prove ${key} ${name}`);
     }
   }
