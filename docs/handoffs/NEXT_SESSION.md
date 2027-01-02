@@ -1,3 +1,9 @@
+**2027-01-02 (Megan; branch `shared/lab-attempts-button-and-clear-feedback`; shared `portal/app.js`, `portal/admin-submission-sheet.js` behavior, `bin/ci-check.sh` — please review):**
+- **Lab Attempts:** each student row has "See all labs", which opens that student's record in Student Progress. It reaches graded labs older than the newest 500.
+- **Suggested notes (SOC too):** Approve and Return now wait for a tick when a teacher note is still the suggested text. Rewriting the note also clears the wait.
+- **Help Desk feedback:** suggested text is one sentence per line with repeats removed.
+- **No migration.**
+
 **2027-01-01 (Megan; branch `shared/see-all-labs-and-clear-feedback`, admin override fixes; shared `portal/app.js`, `supabase/`, `bin/ci-check.sh` — please review):**
 Three admin bugs that affect both courses are fixed.
 - **Completion guard:** a module can be marked complete only when its own approved work or a current override supports it. The old lab-count rule is gone.
