@@ -8472,7 +8472,7 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                  <div class="mb-6">
                    <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Student Detail</h2>
                    <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-                   <p class="text-gray-600 text-sm">Drill into one student's technical and M360 course record. Every enrolled student appears below.</p>
+                   <p class="text-gray-600 text-sm">Drill into one student’s technical and M360 course record. Every enrolled student appears below.</p>
                  </div>
                  ${
                    detailStudents.length === 0
@@ -12098,12 +12098,12 @@ function askOverrideHours(label, who) {
     const dialog = document.createElement('dialog');
     dialog.className = 'rounded-xl border border-gray-200 p-6 max-w-md shadow-xl';
     dialog.setAttribute('aria-labelledby', 'override-hours-title');
-    const choice = (value, title, note) => `<button value="${value}" class="block w-full text-left rounded-lg border border-gray-300 p-3 mt-3 cursor-pointer hover:border-[var(--mn-mission-blue)]"><span class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${title}</span><span class="block text-xs text-gray-600 mt-1">${note}</span></button>`;
+    const choice = (value, title, note) => `<button value="${value}" class="block w-full text-left rounded-lg border border-gray-300 p-3 mt-3 cursor-pointer hover:border-[var(--mn-mission-blue)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mn-mission-blue)]"><span class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${title}</span><span class="block text-xs text-gray-600 mt-1">${note}</span></button>`;
     dialog.innerHTML = `<form method="dialog">
       <h2 id="override-hours-title" class="text-base font-semibold text-[var(--mn-mission-blue-dark)]">Mark ${esc(label)} complete for ${esc(who)}?</h2>
       ${choice('add', 'Complete and add hours', 'The module’s hours are added to the student’s total now.')}
       ${choice('none', 'Complete without hours', 'The student gets the hours only after their work for this module is approved.')}
-      <button value="" autofocus class="mt-4 text-sm font-semibold text-gray-600 cursor-pointer">Cancel</button>
+      <button value="" autofocus class="mt-4 text-sm font-semibold text-gray-600 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mn-mission-blue)]">Cancel</button>
     </form>`;
     dialog.addEventListener('close', () => {
       dialog.remove();
