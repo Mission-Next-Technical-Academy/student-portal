@@ -2184,10 +2184,13 @@ function itsProveCriticalText(rec) {
   return rec && rec.critical_error ? itsProveSentenceLines((rec.critical_reasons || []).map((item) => item.feedback)) : '';
 }
 
-// Re-wrapping or re-spacing pre-filled text isn't writing your own.
-function itsProveSameText(a, b) {
-  const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
-  return flat(a) === flat(b);
+// Still the suggested text: nothing in it that wasn't pre-filled. Re-wrapping,
+// re-ordering or deleting sentences isn't writing your own.
+function itsProveSuggestedText(text, prefilled) {
+  const sentences = (value) => itsProveSentenceLines([String(value || '').replace(/\s+/g, ' ')]);
+  const own = sentences(text);
+  const given = new Set(sentences(prefilled).split('\n'));
+  return own !== '' && own.split('\n').every((sentence) => given.has(sentence));
 }
 
 // Reads what the instructor has typed so far. Pure, so it can be tested:
@@ -2232,7 +2235,7 @@ function itsProveGradeState(rubric, passMark, values, rec = null) {
       recommended, prefilled: itsProveFeedbackText(recFor(item.id), !!rec?.critical_error) };
   });
   const changed = critical ? [] : rows.filter((row) => row.recommended !== null && row.valid && row.earned !== row.recommended);
-  const missingChange = changed.filter((row) => !row.why || itsProveSameText(row.why, row.prefilled)).map((row) => row.label);
+  const missingChange = changed.filter((row) => !row.why || itsProveSuggestedText(row.why, row.prefilled)).map((row) => row.label);
   const writingMissing = critical ? [] : writing.filter((comp) => !comp.complete).map((comp) => comp.label);
   const writingInvalid = writing.some((comp) => comp.parts.some((part) => part.raw !== '' && !part.valid));
   const acknowledged = values.acknowledged === true;
@@ -2254,9 +2257,9 @@ function itsProveGradeState(rubric, passMark, values, rec = null) {
   const reasonGate = critical && !criticalReason ? 'Give the reason for the critical error.' : '';
   // Pre-filled text that would be sent untouched needs the instructor's tick:
   // the student reads it as the instructor's own feedback.
-  const untouched = allScored ? rows.filter((row) => row.prefilled && itsProveSameText(row.why, row.prefilled)).map((row) => row.label) : [];
+  const untouched = allScored ? rows.filter((row) => itsProveSuggestedText(row.why, row.prefilled)).map((row) => row.label) : [];
   const criticalPrefill = itsProveCriticalText(rec);
-  if (critical && criticalPrefill && itsProveSameText(criticalReason, criticalPrefill)) untouched.push('Critical error reason');
+  if (critical && itsProveSuggestedText(criticalReason, criticalPrefill)) untouched.push('Critical error reason');
   const confirmGate = untouched.length && values.confirmed !== true ? 'Tick to send the suggested text, or rewrite it.' : '';
   const blocked = gate || reasonGate || (invalid ? 'Points must be whole numbers from 0 to each competency’s maximum.'
     : !allScored ? 'Score every competency to approve.'

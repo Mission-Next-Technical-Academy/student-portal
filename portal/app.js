@@ -1346,21 +1346,27 @@ function adminPrefillConfirmHtml() {
     </div>`;
 }
 
-// Shows the tick while any note is untouched; returns true when sending must wait.
+// Shows the tick while any note still holds only pre-filled lines; returns
+// true when sending must wait.
 function adminPrefillUnconfirmed(article) {
   const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
-  const names = Array.from(article.querySelectorAll('[data-feedback-comment]'))
-    .filter((box) => flat(box.defaultValue) && flat(box.value) === flat(box.defaultValue))
-    .map((box) => box.closest('.feedback-item')?.querySelector('[data-feedback-label]')?.value.trim() || 'Teacher note');
+  const lines = (text) => String(text || '').split('\n').map(flat).filter(Boolean);
+  const boxes = Array.from(article.querySelectorAll('[data-feedback-comment]')).filter((box) => {
+    const given = new Set(lines(box.defaultValue));
+    return flat(box.value) && (flat(box.value) === flat(box.defaultValue) || lines(box.value).every((line) => given.has(line)));
+  });
+  const names = boxes.map((box) => box.closest('.feedback-item')?.querySelector('[data-feedback-label]')?.value.trim() || 'Teacher note');
   const row = article.querySelector('[data-prefill-confirm-row]');
   if (!row) return false;
   const tick = row.querySelector('[data-prefill-confirm]');
-  // A tick only covers the notes it named: one added later clears it.
-  if (names.some((name) => !(row.dataset.names || '').split('|').includes(name))) tick.checked = false;
-  row.dataset.names = names.join('|');
-  row.hidden = !names.length;
+  // A tick only covers the text it was given for: a new or longer suggestion
+  // (the spelling check adds one) clears it.
+  const covered = JSON.parse(row.dataset.covered || '[]');
+  if (boxes.some((box) => !covered.includes(box.defaultValue))) tick.checked = false;
+  row.dataset.covered = JSON.stringify(boxes.map((box) => box.defaultValue));
+  row.hidden = !boxes.length;
   row.querySelector('[data-prefill-confirm-text]').textContent = `Send the suggested text as my feedback (${names.join(', ')}).`;
-  return names.length > 0 && !tick.checked;
+  return boxes.length > 0 && !tick.checked;
 }
 
 // Overall note + Approve / Send back for the sheet card. The per-section
@@ -11122,7 +11128,8 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       }
       if (details.getAttribute('aria-expanded') !== 'true') details.click();
       details.focus();
-      details.scrollIntoView({ block: 'start' });
+      // Centered, so the sticky header doesn't cover it.
+      details.scrollIntoView({ block: 'center' });
     });
   });
 

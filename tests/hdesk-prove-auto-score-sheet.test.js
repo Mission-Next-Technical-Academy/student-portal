@@ -428,6 +428,10 @@ function testSuggestedTextNeedsATick() {
   assert.equal(s.canReturn, false);
   // Re-wrapped text is still the suggested text.
   assert.equal(state({ ...ready, why: { ...unchanged.why, investigation: ' Coach\nline B. ' } }).untouched.length, 3);
+  const suggested = run('itsProveSuggestedText');
+  assert.equal(suggested('Two.', 'One.\nTwo.'), true, 'deleting a sentence is not a new reason');
+  assert.equal(suggested('Two. Because I saw it.', 'One.\nTwo.'), false);
+  assert.equal(suggested('', 'One.'), false);
   s = state({ ...ready, why: { investigation: 'Mine.', action: 'Mine too.', documentation: 'And this.' } });
   assert.deepEqual(s.untouched, []);
   assert.equal(s.canReturn, true);

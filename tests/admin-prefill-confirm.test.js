@@ -8,7 +8,7 @@ const portal = loadPortal();
 function article(boxes, ticked = false) {
   const tick = { checked: ticked };
   // A ticked row has already named its boxes.
-  const row = { hidden: true, dataset: ticked ? { names: boxes.map(([label]) => label).join('|') } : {}, querySelector: (s) => (s === '[data-prefill-confirm]' ? tick : text) };
+  const row = { hidden: true, dataset: ticked ? { covered: JSON.stringify(boxes.map(([, given]) => given)) } : {}, querySelector: (s) => (s === '[data-prefill-confirm]' ? tick : text) };
   const text = { textContent: '' };
   return {
     row,
@@ -28,9 +28,11 @@ assert.equal(untouched.text.textContent, 'Send the suggested text as my feedback
 assert.equal(portal.adminPrefillUnconfirmed(article([['Triage', 'Suggested.', 'Suggested.']], true)), false);
 // A note added after the tick (the spelling check does this) needs a new one.
 const late = article([['Triage', 'Suggested.', 'Suggested.'], ['Notes', 'Added later.', 'Added later.']], true);
-late.row.dataset.names = 'Triage';
+late.row.dataset.covered = JSON.stringify(['Suggested.']);
 assert.equal(portal.adminPrefillUnconfirmed(late), true);
 assert.equal(late.tick.checked, false);
+// Deleting a suggested line, even one the spelling check added, is still suggested text.
+assert.equal(portal.adminPrefillUnconfirmed(article([['Triage', 'Red pen.\nCheck your spelling.', 'Red pen.']])), true);
 const own = article([['Triage', 'Suggested.', 'My own note.'], ['Overall', '', 'Typed.']]);
 assert.equal(portal.adminPrefillUnconfirmed(own), false);
 assert.equal(own.row.hidden, true);
