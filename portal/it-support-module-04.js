@@ -753,7 +753,7 @@ const ITS04_LESSONS = [
             'OneDrive and other apps may pause syncing.',
             'Store apps may wait to update.',
           ] },
-          { p: 'Cellular is metered from the start. Wi-Fi and Ethernet are not, but anyone can switch it on for one network: open that network’s page and turn on **Metered connection**. It stays on until someone turns it off. So a switch set at home, or by mistake, can hold back updates for months. On Wi-Fi the switch belongs to one network. On Ethernet it belongs to the adapter, so a dock set as metered at home is still metered at the office.' },
+          { p: 'Cellular is metered from the start. Wi-Fi and Ethernet are not, but anyone can switch it on for one network: open that network’s page and turn on **Metered connection**. It stays on until someone turns it off. So a switch set at home, or by mistake, can hold back updates for months. On Wi-Fi the switch belongs to one network. On Ethernet it belongs to the adapter, so a dock set as metered at home is still metered at the office. Turn it off there: office cable has no data limit. Then open OneDrive and read its status, to see that syncing is no longer paused.' },
           { p: 'When it is on for a real reason, leave it. If one update is urgent, Windows Update › Advanced options has “Download updates over metered connections”.' },
           { note: { title: 'On the Exam', text: 'The exam writes “Wireless wide area network (WWAN)/cellular network”. Windows says **Cellular**.' } },
           // Page 4 · Trust: Network Profile, Firewall and Proxy
