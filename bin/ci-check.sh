@@ -249,6 +249,8 @@ node tests/grading-badge.test.js
 node tests/staff-lab-labels.test.js
 # Approved below pass
 node tests/approved-below-pass.test.js
+# Suggested teacher notes need a tick; See all labs on every Lab Attempts row
+node tests/admin-prefill-confirm.test.js
 node tests/login-announcements.test.js
 # Admin Submission Sheet
 node tests/admin-submission-sheet.test.js

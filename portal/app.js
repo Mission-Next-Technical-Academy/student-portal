@@ -1404,6 +1404,38 @@ function adminHasSubmissionSheet(row) {
   return typeof AdminSubmissionSheet !== 'undefined' && AdminSubmissionSheet.has(row);
 }
 
+// Teacher notes arrive pre-filled and the student reads them as the
+// instructor's own, so sending one untouched takes a tick. A textarea's
+// defaultValue is what it was pre-filled with.
+function adminPrefillConfirmHtml() {
+  return `<div class="mb-3" data-prefill-confirm-row hidden>
+      <label class="flex items-start gap-2 min-h-[44px] sm:min-h-[24px] text-sm font-semibold text-gray-900"><input type="checkbox" class="mt-1" data-prefill-confirm /> <span data-prefill-confirm-text></span></label>
+    </div>`;
+}
+
+// Shows the tick while any note still holds only pre-filled lines; returns
+// true when sending must wait.
+function adminPrefillUnconfirmed(article) {
+  const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+  const lines = (text) => String(text || '').split('\n').map(flat).filter(Boolean);
+  const boxes = Array.from(article.querySelectorAll('[data-feedback-comment]')).filter((box) => {
+    const given = new Set(lines(box.defaultValue));
+    return flat(box.value) && (flat(box.value) === flat(box.defaultValue) || lines(box.value).every((line) => given.has(line)));
+  });
+  const names = boxes.map((box) => box.closest('.feedback-item')?.querySelector('[data-feedback-label]')?.value.trim() || 'Teacher note');
+  const row = article.querySelector('[data-prefill-confirm-row]');
+  if (!row) return false;
+  const tick = row.querySelector('[data-prefill-confirm]');
+  // A tick only covers the text it was given for: a new or longer suggestion
+  // (the spelling check adds one) clears it.
+  const covered = JSON.parse(row.dataset.covered || '[]');
+  if (boxes.some((box) => !covered.includes(box.defaultValue))) tick.checked = false;
+  row.dataset.covered = JSON.stringify(boxes.map((box) => box.defaultValue));
+  row.hidden = !boxes.length;
+  row.querySelector('[data-prefill-confirm-text]').textContent = `Send the suggested text as my feedback (${names.join(', ')}).`;
+  return boxes.length > 0 && !tick.checked;
+}
+
 // Overall note + Approve / Send back for the sheet card. The per-section
 // teacher notes are rendered by AdminSubmissionSheet beside each section;
 // submitGradingDecision() reads every .feedback-item on the card.
@@ -1413,6 +1445,7 @@ function adminGradingControlsHtml(attemptIds, { approveLabel, sendBackLabel, bel
       <label class="block text-xs font-semibold text-gray-600 mb-1" for="admin-overall-note-${esc(attemptIds)}">Overall note (optional)</label>
       <textarea id="admin-overall-note-${esc(attemptIds)}" data-feedback-comment rows="2" placeholder="Anything that is not about one section" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#123754]/20"></textarea>
     </div>
+    ${adminPrefillConfirmHtml()}
     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
       ${belowPass ? '<span class="text-xs text-amber-800" data-below-pass-note>Below the pass mark: return it for remediation so the learner can resubmit.</span>' : `<button type="button" data-action="admin-grading-approve" data-attempt-id="${esc(attemptIds)}" class="bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${esc(approveLabel)}</button>`}
       <button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(attemptIds)}" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${esc(sendBackLabel)}</button>
@@ -1560,6 +1593,7 @@ function adminAttemptReviewCard(item, olderAttempt) {
       </div>
     </div>
     <button type="button" data-action="admin-grading-add-item" class="text-xs font-semibold text-[var(--mn-mission-blue-dark)] hover:underline mb-3">+ Add another item</button>
+    ${adminPrefillConfirmHtml()}
     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
       ${belowPassSubmission ? '<span class="text-xs text-amber-800" data-below-pass-note>Below the pass mark: return it for remediation so the learner can resubmit.</span>' : `<button type="button" data-action="admin-grading-approve" data-attempt-id="${esc(attemptIds)}" class="bg-green-50 hover:bg-green-100 text-green-700 font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${simulatorPerformance ? 'Approve submission' : 'Approve'}</button>`}
       <button type="button" data-action="admin-grading-send-back" data-attempt-id="${esc(attemptIds)}" class="bg-[var(--mn-mission-blue)] hover:bg-[var(--mn-mission-blue-dark)] text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors">${simulatorPerformance ? 'Return for remediation' : 'Send back for redo'}</button>
@@ -1692,7 +1726,11 @@ function adminLabAttemptsPanel({ pendingRows = [], gradedRows = [], supersededRo
   const studentCard = (student) => `<section class="bg-white border ${student.pendingItems ? 'border-amber-200' : 'border-gray-200'} rounded-xl px-5 py-4" data-grading-student="${esc(student.studentId)}">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <p class="font-mono text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${esc(student.studentId)}${accountNameHtml(student.studentId)}</p>
-        <p class="text-xs text-gray-600">${student.pendingItems ? `<span class="font-semibold text-amber-700">${student.pendingItems} under review</span> · ` : ''}${student.items.length - student.pendingItems} graded</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="text-xs text-gray-600">${student.pendingItems ? `<span class="font-semibold text-amber-700">${student.pendingItems} under review</span> · ` : ''}${student.items.length - student.pendingItems} graded</p>
+          <button type="button" data-see-all-labs="${esc(student.studentId)}" aria-label="See all labs for ${esc(student.studentId)}" class="min-h-[44px] sm:min-h-[32px] rounded-lg border border-[var(--mn-mission-blue)] bg-white px-3 text-xs font-semibold text-[var(--mn-mission-blue)] hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#123754]/40">See all labs</button>
+          <span class="text-xs text-red-700" data-see-all-labs-status role="status"></span>
+        </div>
       </div>
       <div class="mt-3 grid gap-1.5" style="grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));">${student.phases.map((phase) => {
         const row = phase.items[0].lead;
@@ -11072,6 +11110,10 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     const attemptIds = String(attemptIdList).split(',').filter(Boolean);
     const statusEl = article.querySelector('[data-grading-status]');
     const buttons = article.querySelectorAll('button[data-action^="admin-grading-"]');
+    if (adminPrefillUnconfirmed(article)) {
+      if (statusEl) statusEl.textContent = 'Tick to send the suggested text, or rewrite it.';
+      return;
+    }
     buttons.forEach((b) => { b.disabled = true; });
     if (statusEl) statusEl.textContent = redo ? 'Sending back…' : 'Approving…';
     try {
@@ -11137,6 +11179,29 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
   // SOC Prove It sheets: fill each "Server recommendation" box (staff only).
   if (typeof socProveWireRecommendations === 'function') socProveWireRecommendations();
 
+  // "See all labs": the student's View details record in Student Progress,
+  // which isn't limited to the newest graded attempts.
+  document.querySelectorAll('[data-see-all-labs]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const details = document.querySelector(`[data-admin-progress-detail="${CSS.escape(button.dataset.seeAllLabs)}"]`);
+      const tab = document.querySelector('[data-admin-tab="progress"]');
+      if (!details || !tab) {
+        button.parentElement.querySelector('[data-see-all-labs-status]').textContent = 'This student isn’t listed in Student Progress.';
+        return;
+      }
+      tab.click();
+      const cohort = document.querySelector('[data-admin-roster-cohort-filter]');
+      if (details.closest('[data-roster-cohort]')?.hidden && cohort) {
+        cohort.value = 'all';
+        cohort.dispatchEvent(new Event('change'));
+      }
+      if (details.getAttribute('aria-expanded') !== 'true') details.click();
+      details.focus();
+      // Centered, so the sticky header doesn't cover it.
+      details.scrollIntoView({ block: 'center' });
+    });
+  });
+
   document.querySelectorAll('[data-grading-filter]').forEach((input) => {
     const panel = input.closest('[id^="admin-tab-panel-"]') || document;
     input.addEventListener('input', () => {
@@ -11181,6 +11246,11 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     }
   }
 
+  document.querySelectorAll('[data-prefill-confirm-row]').forEach((row) => {
+    const article = row.closest('article');
+    article.addEventListener('input', () => adminPrefillUnconfirmed(article));
+    adminPrefillUnconfirmed(article);
+  });
   document.querySelectorAll('[data-action="admin-grading-approve"]').forEach((btn) => {
     btn.addEventListener('click', () => submitGradingDecision(btn.dataset.attemptId, btn.closest('article'), { redo: false }));
   });
