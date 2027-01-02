@@ -108,7 +108,7 @@ function capstonePackage(changes = {}) {
   const tickets = {};
   for (let i = 1; i <= 7; i += 1) tickets[`XT-100${i}`] = ticket(`INC000100${i}`, i, i === 1 ? 'Test note one.' : `Test note ${i}.`);
   return {
-    version: 1, kind: 'hdesk-prove', shape: 'capstone', moduleKey: 'its-12', labKey: LAB, rubricVersion: 'it-support-capstone-v3',
+    version: 1, kind: 'hdesk-prove', shape: 'capstone', moduleKey: 'its-12', labKey: LAB, rubricVersion: 'it-support-capstone-v4',
     startedAt: '2026-11-30T09:05:00.000Z', rankedAt: '2026-11-30T09:06:00.000Z', elapsedSeconds: 600, shiftClock: '2026-11-30T09:15:00.000Z', advancedMinutes: 0,
     order: Object.keys(tickets), arrivals: [], tickets,
     kb: { source: 'INC0001001', title: 'Test title', symptom: 'Test symptom', cause: 'Test cause', resolution: '1. a 2. b', verification: 'Test check', audience: 'Service Desk (Tier 1)', related: 'XT-1001' },
@@ -125,7 +125,7 @@ function testCapstonePackageIsCleanedAndKept() {
   assert.ok(ok.work, `a capstone package is accepted: ${ok.reason}`);
   const work = ok.work;
   assert.equal(work.shape, 'capstone');
-  assert.equal(work.rubricVersion, 'it-support-capstone-v3');
+  assert.equal(work.rubricVersion, 'it-support-capstone-v4');
   assert.equal(Object.keys(work.tickets).length, 7);
   assert.deepEqual([...work.order], Object.keys(capstonePackage().tickets));
   assert.equal(work.kb.title, 'Test title');
@@ -144,7 +144,7 @@ function testCapstonePackageIsCleanedAndKept() {
   assert.equal(clean(capstonePackage({ afterAction: { ...capstonePackage().afterAction, best: ' ' } })).reason, 'invalid');
   assert.equal(clean(capstonePackage({ order: ['XT-99'] })).reason, 'invalid');
   assert.equal(clean(capstonePackage({ shape: undefined })).reason, 'invalid', 'a one-ticket package is not a capstone');
-  assert.equal(clean(capstonePackage({ rubricVersion: 'it-support-capstone-v1' })).reason, 'invalid', 'the rubric version must be the current one');
+  assert.equal(clean(capstonePackage({ rubricVersion: 'it-support-capstone-v3' })).reason, 'invalid', 'the rubric version must be the current one');
   assert.equal(clean(capstonePackage({ kb: { ...capstonePackage().kb, resolution: 'x'.repeat(1501) } })).reason, 'too-large', 'writing that does not fit is refused, never cut');
   const longComment = capstonePackage();
   longComment.tickets['XT-1001'].comments = [{ author: 'Riley Morgan', time: '09:30', text: 'x'.repeat(2001) }];
@@ -220,7 +220,7 @@ function testCapstoneReviewPanelShowsEverything() {
 }
 
 // The simulator's Submit, through the page's own handler: the attempt is saved
-// with no score and the v3 rubric version, the portfolio artifact is written
+// with no score and the v4 rubric version, the portfolio artifact is written
 // after it with the student's words and no score, and a refused package saves
 // nothing (no attempt and no artifact).
 async function testSubmitSavesAttemptThenArtifact() {
@@ -243,7 +243,7 @@ async function testSubmitSavesAttemptThenArtifact() {
   const attempt = ctx.supabaseCalls.filter((c) => c.table === 'lab_attempts' && c.op === 'insert');
   assert.equal(attempt.length, 1, 'one attempt is saved');
   assert.equal(attempt[0].payload.lab_key, LAB);
-  assert.equal(attempt[0].payload.rubric_version, 'it-support-capstone-v3');
+  assert.equal(attempt[0].payload.rubric_version, 'it-support-capstone-v4');
   assert.ok(attempt[0].payload.score == null, 'no score is sent with the attempt');
   assert.equal(attempt[0].payload.result.shape, 'capstone');
   assert.ok(!('score' in attempt[0].payload.result), 'and none inside the package');
@@ -251,7 +251,7 @@ async function testSubmitSavesAttemptThenArtifact() {
   const artifact = ctx.supabaseCalls.filter((c) => c.table === 'portfolio_artifacts' && c.op === 'insert');
   assert.equal(artifact.length, 1, 'one portfolio artifact is written after the attempt');
   assert.equal(artifact[0].payload.lab_key, LAB);
-  assert.equal(artifact[0].payload.rubric_version, 'it-support-capstone-v3');
+  assert.equal(artifact[0].payload.rubric_version, 'it-support-capstone-v4');
   assert.doesNotMatch(JSON.stringify(artifact[0].payload.content), /score|recommend|critical/i);
   assert.equal(artifact[0].payload.content.afterAction.practise, 'Test practise');
   const order = ctx.supabaseCalls.map((c) => `${c.table}:${c.op}`);
@@ -285,7 +285,7 @@ async function testFailedArtifactWriteCanBeRepaired() {
 function testRecommendationCardShowsSubtotals() {
   const crit = (id, points, earned, met, reason) => ({ id, points, earned, met, reason });
   const rec = {
-    status: 'scored', critical_error: false, critical_reasons: [], recommended_score: 71, recommended_total: 71, key_rubric_version: 'it-support-capstone-v3', key_revision: 1,
+    status: 'scored', critical_error: false, critical_reasons: [], recommended_score: 71, recommended_total: 71, key_rubric_version: 'it-support-capstone-v4', key_revision: 2,
     competencies: [
       { id: 'tickets', label: 'The tickets', points: 65, judgment: false, earned: 40, criteria: [], parts: [
         { id: 't1', label: 'Test ticket one', points: 100, earned: 62, criteria: [crit('a', 40, 40, 'met', 'Made-up screen opened.'), crit('b', 20, 0, 'missing', 'Note has the fields (check this: read the note).')] },

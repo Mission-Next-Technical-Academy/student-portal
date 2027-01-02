@@ -331,7 +331,8 @@ function testVersionOneDraftIsKept() {
 // Module 1's one-ticket form and the capstone, byte for byte as before Module
 // 2's two extra fields. Pinned from master on 2026-12-28. When a later change
 // to those forms is meant, re-pin: node tests/hdesk-m02-prove.test.js --print-pins
-const PINS = { 'its-01': 'bec02f51f6814414', 'its-12': '5391d60dd02b9899' };
+// its-12 re-pinned 2027-01-02: the capstone's rubric is now version 4.
+const PINS = { 'its-01': 'bec02f51f6814414', 'its-12': '6c6159ec809e6b40' };
 class FixedDate extends Date {
   constructor(...args) { if (args.length) super(...args); else super(Date.parse('2026-08-17T09:00:00Z')); }
   static now() { return Date.parse('2026-08-17T09:00:00Z'); }

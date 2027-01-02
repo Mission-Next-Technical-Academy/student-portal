@@ -8480,7 +8480,7 @@ const HD_ITS12_COMPUTERS = [
   { name:'NS-LT-0462', user:'Owen Brooks', os:'Windows 11 Enterprise 24H2', ip:'10.20.70.162', ou:'OU=Human Resources,OU=Workstations', trust:'Healthy', bitlocker:'Protected', lastSeen:'1 minute ago', health:'Healthy' },
 ];
 const HD_ITS12_CHANGES = [
-  { number:'CHG-7804', when:'Today 03:00', what:'Monthly patching – application servers', who:'M. Osei', state:'Completed', ci:'NS-APP02', details:'Monthly Windows updates installed on the application servers out of hours. NS-APP02 restarted at 03:02. Completed with no errors reported.' },
+  { number:'CHG-7804', when:'Today 03:00', what:'Monthly patching – application servers', who:'M. Osei', state:'Completed', ci:'NS-APP02', details:'Monthly Windows updates installed on the application servers out of hours. NS-APP02 restarted at 03:02. Completed with no errors reported.', fields:[['Test of the service after the restart', 'Not recorded'], ['End-user acceptance', 'Not recorded']] },
   { number:'CHG-7788', when:'5 days ago 20:30', what:'Refresh the NS-DHCP01 scope backup job', who:'M. Osei', state:'Completed', ci:'NS-DHCP01', details:'The nightly scope backup now runs at 02:00. A test restore worked.' },
   { number:'CHG-7779', when:'8 days ago 19:45', what:'Add 4 GB of memory to NS-DC02', who:'M. Osei', state:'Completed', ci:'NS-DC02', details:'Memory added out of hours. No change to roles or services.' },
 ];
@@ -9804,7 +9804,7 @@ const HD_PROVE_SHIFTS = {
   'its-12': {
     title: 'Prove It: Capstone shift',
     labKey: 'lab-its-12-capstone',
-    rubricVersion: 'it-support-capstone-v3',
+    rubricVersion: 'it-support-capstone-v4',
     capstone: true,
     now: '2026-11-30T09:05:00Z',
     selectedComputer: 'NS-LT-0462',
@@ -9849,7 +9849,7 @@ const HD_PROVE_SHIFTS = {
         },
         accounts:{
           'u-1006':hdIts12Account(23, { enabled:false, lastBadPassword:'Today 08:36', history:'Disabled yesterday 17:32 by J. Okoye (Server & Identity): Offboarding – SR-8931' }),
-          'u-1111':hdIts12Account(38, { lastLogon:'Yesterday 16:55' }),
+          'u-1111':hdIts12Account(38, { lastLogon:'Last Wed 16:55' }),
           'u-1029':hdIts12Account(5, { history:'Start date: Monday' }),
           'svc-northsched':hdIts12Account(6),
           'u-1109':hdIts12Account(17), 'u-1110':hdIts12Account(26), 'u-1022':hdIts12Account(27), 'u-1011':hdIts12Account(34),
@@ -9872,9 +9872,9 @@ const HD_PROVE_SHIFTS = {
         { mailbox:'logistics', user:'u-1029', permission:'sendAs' },
       ] },
     },
-    // KB-0100 and KB-0104, copied in as plain articles: a Prove shift lists no
-    // practice-only one.
-    kbArticles: [...HD_ITS05_KB_ARTICLES.filter(article => article.id === 'KB-0100'), ...HD_ITS06_KB_ARTICLES.filter(article => article.id === 'KB-0104')].map(article => {
+    // KB-0100, KB-0104 and KB-0154, copied in as plain articles: a Prove shift
+    // lists no practice-only one.
+    kbArticles: [...HD_ITS05_KB_ARTICLES.filter(article => article.id === 'KB-0100'), ...HD_ITS06_KB_ARTICLES.filter(article => article.id === 'KB-0104'), ...HD_ITS09_KB_MORE.filter(article => article.id === 'KB-0154')].map(article => {
       const copy = { ...article };
       delete copy.practiceOnly;
       return copy;
@@ -9913,7 +9913,11 @@ const HD_PROVE_SHIFTS = {
     machines: {
       'NS-LT-0462': {
         computer: { ip:'10.20.70.162', health:'Healthy' },
-        office: { file:'Benefits workbook', addins:[
+        office: { file:'Benefits workbook', sheet:{ name:'Open enrollment', heads:['Initials', 'Plan', 'Monthly cost', 'Covers'], rows:[
+          ['L.M.', 'Family PPO', '$418.20', 'Self, spouse, 2 children'],
+          ['T.R.', 'Single HMO', '$96.75', 'Self'],
+          ['D.S.', 'Family HMO', '$305.40', 'Self, 1 child'],
+        ] }, addins:[
           { id:'addin-1', name:'Analysis ToolPak', publisher:'Microsoft Corporation', version:'16.0', updated:'4 months ago' },
           { id:'addin-2', name:'DocuPDF Export', publisher:'DocuPDF Software', version:'2.1', updated:'last night', crashes:true },
           { id:'addin-3', name:'Northstar Benefits Lookup', publisher:'Northstar IT', version:'1.4', updated:'2 months ago' },
@@ -10031,7 +10035,15 @@ const HD_PROVE_SHIFTS = {
           categoryOptions: ['Account › Access', 'Account › Disabled', 'Account › Locked', 'Account › Password expired', 'Hardware › Laptop', 'Network / connectivity', 'Security › Account compromise', 'Software › Email (Outlook)', 'Software › Windows sign-in'],
           labels: labels('Grace'), writing,
           evidence: [
-            { id: 'sr-8931', title: 'SR-8931 · Offboarding request', lines: ['SR-8931 · requested by Human Resources', 'Offboard Grace Kimball, HR Assistant, last day 25 Nov.'], notes: ['Server & Identity works offboarding requests from HR.'] },
+            { id: 'sr-8931', title: 'SR-8931 · Offboarding request', lines: ['Requested by Human Resources. Leaver: Grace Kimball, HR Assistant. Employee ID: E-71111. Last day: November 25.'],
+              table: { heads: ['Row', 'Owner', 'State'], rows: [
+                ['Leaving date and time sent to IT', 'Human Resources', 'Done'],
+                ['Account disabled at that time, and remote sessions ended', 'Server & Identity', 'Done yesterday 17:32 by J. Okoye. Account: gkim'],
+                ['Mailbox and files handed to the manager', 'Messaging & Collaboration', 'Not started'],
+                ['Company email and data removed from the leaver’s phone', 'Server & Identity', 'Not started'],
+                ['Equipment collected, compared with the asset record and checked in', 'Service Desk', 'Done'],
+                ['Software licenses released', 'Service Desk', 'Not started'],
+              ] }, notes: ['Server & Identity works offboarding requests from HR.'] },
           ],
           console: { kb: true,
             caller: { name: 'Grace Kim', style: 'phone', questions: [
@@ -10087,6 +10099,7 @@ const HD_PROVE_SHIFTS = {
             { id: 'p10', text: 'Delete the workbook and get a new copy' },
             { id: 'p11', text: 'Tell Owen how to get the add-in back' },
             { id: 'p12', text: 'End the session and log it' },
+            { id: 'p13', text: 'Attach a screenshot of the open workbook' },
           ],
         },
         { id: 'HD-2149', number: 'INC0010568', title: 'NorthSched won\'t open for Operations',

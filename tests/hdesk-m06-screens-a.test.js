@@ -372,7 +372,7 @@ const PINNED = {
   'coached:its-03-guided': '42eb79fa1d703692',
   'coached:its-04-guided': '75b1f769fcdd60cd',
   'practice:its-04': '64563ca91f03f465',
-  'prove:its-12': 'e7ee116d968851a8',
+  'prove:its-12': '41c06b54ea1ce515', // re-pinned 2027-01-02: the capstone's workbook now has a sheet
 };
 function testOldShiftsUnchanged() {
   assert.ok(Object.keys(PINNED).length >= 5);

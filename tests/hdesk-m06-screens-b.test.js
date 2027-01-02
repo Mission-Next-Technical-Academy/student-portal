@@ -427,7 +427,7 @@ const PINNED = {
   'coached:its-04-guided': 'b4a7492985a7aff3',
   'practice:its-05': '4670ee3420b210bc', // re-pinned 2026-12-29: ticket 7-C left the link list
   'practice:its-10': 'baf2fcf598ecc9db',
-  'prove:its-12': 'bd3e2faff1382a30',
+  'prove:its-12': '8a434105203caa4a', // re-pinned 2027-01-02: the capstone's workbook now has a sheet
 };
 function testOldShiftsUnchanged() {
   assert.ok(Object.keys(PINNED).length >= 8);
