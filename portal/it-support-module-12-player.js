@@ -43,7 +43,7 @@ const ITS12_READINGS = [
         },
         blocks: [
           { p: 'This lesson walks through the five domains of the Core 1 exam, one page each. Pages 1 to 4 put a user’s words next to the likely cause, because that is how a ticket arrives and how the exam asks. Page 5 is your one-page troubleshooting review.' },
-          { p: 'Almost everything here is review. Two small facts are new, and each is marked **New here**. If a row looks strange, open the lesson named beside it before you go on.' },
+          { p: 'Almost everything here is review. Three small facts are new, and each is marked **New here**. If a row looks strange, open the lesson named beside it before you go on.' },
           { p: 'Core 1 1.1, 1.2 and 1.3 · 13% of the exam' },
           { p: 'A laptop or a phone is a full computer in a small case. Most of its tickets come down to three questions: does it have power, what is it joined to, and is a part worn out?' },
           { h5: 'Mobile device tickets' },
@@ -248,7 +248,7 @@ const ITS12_READINGS = [
         title: 'Hardware and Network Troubleshooting (5.0)',
         blocks: [
           { p: 'Core 1 5.1 to 5.6 · 28% of the exam' },
-          { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This lesson puts it on one page. Nothing here is new: each row names where you learned it.' },
+          { p: 'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This page puts it together. Nothing here is new: each row names where you learned it.' },
           { p: 'The method doesn’t change:' },
           { ul: [
             'Ask what the user sees and what changed.',

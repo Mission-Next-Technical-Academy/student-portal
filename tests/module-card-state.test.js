@@ -580,8 +580,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   const m12 = hdCard('its-12');
   assert.match(m12, /6 Lessons &amp; Checks<\/span>/);
   assert.match(m12, /1 Lab<\/span>/);
-  assert.match(m12, /<\/i> Flashcards<\/span>/, 'Module 12 has no deck of its own, so no count');
-  assert.doesNotMatch(m12, /Flashcard Deck/);
+  assert.doesNotMatch(m12, /Flashcard/, 'Module 12 has no flashcards, so its card names none');
   assert.match(m12, /4 Hours<\/span>/);
   assert.ok(m12.includes(run('HdeskLearn.text(ITS12_OBJECTIVE)')), 'Module 12 card shows the Module 12 page description');
   for (const [slug, trackCode] of [['soc-analyst', 'SOCAN'], ['ai-ml', 'AIENG'], ['electrical', 'ELECT']]) {

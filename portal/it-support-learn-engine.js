@@ -210,9 +210,7 @@ const HdeskLearn = (() => {
     if (!m) return null;
     const steps = m.config.steps;
     const lessons = steps.filter((step) => step.section === 'learn').length;
-    // cfg.deckLabel (2026-12-30): words for the card in place of a deck count,
-    // for a module with no deck of its own (Module 12).
-    return { title: moduleTitle(module.title), description: text(m.config.objective), lessons, labs: steps.length - lessons, ...(m.config.flashcards ? { decks: 1 } : {}), ...(m.config.deckLabel ? { deckLabel: m.config.deckLabel } : {}) };
+    return { title: moduleTitle(module.title), description: text(m.config.objective), lessons, labs: steps.length - lessons, ...(m.config.flashcards ? { decks: 1 } : {}) };
   }
 
   function createModule(cfg) {

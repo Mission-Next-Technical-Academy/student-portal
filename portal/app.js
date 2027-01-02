@@ -911,6 +911,7 @@ function capstoneGateIsOpen(user) {
 function capstoneGateLine(item) {
   const action = item.kind === 'prove'
     ? (item.status === 'waiting' ? 'Waiting for your instructor' : item.status === 'returned' ? 'Not passed yet' : 'Not submitted yet')
+    : item.kind === 'reading' ? 'Finish' // the gate says "Mark as done"; lessons now finish by themselves
     : (item.action || '');
   // The database words a reading "Reading N"; students see its lesson number.
   const label = item.kind === 'reading' && typeof itsLessonTitle === 'function' ? itsLessonTitle(item.module_number, item.label) : item.label;
@@ -956,9 +957,9 @@ function showCapstoneGateAlert(user, trigger) {
   const backdrop = document.createElement('div');
   backdrop.id = 'capstone-gate-dialog';
   backdrop.className = 'mnt-marked-lab-backdrop';
-  backdrop.innerHTML = `<div class="mnt-marked-lab-dialog" role="dialog" aria-modal="true" aria-labelledby="capstone-gate-title">
+  backdrop.innerHTML = `<div class="mnt-marked-lab-dialog bg-white rounded-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="capstone-gate-title">
       <button type="button" class="mnt-marked-lab-close" data-close-capstone-gate>Close</button>
-      <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Finish Modules 1 to 11 First</h2>
+      <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)] mb-2 pr-20">Finish Modules 1 to 11 First</h2>
       <p class="text-base text-[var(--mn-muted)]">The capstone opens when every part of Modules 1 to 11 is complete.</p>
       <div data-capstone-gate>${capstoneGateLeftHtml(user)}</div>
     </div>`;
@@ -967,7 +968,10 @@ function showCapstoneGateAlert(user, trigger) {
     backdrop.remove();
     window.removeEventListener('hashchange', close);
     if (layer) layer.close(false);
-    if (trigger && trigger.isConnected) trigger.focus();
+    // Opened from "Your Modules": that list is shut now, so focus its button.
+    const panel = trigger && trigger.closest('[data-menu-panel].hidden');
+    const back = panel ? document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`) : trigger;
+    if (back && back.isConnected) back.focus();
   };
   backdrop.addEventListener('click', (event) => {
     if (event.target === backdrop || event.target.closest('[data-close-capstone-gate], a[href]')) close();
@@ -7271,7 +7275,7 @@ function moduleCard(program, key, user) {
           ${home
             ? `<span><i class="ri-book-open-line"></i> ${home.lessons} ${home.lessons === 1 ? 'Lesson or Check' : 'Lessons &amp; Checks'}</span>
           <span><i class="ri-flask-line"></i> ${home.labs} Lab${home.labs === 1 ? '' : 's'}</span>
-          ${home.decks ? `<span><i class="ri-stack-line"></i> ${home.decks} Flashcard Deck</span>` : ''}${home.deckLabel ? `<span><i class="ri-stack-line"></i> ${esc(home.deckLabel)}</span>` : ''}
+          ${home.decks ? `<span><i class="ri-stack-line"></i> ${home.decks} Flashcard Deck</span>` : ''}
           ${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatInstructionalMinutes(m.durationMinutes)}</span>` : ''}`
             : `${m.durationMinutes ? `<span><i class="ri-time-line"></i> ${formatHandsOnDuration(m.durationMinutes)}</span>` : ''}
           ${curriculumItems.length ? `<span><i class="ri-book-open-line"></i> ${curriculumItems.length} Curriculum Block${curriculumItems.length === 1 ? '' : 's'}</span>` : ''}

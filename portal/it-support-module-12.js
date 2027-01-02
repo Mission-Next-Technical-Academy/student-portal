@@ -118,7 +118,7 @@ function its12Wrap(text, max) {
   return lines;
 }
 
-const ITS12_DG = { pad: 12, title: 15, text: 13, lh: 18, charW: 0.56 };
+const ITS12_DG = { pad: 12, title: 15, text: 13, lh: 18, charW: 0.6 };
 
 function its12BoxLines(box, w) {
   const inner = w - ITS12_DG.pad * 2;
@@ -206,7 +206,7 @@ function its12ShiftSvg(layout) {
   const id = `its12-dg-shift-${layout}-arrow`;
   let body = its12Markers(id);
   if (layout === 'wide') {
-    const width = 768, top = 4, w = 112, step = 131;
+    const width = 768, top = 4, w = 116, step = 130;
     const h = Math.max(...d.steps.map((b) => its12BoxHeight(b, w)));
     const mid = top + h / 2;
     for (let i = 0; i < d.steps.length - 1; i += 1) body += its12Arrow(i * step + w + 2, mid, (i + 1) * step - 2, mid, id);
@@ -409,7 +409,7 @@ const ITS12_CORE1 = its12Check('Readiness Check: Core 1', [
   ]],
   ['5.3', 'A meeting-room TV shows a clear picture, then sparkles and goes black for a second whenever someone bumps the table. What do you try first?', 1, [
     ['A lower brightness setting', 'Brightness doesn’t change when a table moves.'],
-    ['Another video cable', 'Push it fully in. The fault follows movement, so the cable is loose or damaged.'],
+    ['Another video cable', 'Swap in a known-good cable, pushed fully in at both ends. The fault follows movement, so the cable is loose or damaged.'],
     ['A different picture mode', 'It changes colors, not dropouts.'],
     ['A new TV', 'That comes after the cheap and simple check.'],
   ]],
@@ -882,8 +882,6 @@ const its12Learn = HdeskLearn.register({
     { id: 'prove', title: 'Prove It', icon: 'ri-award-line', verb: 'Passed' },
   ],
   objective: ITS12_OBJECTIVE,
-  // No course deck: the card says "Flashcards", with no count.
-  deckLabel: 'Flashcards',
   checks: {
     core1: { data: ITS12_CORE1, saved: ['core1CheckCompleted', 'core1CheckCompletedAt', 'core1CheckPicks'], passTenths: ITS12_CHECK_PASS_TENTHS },
     core2: { data: ITS12_CORE2, saved: ['core2CheckCompleted', 'core2CheckCompletedAt', 'core2CheckPicks'], passTenths: ITS12_CHECK_PASS_TENTHS },

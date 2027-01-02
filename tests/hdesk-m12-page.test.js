@@ -145,7 +145,7 @@ function testHome() {
     .forEach((title) => assert.ok(shown.includes(title), title));
   assert.ok(shown.includes('Competencies: all nine · A+ Core 1 and Core 2 (review).'));
   const facts = copy(run(`HdeskLearn.homeFacts('its-12', PROGRAMS.find((p) => p.slug === 'it-support').modules['its-12'])`));
-  assert.deepEqual([facts.lessons, facts.labs, facts.deckLabel, facts.decks], [6, 1, 'Flashcards', undefined], 'the card: six lessons and checks, one lab, "Flashcards"');
+  assert.deepEqual([facts.lessons, facts.labs, facts.decks], [6, 1, undefined], 'the card: six lessons and checks, one lab, no flashcards');
 }
 
 function testLessons() {
@@ -210,7 +210,7 @@ function testTodaysLessonIsPageFive() {
   const html = lessonPage(1, 4);
   const shown = words(html.replace(/<\/?(strong|b|em)>/g, ''));
   [
-    'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This lesson puts it on one page. Nothing here is new: each row names where you learned it.',
+    'Every module from 4 to 10 taught you part of hardware and network troubleshooting. This page puts it together. Nothing here is new: each row names where you learned it.',
     'The method doesn’t change:',
     'Ask what the user sees and what changed.',
     'Check the simple and likely thing first.',
