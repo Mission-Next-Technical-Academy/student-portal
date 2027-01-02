@@ -1,5 +1,5 @@
 'use strict';
-// Help Desk Module 10 (key its-08) Practice It, Lab 10.7 (HD_PRACTICE_SETS
+// Help Desk Module 10 (key its-08) Practice It, Lab 10.11 (HD_PRACTICE_SETS
 // 'its-08', opened from the course page with ?practice=its-08): tickets 10-A
 // to 10-C, feedback only, never points.
 //
@@ -360,9 +360,10 @@ const modelNotes = (tab, id) => {
   tab.note(id, ticket.expectedResolution);
   tab.comment(id, /A customer note could say: "(.*)"$/.exec(ticket.console.feedback.find((a) => a.area === 'Documentation').fix)[1]);
 };
+// The three tickets a tab without parts=2 sends.
 const shipped = () => {
   const source = fs.readFileSync(path.join(ROOT, 'portal/it-support-module-08.js'), 'utf8');
-  return JSON.parse(/const ITS08_PRACTICE_TICKETS = (\[.*?\]);/.exec(source)[1].replace(/'/g, '"'));
+  return JSON.parse(/const ITS08_OLD_PRACTICE_TICKETS = (\[.*?\]);/.exec(source)[1].replace(/'/g, '"'));
 };
 
 function work10D(tab) {
@@ -440,7 +441,8 @@ function work10F(tab) {
   assert.notEqual(tab.ticket(T10F).status, 'Resolved');
 }
 
-// Without parts=2 the set is the one the course page accepts today.
+// Without parts=2 the set is the three-ticket one (the course page says it
+// wasn't saved; hdesk-m10-page.test.js covers that).
 function testWithoutPartsTheSetIsUnchanged() {
   const tab = sim();
   assert.deepEqual(plain(tab.run('hdState.tickets.map((t) => t.id)')).sort(), THREE);
@@ -499,7 +501,41 @@ function testPartsTwoWrongActions() {
   assert.deepEqual(plain(tab.run(`hdConsoleState(hdTicketById('${T10D}')).critical`)).map((entry) => entry.text), ['This would be a critical error in a graded ticket. Ask her, and let her choose Allow.']);
 }
 
-const tests = [testWithoutPartsTheSetIsUnchanged, testPartsTwoEachNewTicketToAllAreasMet, testPartsTwoKeepsSavedWorkAndStaysOutOfProve, testPartsTwoWrongActions, testSetShape,testEachTicketToAllAreasMet, testSetNeedsEachDoneRule, testResolvedTenADoesNotCountAsDone, testFeedbackWantsTheNativeResolution, testCriticalLines, testOneChangeNotARebuild, testKbArticlesFoundByKeywords, testFixture, testCiRunsThisFile];
+// Student wording the lessons teach is accepted; a note that misses the point isn't.
+function testTaughtWordingIsAccepted() {
+  const tab = sim(PARTS_URL);
+  const rules = (id) => {
+    const console_ = template(tab, id).console;
+    return [...(console_.notes.needs || []), ...console_.feedback.flatMap((area) => area.checks.filter((c) => c.notePattern))];
+  };
+  const hit = (id, find, text) => {
+    const rule = rules(id).find((r) => find.test(r.label || r.missing));
+    return new RegExp(rule.pattern || rule.notePattern, 'i').test(text);
+  };
+  for (const text of ['check again at 4 PM.', 'check at 04:00 PM.']) assert.ok(hit(T10A, /16:00 check/, text), text);
+  assert.ok(!hit(T10A, /16:00 check/, 'Next action: check again at 14:00.'));
+  assert.deepEqual(plain(tab.run(`hdJargonFound('Riley, Northstar Service Desk', HD_TICKET_TEMPLATES.find((t) => t.id === '${T10A}').console.notes.jargon)`)), []);
+  for (const text of ['Keystone distortion.', 'The picture had keystone.', 'It was wider at the top.']) assert.ok(hit(T10E, /shape/, text), text);
+  for (const text of ['It ran off the sides.', 'It spills past the edges.', 'It was too large.', 'It didn’t fit the screen.']) assert.ok(hit(T10E, /size/, text), text);
+  for (const text of ['Keystone was not needed.', 'Keystone wasn’t needed.', 'Didn’t use Keystone.', 'No keystone needed.', 'Pressed Keystone.']) assert.ok(!hit(T10E, /shape/, text), text);
+  assert.ok(!hit(T10E, /size/, 'Set it flat on the table.'));
+  for (const text of ['A power sag.', 'A voltage drop.', 'The power dropped.']) assert.ok(hit(T10F, /happens to the power/, text), text);
+  assert.ok(!hit(T10F, /happens to the power/, 'Both PCs restarted.'));
+}
+
+// Category and configuration item each have their own line, with the values.
+function testTriageFeedbackIsSplit() {
+  const tab = sim(PARTS_URL);
+  for (const [id, ci] of [[T10D, 'NS-LT-0484'], [T10E, 'NS-RM-PROJ02'], [T10F, 'NS-WS-0477']]) {
+    const checks = template(tab, id).console.feedback.find((a) => a.area === 'Triage').checks;
+    assert.equal(checks.length, 3, id);
+    assert.match(checks[0].missing, /Set Category \w+ › /, id);
+    assert.ok(checks[1].missing.includes(`Set CI ${ci}`), id);
+    assert.match(checks[2].missing, /Impact \d .*Urgency \d .*P\d/, id);
+  }
+}
+
+const tests = [testWithoutPartsTheSetIsUnchanged, testTaughtWordingIsAccepted, testTriageFeedbackIsSplit, testPartsTwoEachNewTicketToAllAreasMet, testPartsTwoKeepsSavedWorkAndStaysOutOfProve, testPartsTwoWrongActions, testSetShape,testEachTicketToAllAreasMet, testSetNeedsEachDoneRule, testResolvedTenADoesNotCountAsDone, testFeedbackWantsTheNativeResolution, testCriticalLines, testOneChangeNotARebuild, testKbArticlesFoundByKeywords, testFixture, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }

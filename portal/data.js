@@ -364,8 +364,8 @@ const PROGRAMS = [
             objective: 'Explain how domains, OUs, groups and computer objects relate, read where a computer object lives, and use gpresult /r and gpupdate /force to show which policies reached a machine.' }),
         ],
         skills: ['Windows Server', 'Active Directory', 'File Share Permissions', 'DNS and DHCP', 'Escalation Judgment'] },
-      // Lesson 8.3 holds two readings on the page (it-support-module-06.js);
-      // both share its-06-lesson-03's filed minutes.
+      // Lessons 8.3 to 8.9 are Readings 3 to 9 on the page
+      // (it-support-module-06.js); all share its-06-lesson-03's filed minutes.
       'its-06': { number: 8, week: 4, title: 'Identity, Accounts & Access Management', hours: '6 Hours', durationMinutes: 360, creditMinutes: 360, lessons: 3, labs: 3,
         status: 'authored',
         summary: 'Read an account’s status before you touch it, fix a lockout at its source, change groups the least-privilege way, and support sign-in, mail and phones in Microsoft 365 and Entra ID.',
@@ -390,8 +390,8 @@ const PROGRAMS = [
             objective: 'Decline an admin-rights request and route it the approved way, tell an unwanted app from malware, and fix the cause of a OneDrive sync error.' }),
         ],
         skills: ['Software Management', 'Least Privilege', 'Endpoint Hygiene', 'OneDrive Sync'] },
-      // Lessons 10.2 and 10.3 share its-08-lesson-02 on the page; both share
-      // that lesson's filed minutes (it-support-module-08.js).
+      // Lessons 10.1 and 10.4 share its-08-lesson-01 on the page, and 10.2, 10.3,
+      // 10.5 and 10.6 share its-08-lesson-02 and its filed minutes (it-support-module-08.js).
       'its-08': { number: 10, week: 5, title: 'Troubleshooting Methodology & Diagnostics', hours: '2 Hours', durationMinutes: 120, creditMinutes: 120, lessons: 2, labs: 3,
         status: 'authored',
         summary: 'Connect to a user\'s machine responsibly with the right remote tool, apply a consistent method to any problem you haven\'t seen before, and handle power, heat and display tickets at Tier 1.',
@@ -2488,22 +2488,22 @@ const LABS = [
     parentAllocations: [allocation('ITHD-101.4', 20)], objective: 'Independently work a new Windows ticket: find what is wrong from the tool screens, fix it, verify it, and write for both the next technician and the user.',
     description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Windows Support', 'Evidence-Based Diagnosis', 'Documentation'], portalEntry: '#/program/it-support/module/5' }),
-  // Module 9's guided lab. Students see it as Lab 9.8; the key is older than
+  // Module 9's guided lab. Students see it as Lab 9.14; the key is older than
   // that numbering. Since 2026-11-27 Module 9's Prove It gates completion (the
-  // its04 Prove It migration) and Lab 9.8 is Practice It. Its 180 filed
+  // its04 Prove It migration) and Lab 9.14 is Practice It. Its 180 filed
   // minutes are split 75 / 70 / 35 across the three labs; ITHD-101.7 keeps
   // all 180.
-  itsLab({ key: 'lab-its-04-connectivity', module: 'its-04', title: 'Lab 9.8 · Guided Lab: the connectivity checklist', difficulty: 'Foundational', minutes: 75, phase: 'practice',
-    parentAllocations: [allocation('ITHD-101.7', 75)], objective: 'Work the connectivity checklist on two calls and a request: find a dead wall jack and renew the address it left, clear a stale name lookup after a change, and join a new starter’s laptop to the domain in the right OU.',
-    description: 'Two coach-guided tickets and a request in the IT Service Desk simulator, each step with a why and what success looks like. Feedback only, no score.',
+  itsLab({ key: 'lab-its-04-connectivity', module: 'its-04', title: 'Lab 9.14 · Guided Lab: the connectivity checklist', difficulty: 'Foundational', minutes: 75, phase: 'practice',
+    parentAllocations: [allocation('ITHD-101.7', 75)], objective: 'Work the connectivity checklist on calls and a request: find a dead wall jack and renew the address it left, clear a stale name lookup after a change, join a new starter’s laptop to the domain in the right OU, make a laptop ready for a small office, and set up a small-office router.',
+    description: 'Three coach-guided tickets, a request and a practice router in the IT Service Desk simulator, each step with a why and what success looks like. Feedback only, no score.',
     skills: ['Networking Fundamentals', 'DHCP', 'DNS', 'Domain Join'], portalEntry: '#/program/it-support/module/9' }),
-  // Module 9's five unguided practice tickets: not graded, no score. The
-  // simulator reports when all five are done and the course page saves a
-  // completion record (it-support-module-04.js). No course_module_labs row:
-  // it never gates completion.
-  itsLab({ key: 'lab-its-04-practice-tickets', module: 'its-04', title: 'Lab 9.9 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 70, phase: 'practice',
-    parentAllocations: [allocation('ITHD-101.7', 70)], objective: 'Work five tickets on your own: Teams calls that keep breaking up, a whole site on slow internet, a new laptop that won’t join the domain, a phone that won’t connect to the work Wi-Fi, and a remote worker who can’t reach company files.',
-    description: 'Five unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all five and a completion record is saved to your account.',
+  // Module 9's eleven unguided practice tickets (six added 2026-12-30): not
+  // graded, no score. The simulator reports when all are done and the course
+  // page saves a completion record (it-support-module-04.js). No
+  // course_module_labs row: it never gates completion.
+  itsLab({ key: 'lab-its-04-practice-tickets', module: 'its-04', title: 'Lab 9.15 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 70, phase: 'practice',
+    parentAllocations: [allocation('ITHD-101.7', 70)], objective: 'Work eleven tickets on your own, among them Teams calls that keep breaking up, a new laptop that won’t join the domain, a remote worker who can’t reach company files, updates that won’t download, and a shipping screen that keeps dropping.',
+    description: 'Eleven unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all eleven and a completion record is saved to your account.',
     skills: ['Networking Fundamentals', 'Wi-Fi', 'VPN', 'Escalation Judgment'], portalEntry: '#/program/it-support/module/9' }),
   // Module 9's Prove It: one ticket (?prove=its-04), scored on the server and
   // graded by the instructor. It gates Module 9's completion. Coaching time
@@ -2536,22 +2536,22 @@ const LABS = [
     parentAllocations: [allocation('ITHD-101.5', 25), allocation('ITHD-101.6', 20)], objective: 'Independently work a new server ticket: read the evidence on the server screens, decide who owns the fix, and write for both the next tier and the user.',
     description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Escalation Judgment', 'Evidence-Based Diagnosis', 'Documentation'], portalEntry: '#/program/it-support/module/7' }),
-  // Module 8's guided lab. Students see it as Lab 8.7; the key is older than
+  // Module 8's guided lab. Students see it as Lab 8.14; the key is older than
   // that numbering. Since 2026-11-26 Module 8's Prove It gates completion (the
-  // its06 Prove It migration) and Lab 8.7 is Practice It. Its 135 filed
+  // its06 Prove It migration) and Lab 8.14 is Practice It. Its 135 filed
   // minutes are split 55 / 50 / 30 across the three labs; ITHD-101.6 keeps
   // all 135.
-  itsLab({ key: 'lab-its-06-identity-access', module: 'its-06', title: 'Lab 8.7 · Guided Lab: an identity morning', difficulty: 'Foundational', minutes: 55, phase: 'practice',
-    parentAllocations: [allocation('ITHD-101.6', 55)], objective: 'Find and fix the source of a lockout that keeps coming back, then set up a replacement work phone: sign-in approvals, enrolment, mail, OneDrive, a headset and Send as on a shared mailbox.',
-    description: 'Two coach-guided tickets and a request in the IT Service Desk simulator, each step with a why and what success looks like, and an optional extension that is not part of the record. Feedback only, no score.',
+  itsLab({ key: 'lab-its-06-identity-access', module: 'its-06', title: 'Lab 8.14 · Guided Lab: an identity morning', difficulty: 'Foundational', minutes: 55, phase: 'practice',
+    parentAllocations: [allocation('ITHD-101.6', 55)], objective: 'Find and fix the source of a lockout that keeps coming back, set up a replacement work phone, get a new starter’s mail, files and chat working, and set up a company phone safely.',
+    description: 'Four coach-guided tickets and a request in the IT Service Desk simulator, each step with a why and what success looks like, and an optional extension that is not part of the record. Feedback only, no score.',
     skills: ['Account Troubleshooting', 'Entra ID', 'Mobile Devices', 'Shared Mailboxes'], portalEntry: '#/program/it-support/module/8' }),
-  // Module 8's four unguided practice tickets: not graded, no score. The
-  // simulator reports when all four are done and the course page saves a
+  // Module 8's twelve unguided practice tickets: not graded, no score. The
+  // simulator reports when all twelve are done and the course page saves a
   // completion record (it-support-module-06.js). No course_module_labs row:
   // it never gates completion.
-  itsLab({ key: 'lab-its-06-practice-tickets', module: 'its-06', title: 'Lab 8.8 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 50, phase: 'practice',
-    parentAllocations: [allocation('ITHD-101.6', 50)], objective: 'Work four tickets on your own: an account disabled for leave, an MFA reset asked for from a personal email, a mover missing a folder and a licence, and a company phone with no work mail.',
-    description: 'Four unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all four and a completion record is saved to your account.',
+  itsLab({ key: 'lab-its-06-practice-tickets', module: 'its-06', title: 'Lab 8.15 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 50, phase: 'practice',
+    parentAllocations: [allocation('ITHD-101.6', 50)], objective: 'Work twelve identity, cloud and phone tickets on your own, and resolve or escalate each one with a work note.',
+    description: 'Twelve unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all twelve and a completion record is saved to your account.',
     skills: ['Account Troubleshooting', 'Group Membership', 'Entra ID', 'Mobile Devices'], portalEntry: '#/program/it-support/module/8' }),
   // Module 8's Prove It: one ticket (?prove=its-06), scored on the server and
   // graded by the instructor. It gates Module 8's completion. Coaching time
@@ -2581,22 +2581,22 @@ const LABS = [
     parentAllocations: [allocation('ITHD-101.4', 10)], objective: 'Independently work a new software ticket: find the cause from the tool screens, fix it the approved way, verify it, and write for both the next technician and the user.',
     description: 'An independent Prove It on a ticket you have not seen in practice, with no coach, hints or feedback before you submit. Your instructor reviews it.',
     skills: ['Endpoint Hygiene', 'Evidence-Based Diagnosis', 'Documentation'], portalEntry: '#/program/it-support/module/6' }),
-  // Module 10's guided lab. Students see it as Lab 10.6 (its step on Module
+  // Module 10's guided lab. Students see it as Lab 10.10 (its step on Module
   // Home); the key is older than that numbering. Since 2026-11-27 Module 10's
-  // Prove It gates completion (the its08 Prove It migration) and Lab 10.6 is
+  // Prove It gates completion (the its08 Prove It migration) and Lab 10.10 is
   // Practice It. Its 30 filed
   // minutes are split 12 / 8 / 10 across the three labs; ITHD-101.8 keeps all 30.
-  itsLab({ key: 'lab-its-08-unfamiliar-problems', module: 'its-08', title: 'Lab 10.6 · Guided Lab: two remote sessions', difficulty: 'Foundational', minutes: 12, phase: 'practice',
+  itsLab({ key: 'lab-its-08-unfamiliar-problems', module: 'its-08', title: 'Lab 10.10 · Guided Lab: two remote sessions', difficulty: 'Foundational', minutes: 12, phase: 'practice',
     parentAllocations: [allocation('ITHD-101.8', 12)], objective: 'Run two remote sessions: fix a headset that went silent after docking over Quick Assist, then reach a laptop stuck at the sign-in screen with Remote Support, rule things out one at a time and hand it to Desktop Support.',
-    description: 'Two coach-guided tickets in the IT Service Desk simulator, each step with a why and what success looks like. Feedback only, no score.',
+    description: 'Two coach-guided tickets in the IT Service Desk simulator, then Practice Connections on practice computers, each step with a why and what success looks like. Feedback only, no score.',
     skills: ['Remote Support', 'Troubleshooting Methodology', 'Escalation Judgment'], portalEntry: '#/program/it-support/module/10' }),
-  // Module 10's three unguided practice tickets: not graded, no score. The
-  // simulator reports when all three are done and the course page saves a
+  // Module 10's six unguided practice tickets: not graded, no score. The
+  // simulator reports when all six are done and the course page saves a
   // completion record (it-support-module-08.js). No course_module_labs row:
   // it never gates completion.
-  itsLab({ key: 'lab-its-08-practice-tickets', module: 'its-08', title: 'Lab 10.7 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 8, phase: 'practice',
-    parentAllocations: [allocation('ITHD-101.8', 8)], objective: 'Work three tickets on your own: an Outlook search that finds nothing before a board meeting, a fuzzy and cropped projector picture, and a PC that beeps and stays black.',
-    description: 'Three unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all three and a completion record is saved to your account.',
+  itsLab({ key: 'lab-its-08-practice-tickets', module: 'its-08', title: 'Lab 10.11 · Practice tickets (not graded)', difficulty: 'Foundational', minutes: 8, phase: 'practice',
+    parentAllocations: [allocation('ITHD-101.8', 8)], objective: 'Work six tickets on your own: an Outlook search that finds nothing before a board meeting, a fuzzy and cropped projector picture, a PC that beeps and stays black, a file server folder that won’t open from home, a picture that is wider at the top, and two PCs that restart together.',
+    description: 'Six unguided tickets in the IT Service Desk simulator, with "Check my work" feedback and no score. Finish all six and a completion record is saved to your account.',
     skills: ['Remote Support', 'Display Troubleshooting', 'Escalation Judgment'], portalEntry: '#/program/it-support/module/10' }),
   // Module 10's Prove It: one ticket (?prove=its-08), scored on the server and
   // graded by the instructor. It gates Module 10's completion (the its08

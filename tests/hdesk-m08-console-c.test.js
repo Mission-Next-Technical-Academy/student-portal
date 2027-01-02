@@ -118,7 +118,9 @@ function testOffWithoutTheBlock() {
 }
 
 // The older tickets named by the plan: nine phone pages, no tabs, no quick
-// settings, and the fourth rule passing.
+// settings, and the fourth rule passing. Module 8's Prove It has its own
+// Intune record since its 2027-01-01 update (tests/hdesk-m08-prove.test.js):
+// still no Lock, no Wipe and no other tab.
 function testOlderTicketsUnchanged() {
   const cases = [['its-06-guided', 'HD-2197'], ['its-06', 'HD-2201'], ['its-09-guided', 'SEC-2226'], ['prove:its-06', '']];
   for (const [key, id] of cases) {
@@ -138,6 +140,10 @@ function testOlderTicketsUnchanged() {
     for (const name of devices) {
       tab.run(`hdIntuneOpen('${name}')`);
       const pane = tab.intune();
+      if (key === 'prove:its-06') {
+        assert.doesNotMatch(pane, /data-hd-button-note|data-hd-intune-(lock|wipe)|data-hd-cloud-tab="(configuration|locate)"/, `${key} ${name}: nothing to press`);
+        continue;
+      }
       assert.doesNotMatch(pane, /data-hd-cloud-tab|data-hd-button-note|data-hd-actions-note/, `${key} ${name}: no tabs or notes`);
       assert.doesNotMatch(pane, /data-hd-check="Install unknown apps \(Blocked\)">[^<]*<span class="hd-badge bad">/, `${key} ${name}: passes the new rule`);
     }

@@ -215,6 +215,10 @@ node tests/hdesk-prove-auto-score-sheet.test.js
 # SOC Prove It: server recommendation on the Submission Sheet
 node tests/soc-prove-server-recommendation.test.js
 node tests/signout-prove-caches.test.js
+# Sign Out warns about simulator drafts; simulator activity counts as activity
+node tests/signout-simulator-work.test.js
+# Sign-out saves simulator drafts to the account and sign-in restores them
+node tests/signout-simulator-drafts.test.js
 # Modules 3 and 4: their submit tests also check the soc-prove payload.
 node tests/m03-incident-resolutions.test.js
 node tests/soc-m04-assessment-submit.test.js

@@ -358,7 +358,7 @@ const NOT_PASSED_DOT = 'Module not passed yet: complete the module and submit ev
     ['Module 1 · PRACTICE IT', 'Module 1 · PRACTICE IT', 'Module 1 · PROVE IT']);
   assert.equal(meta(PROVE).labTitle, PROVE_TITLE);
   // Every other Help Desk lab, and SOC, keep their labels.
-  // Module 10's Lab 10.6 too, since its Prove It moved the gate.
+  // Module 10's Lab 10.10 too, since its Prove It moved the gate.
   assert.equal(meta('lab-its-08-unfamiliar-problems').kind, 'PRACTICE IT');
   assert.equal(meta('lab-its-08-prove-it').kind, 'PROVE IT');
   // Module 11's Lab 11.15 is Practice It since its Prove It moved the gate.
@@ -548,6 +548,18 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   assert.match(m7, /3 Labs<\/span>/);
   assert.match(m7, /1 Flashcard Deck<\/span>/);
   assert.match(m7, /12 Hours<\/span>/);
+  // Module 8: nine lessons and four checks, and its deck (added 2026-12-29).
+  const m8 = hdCard('its-06');
+  assert.match(m8, /13 Lessons &amp; Checks<\/span>/);
+  assert.match(m8, /3 Labs<\/span>/);
+  assert.match(m8, /1 Flashcard Deck<\/span>/);
+  assert.match(m8, /6 Hours<\/span>/);
+  // Module 9: nine lessons and four checks, and its deck (added 2026-12-30).
+  const m9 = hdCard('its-04');
+  assert.match(m9, /13 Lessons &amp; Checks<\/span>/);
+  assert.match(m9, /3 Labs<\/span>/);
+  assert.match(m9, /1 Flashcard Deck<\/span>/);
+  assert.match(m9, /8 Hours<\/span>/);
   // Module 11 (key its-09): ten lessons and four checks, and its deck (added 2026-12-30).
   const m11 = hdCard('its-09');
   assert.match(m11, /14 Lessons &amp; Checks<\/span>/);

@@ -337,10 +337,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     row: coachRow('hdesk-m05-worked', 'lab-its-05-server-ad', [savedTicket('HD-2108', { worked: true }), savedTicket('HD-2117', { worked: true, priority: 'P2' })]),
     expect: { html: ['data-sheet-section="scenario-hd-2108"', 'data-sheet-section="scenario-hd-2117"'], notHtml: ['data-sheet-section="scenario-hd-2189"'] },
   },
-  // Module 8 from 2026-11-26: Lab 8.7 grades HD-2196, HD-2197 and the request
+  // Module 8 from 2026-11-26: Lab 8.14 grades HD-2196, HD-2197 and the request
   // SR-2207, which ends Closed Complete on its request.
   {
-    name: 'Lab 8.7 new attempt grades HD-2196, HD-2197 and the closed request SR-2207',
+    name: 'Lab 8.14 new attempt grades HD-2196, HD-2197 and the closed request SR-2207',
     row: coachRow('hdesk-m06-lab81', 'lab-its-06-identity-access', [
       savedTicket('HD-2196', { worked: true, priority: 'P3' }),
       savedTicket('HD-2197', { worked: true, priority: 'P4' }),
@@ -354,14 +354,15 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // An attempt saved before 2026-11-26 holds SR-2107 and HD-2118 and keeps
   // the sheet it was worked against.
   {
-    name: 'Lab 8.7 older attempt keeps SR-2107 and HD-2118',
+    name: 'Lab 8.14 older attempt keeps SR-2107 and HD-2118',
     row: coachRow('hdesk-m06-worked', 'lab-its-06-identity-access', [savedTicket('SR-2107', { worked: true }), savedTicket('HD-2118', { worked: true, priority: 'P2' })]),
     expect: { html: ['data-sheet-section="scenario-sr-2107"', 'data-sheet-section="scenario-hd-2118"'], notHtml: ['data-sheet-section="scenario-hd-2196"'] },
   },
-  // Module 9 from 2026-11-26: Lab 9.8 grades HD-2212, HD-2213 and the request
-  // SR-2222 (RITM0010164), which ends Closed Complete on its request.
+  // Module 9 from 2026-11-26: Lab 9.14 grades HD-2212, HD-2213 and the request
+  // SR-2222 (RITM0010164), which ends Closed Complete on its request. An
+  // attempt saved before Part D (2026-12-30) has no HD-2360 to show.
   {
-    name: 'Lab 9.8 new attempt grades HD-2212, HD-2213 and the closed request SR-2222',
+    name: 'Lab 9.14 three-record attempt grades HD-2212, HD-2213 and the closed request SR-2222',
     row: coachRow('hdesk-m04-lab91', 'lab-its-04-connectivity', [
       savedTicket('HD-2212', { worked: true, priority: 'P3' }),
       savedTicket('HD-2213', { worked: true, priority: 'P4' }),
@@ -370,13 +371,23 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
     expect: {
       // HD-2212 has questions to ask, so its question row and check stay.
       html: ['data-sheet-section="scenario-hd-2212"', 'data-sheet-section="lab-work-hd-2212"', 'data-sheet-section="lab-work-hd-2213"', 'data-sheet-section="lab-work-sr-2222"', 'Closed Complete', 'Questions asked', 'Asked the user before each change'],
-      notHtml: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"', 'data-sheet-section="customer-comment-sr-2222"', 'data-sheet-section="context-sr-2222"'],
+      notHtml: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"', 'data-sheet-section="customer-comment-sr-2222"', 'data-sheet-section="context-sr-2222"', 'data-sheet-section="scenario-hd-2360"', 'data-sheet-section="bench-parts"'],
     },
+  },
+  // From 2026-12-30: Part D's ticket is graded too, and result.parts records
+  // Part E, which has no ticket.
+  {
+    name: 'Lab 9.14 new attempt shows Part D (HD-2360) and the parts finished',
+    row: coachRow('hdesk-m09-parts', 'lab-its-04-connectivity', [
+      savedTicket('HD-2212', { worked: true, priority: 'P3' }),
+      savedTicket('HD-2360', { worked: true, priority: 'P4' }),
+    ], { result: { source: 'mnt-coach-complete', parts: ['HD-2212', 'HD-2213', 'SR-2222', 'HD-2360', 'part-E'], work: { version: 1, tickets: [savedTicket('HD-2212', { worked: true, priority: 'P3' }), savedTicket('HD-2360', { worked: true, priority: 'P4' })] } } }),
+    expect: { html: ['data-sheet-section="lab-work-hd-2360"', 'data-sheet-section="bench-parts"', 'part-E'], notHtml: [] },
   },
   // An attempt saved before 2026-11-26 holds HD-2104 and HD-2105 and keeps
   // the sheet it was worked against.
   {
-    name: 'Lab 9.8 older attempt keeps HD-2104 and HD-2105',
+    name: 'Lab 9.14 older attempt keeps HD-2104 and HD-2105',
     row: coachRow('hdesk-m04-older', 'lab-its-04-connectivity', [savedTicket('HD-2104', { worked: true }), savedTicket('HD-2105', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2104"', 'data-sheet-section="scenario-hd-2105"'], notHtml: ['data-sheet-section="scenario-hd-2212"'] },
   },
@@ -397,10 +408,10 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
       { ...savedTicket('HD-2276', { worked: true }), console: { checklist: { ticked: ['laptop'], notes: { accessories: 'Dock is on order.' } }, tasks: [{ group: 'Desktop Support (Tier 2)', kb: 'KB-0125', text: 'Set up the laptop', fields: { site: 'HQ-01' } }] } }]),
     expect: { html: ['data-sheet-section="queue-hd-2276"', 'Dock is on order.', 'site: HQ-01'], notHtml: [] },
   },
-  // Module 10 (its-08) from 2026-11-27: Lab 10.6 grades HD-2255 (Part A,
+  // Module 10 (its-08) from 2026-11-27: Lab 10.10 grades HD-2255 (Part A,
   // resolved) and HD-2110 rewritten (Part B, with Desktop Support).
   {
-    name: 'Lab 10.6 new attempt grades HD-2255 and HD-2110',
+    name: 'Lab 10.10 new attempt grades HD-2255 and HD-2110',
     row: coachRow('hdesk-m08-lab101', 'lab-its-08-unfamiliar-problems', [
       { ...savedTicket('HD-2255', { worked: true, priority: 'P4' }), console: { kbOpened: [], chatAsked: [], resolutionCode: '', noteMissing: [], lastCommentJargon: [] } },
       savedTicket('HD-2110', { worked: true, priority: 'P3', status: 'In Progress' }),
@@ -414,7 +425,7 @@ module.exports = ({ run, AdminSubmissionSheet: Sheet }) => [
   // An attempt saved before 2026-11-27 holds HD-2110 and HD-2111 and keeps the
   // sheet it was worked against.
   {
-    name: 'Lab 10.6 older attempt keeps HD-2110 and HD-2111',
+    name: 'Lab 10.10 older attempt keeps HD-2110 and HD-2111',
     row: coachRow('hdesk-m08-older', 'lab-its-08-unfamiliar-problems', [savedTicket('HD-2110', { worked: true }), savedTicket('HD-2111', { worked: true })]),
     expect: { html: ['data-sheet-section="scenario-hd-2110"', 'data-sheet-section="scenario-hd-2111"', 'data-sheet-section="troubleshooting-hd-2110"'], notHtml: ['data-sheet-section="scenario-hd-2255"', 'data-sheet-section="lab-work-hd-2110"'] },
   },

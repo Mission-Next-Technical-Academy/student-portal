@@ -332,7 +332,7 @@ const HD_ITS06_CATEGORIES = {
   Security:['Suspicious request'],
 };
 // Module 8 (key its-06): the people, computers, servers, directory and tenant of
-// Lab 8.7 and Lab 8.8. The users and computers are set-level only (a set's
+// Lab 8.14 and Lab 8.15. The users and computers are set-level only (a set's
 // users and computers), never in HD_USERS or HD_COMPUTERS, so no older shift
 // sees them. u-1035 to u-1037 are the Learn It card sort's snapshots and live
 // here as directory records only. Every function below returns fresh objects,
@@ -482,7 +482,7 @@ const HD_ITS06_MORE_KB_ARTICLES = [
   hdM08Article('KB-0155', 'A contractor’s end date: who approves it, and what you do', 'Identity', 'expired · account expired · end date · contractor · sponsor · extend', '1. Verify the person (KB-0024). If you can’t, stop here and follow KB-0024 step 7. 2. Read Enabled, Locked out and Account expires. Act only if the end date has passed. 3. The account names a sponsor. Only the sponsor approves more time. Not the contractor, and not someone with a bigger title. 4. Send an Account change request, "Extend the end date", to the sponsor. 5. When it is approved, set exactly the approved date. No approval, no change. 6. The contractor signs in again. No restart is needed. 7. The end date is not copied to Entra ID. Teams and mail on a phone may work after the end date. If the contract is not renewed, tell Server & Identity, so they can close that gap.'),
   hdM08Article('KB-0160', 'A new user’s cloud tools, in order', 'Microsoft 365', 'new starter · no email · no teams · first day · onedrive setup · license', '1. Is the account in Active Directory, and is it enabled? 2. Is it in Entra? If not, read the last sync time and wait for the next one (about every 30 minutes). Never create the account twice. 3. Is there a license? Add the user to GG-M365-E3-License from the HR record. It arrives in about 15 minutes. Never assign E3 by hand (KB-0106). 4. Outlook: add the work address. The user signs in. Send a test. 5. OneDrive: sign in with the work account. Turn on backup for Desktop, Documents and Pictures. Untick very large shared folders under Choose folders. 6. Teams: Settings › Devices, then Make a test call. 7. Shared files: "View only" and "no access" are link settings. The file’s owner changes them. 8. Escalate to Messaging & Collaboration if the license is on and an app still refuses after an hour.'),
   hdM08Article('KB-0161', 'Setting up a company phone safely', 'Mobile devices', 'new phone · company phone · screen lock · pin · enroll · profile · field phone', '1. Verify the person. Enroll the phone in Company Portal. 2. Screen lock: a PIN of 6 digits or more. The user chooses it and types it. Add a finger, a face or both. Swipe and pattern are not allowed. 3. Install the OS update on Wi-Fi, with the charger in. Update the apps. Set updates to automatic, Wi-Fi only. 4. Phone Protection: run a scan and test the web filter. 5. Backup: on, Wi-Fi only. 6. Check Locate device. Tell the user what the company can see, and that you look only when a phone is reported lost. 7. Company Portal › Check status must say Compliant. The rules: OS version, PIN, encryption, unknown apps blocked. An old OS version has a grace period. The other three do not. 8. The profile "Northstar Field Phone" belongs to Security Operations. You read it. You don’t change it. 9. Lock is for a lost company phone (KB-0099). Wipe is Security Operations’ decision.'),
-  hdM08Article('KB-0162', 'Phone and app problems: first checks', 'Mobile devices', 'app won’t open · app won\'t open · crash · phone slow · battery · restarts · bluetooth · wifi phone · nfc · rotate · storage', '1. One app or several? Several: open Battery & Storage first. 2. Storage nearly full: find the biggest app. Check that its files are saved somewhere else before you remove anything. 3. One app: restart the phone, update the app, force stop it, clear its cache. Reinstall last, and ask first what is stored only in the app. 4. Battery: read use by app, then battery health. Under 80%, request a battery from Desktop Support. Swollen: stop, don’t charge it, call Desktop Support. 5. Several connections down together: look for airplane mode. 6. One connection: Bluetooth or Wi-Fi, forget and join again. NFC, take the case off. 7. The screen won’t turn: rotation lock, then try another app. 8. Test everything the user told you about, not only the first thing. 9. Ads, fake warnings, strange messages or an app nobody approved: stop, and go to KB-0163.'),
+  hdM08Article('KB-0162', 'Phone and app problems: first checks', 'Mobile devices', 'app won’t open · app won\'t open · crash · phone slow · battery · restarts · bluetooth · wifi phone · nfc · rotate · storage', '1. One app or several? Several: open Battery & Storage first. 2. Storage nearly full: find the biggest app. Check that its files are saved somewhere else before you remove anything. 3. One app: force stop it and open it again, update the app, restart the phone, clear its cache. Reinstall last, and ask first what is stored only in the app. 4. Battery: read use by app, then battery health. Under 80%, request a battery from Desktop Support. Swollen: stop, don’t charge it, call Desktop Support. 5. Several connections down together: look for airplane mode. 6. One connection: Bluetooth or Wi-Fi, forget and join again. NFC, take the case off. 7. The screen won’t turn: rotation lock, then try another app. 8. Test everything the user told you about, not only the first thing. 9. Ads, fake warnings, strange messages or an app nobody approved: stop, and go to KB-0163.'),
   hdM08Article('KB-0163', 'Signs that a phone app is unsafe', 'Security', 'ads · virus warning · pop-ups · data limit · unknown app · fake app · developer options', '1. Ask when it started, and what was installed that day. 2. Read the app’s page: source (the managed store, or a web browser?), publisher (the real maker?), permissions (more than it needs?). 3. Read data use by app, and Phone Protection’s result. 4. A warning inside a web page is fake. If nothing was installed, close the page, scan, and explain. 5. If an app is unsafe on a company phone: turn on airplane mode with the user, and check that Wi-Fi and Bluetooth are off. Leave the app installed. Ask the user to stop using the phone and to delete nothing. 6. Hand it to Security Operations (KB-0050). Include the app’s name, publisher, source, install time and permissions, and which data it could read. 7. Remove the app or reset the phone only when they ask. Write down the time of every step. 8. On a personal phone, work apps may block themselves (KB-0164).'),
   hdM08Article('KB-0164', 'Personal phones with work apps: rules, rooted phones and losses', 'Mobile devices', 'my own phone · personal phone · byod · rooted · jailbroken · lost my phone', '1. A personal phone is never enrolled in Intune (KB-0093). App protection covers the work apps only. 2. What a work app needs: a work PIN, a supported OS version, and a phone that is not rooted or jailbroken. 3. "This device is rooted" or "jailbroken": the block is right, and there is no exception. Offer another way to work today. 4. The owner has the phone restored to its original software, after a backup. Then they install the work apps from the official store. You don’t do the restore. 5. Lost or stolen: the owner locks it with their own locator service. You never sign in to their personal account. 6. Report it to Security Operations at the same time (KB-0099 step 7). They remove the work data only. Photos and personal apps stay. 7. If that phone approved sign-ins, tell Security Operations. They decide about the MFA change. 8. Be clear about privacy: the company can’t see personal photos, messages or location on a personal phone.'),
   hdM08Article('KB-0165', 'OneDrive: work or personal, and sharing that works', 'Microsoft 365', 'onedrive · can’t open link · can\'t open link · share · spreadsheet · personal onedrive · view only', '1. Read the account name beside the cloud icon, or the folder’s name: "OneDrive - Northstar" or "OneDrive - Personal". 2. Company files belong in OneDrive - Northstar or in a team. Coworkers can’t open them from a personal account, and the company can’t protect them there. 3. To fix it, the user moves the file, waits for the green check, and shares a new link. 4. Choose who the link works for (named people, or people at Northstar) and what they can do (view or edit). Never "Anyone" for staff or customer data. 5. Ask one of them to open it before you close the ticket. 6. A personal account can be unlinked from a company PC when the user agrees and no company file is left in it. Their personal files stay online.'),
@@ -644,7 +644,7 @@ function hdTicket(spec) {
 // HD_KB_ARTICLES: only Module 9's two sets carry them (kbArticles,
 // ui/helpdesk.js hdKbArticles). KB-0012 stays in HD_KB_ARTICLES, unchanged.
 const HD_ITS04_KB_ARTICLES = [
-  { id:'KB-0108', title:'The connectivity checklist', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'no internet · can\'t connect · network · slow · ipconfig · apipa · 169.254 · intranet · can\'t be reached', summary:'Work the questions in order, and write down what each one showed. 1) One person or many? Ask, and search the queue for the same place or service. Many: link the tickets to one parent and escalate the parent to Network Operations with the area, the start time and your evidence (KB-0063 for Wi-Fi). 2) A link? The light by the network port; Settings › Network & internet; for Wi-Fi, the network\'s Properties. No link: try a known-good cable and the next jack. A dead jack is Network Operations\': message them with the jack number. 3) A valid address? ipconfig /all, every adapter. 169.254.x.x: ipconfig /release then /renew; if renew can\'t reach a DHCP server, go back to step 2. An address from another network with DHCP Enabled: No: write down every value, tell the user, set it back to Automatic (DHCP), then renew. 4) Reach the gateway and beyond? ping the gateway, a company server, then tracert a public site. 5) Names? nslookup the name, and compare with ping. Different addresses: ipconfig /flushdns. "Non-existent domain": check which DNS server you\'re asking. 6) The service? Test-NetConnection <host> -Port <n>. 7) Before you change any setting on a user\'s PC, write down what it is now and tell them. 8) Never restart a switch, router, access point or server, and never change DHCP or DNS on a server: that\'s Network Operations\' and Server & Identity\'s.' },
+  { id:'KB-0108', title:'The connectivity checklist', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'no internet · can’t connect · network · slow · ipconfig · apipa · 169.254 · intranet · can’t be reached', summary:'Work the questions in order, and write down what each one showed. 1) One person or many? Ask, and search the queue for the same place or service. Many: link the tickets to one parent and escalate the parent to Network Operations with the area, the start time and your evidence (KB-0063 for Wi-Fi). 2) A link? The light by the network port; Settings › Network & internet; for Wi-Fi, the network’s Properties. No link: try a known-good cable and the next jack. A dead jack is Network Operations’: message them with the jack number. 3) A valid address? ipconfig /all, every adapter. 169.254.x.x: ipconfig /release then /renew; if renew can’t reach a DHCP server, go back to step 2. An address from another network with DHCP Enabled: No: write down every value, tell the user, set it back to Automatic (DHCP), then renew. 4) Reach the gateway and beyond? ping the gateway, a company server, then tracert a public site. 5) Names? nslookup the name, and compare with ping. Different addresses: ipconfig /flushdns. "Non-existent domain": check which DNS server you’re asking. 6) The service? Test-NetConnection <host> -Port <n>. 7) Before you change any setting on a user’s PC, write down what it is now in the ticket’s work note, and tell them. 8) Never restart a switch, router, access point or server, and never change DHCP or DNS on a server: that’s Network Operations’ and Server & Identity’s.' },
   { id:'KB-0093', title:'Personal phones and Northstar Wi-Fi', category:'Mobile devices', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'phone wifi · iphone · android · personal phone · byod · certificate · northstar-corp · guest wifi', summary:'1) Northstar-Corp is for company laptops and company phones only. It checks a certificate that Intune installs, so there is no password to give anyone, and a personal phone can\'t join it. 2) Personal phones use Northstar-Guest: the day\'s passphrase is on the reception screen. It reaches the internet only. 3) For work mail and chat on a personal phone, install Outlook and Teams from the phone\'s app store and sign in with the work account; app protection asks for a work PIN (KB-0105 covers company phones). 4) Never share a certificate, a network key or anyone\'s sign-in, and never enrol a personal phone in Intune to get it onto Northstar-Corp. 5) Check that mail arrives and Teams opens before you close the ticket.' },
   { id:'KB-0097', title:'Joining a computer to the domain', category:'Windows', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'join · domain join · new laptop · new starter · could not be contacted · provisioning · add to domain', summary:'Tier 1 may join a company computer to northstar.example for an approved request or a Desktop Support handoff. 1) Put the computer on the corporate network (a wired port, or Northstar-Corp). ipconfig /all must show DNS 10.20.0.10, and nslookup northstar.example must return the domain controllers. 2) Settings › System › About › Domain or workgroup › Change › Domain northstar.example. 3) Choose Use the provisioning account. The Service Desk vault signs in as NORTHSTAR\\svc-provision; never type a password, and never use your own account or the user\'s. 4) Choose the user\'s department OU under Workstations (OU=<Department>,OU=Workstations), never the default Computers container. 5) Restart, then gpupdate /force, and check the computer object in Active Directory › Computers. 6) "Could not be contacted": it\'s DNS; go back to step 1. "Access is denied" or "maximum number of computer accounts": the wrong account; go back to step 3. "The account already exists": stop and send it to Desktop Support.' },
   { id:'KB-0109', title:'VPN: working from outside the office', category:'Networking', updated:'2026-08-20', audience:'Service Desk', practiceOnly:true, keywords:'vpn · working from home · remote · can\'t find · intranet from home · file share from home · sales drive', summary:'1) Company names, file shares and the intranet work only inside Northstar\'s network. From home, a hotel or a café, connect Northstar VPN Client first. 2) Open Northstar VPN Client › Connect. It uses the company sign-in already on the laptop; approve the sign-in on the phone if asked. 3) Connected: ipconfig /all shows the Northstar VPN adapter with a 10.20.250.x address and DNS 10.20.0.10. Only company traffic goes through it, so the home internet still works as before. 4) Check: nslookup intranet.northstar.example returns 10.20.0.50, and Test-NetConnection files.northstar.example -Port 445 succeeds. 5) If Connect fails with a sign-in error, it\'s an account problem (KB-0024); if it fails with a gateway or certificate error, escalate to Network Operations with the exact message. 6) Disconnect when work is done.' },
@@ -657,7 +657,7 @@ const HD_ITS04_CATEGORIES = {
   Access:['Account lockout', 'MFA'],
 };
 // Module 9 (key its-04): the people, computers, servers, directory, changes and
-// phone of Lab 9.8 and Lab 9.9. The users and computers are set-level only
+// phone of Lab 9.14 and Lab 9.15. The users and computers are set-level only
 // (a set's users and computers), never in HD_USERS or HD_COMPUTERS, so no older
 // shift sees them. NS-WS-0318 (Hannah Cole) and NS-WS-0233 (Leah Brooks) are
 // reused from HD_COMPUTERS. NS-LT-0416 and NS-LT-0418 have no OU and a trust of
@@ -729,7 +729,7 @@ const HD_ITS04_PRACTICE_CLOUD = hdIts04PracticeCloud();
 const HD_ITS08_KB_ARTICLES = [
   { id:'KB-0095', title:'The trust relationship between this workstation and the primary domain failed', category:'Windows', updated:'2026-08-24', audience:'Desktop Support', practiceOnly:true, keywords:'trust relationship · primary domain failed · domain trust · secure channel · can\'t sign in domain', summary:'What it means: the computer\'s machine account password no longer matches the one the domain holds. It happens most often after a PC is restored from an image or snapshot older than the machine\'s last password change (every 30 days). Desktop Support: sign in with the Desktop Support local account, run Test-ComputerSecureChannel -Repair -Credential <Desktop Support account>, restart, then confirm domain sign-in and gpresult /r. Rejoin only if the repair fails. Tier 1 (Service Desk): 1) Verify the caller. 2) Copy the exact error. 3) Check scope: one PC or many (many: P2 to Server & Identity). 4) Rule out the network (ping the domain controller, nslookup northstar.example) and the clock (w32tm /query /status). 5) Test-ComputerSecureChannel (False confirms it). 6) Check the computer object in Active Directory › Computers: missing or disabled goes to Server & Identity instead. 7) Escalate to Desktop Support with the evidence and any restore or work order; offer a hot desk. Tier 1 never runs -Repair, Remove-Computer or a rejoin.' },
   { id:'KB-0110', title:'Remote support sessions: consent, privacy and the session log', category:'Remote support', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'remote · remote in · quick assist · remote support · connect to · screen · session', summary:'1) Verify the caller first (KB-0024). 2) Pick the tool: Quick Assist when the user is signed in (they press Win + Ctrl + Q and type your code; it expires in 10 minutes); Remote Support for any company PC whose agent is online, including at the sign-in screen. 3) Ask, every time: "May I connect to your computer? You\'ll see everything I do." A ticket is not consent. 4) Attended only for people\'s PCs. "Connect without asking" (unattended) is for servers, kiosks and room PCs, with the owner\'s approval. 5) Privacy: ask them to close anything personal; open only what the problem needs; never open their files or mail. 6) Narrate each step in plain words. 7) Never ask for or type a password in a session; at a sign-in screen the user signs in themselves. 8) Close cleanly: confirm the fix with them, tell them you\'re disconnecting, End session, and write the start and end times in the work note. 9) A session the user didn\'t ask for, or a prompt they didn\'t expect, is a security incident: stop and follow KB-0024\'s reporting step.' },
-  { id:'KB-0111', title:'Room displays and projectors: Tier 1 checks', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'projector · boardroom · meeting room · no signal · fuzzy · cut off · screen sharing room · hdmi', summary:'1) No picture: the projector\'s Input or Source button (the table cable is labelled on the remote); then Win + P › Duplicate. 2) Picture fuzzy or edges cut off: Settings › Display › choose the projector\'s (Recommended) resolution (Northstar\'s room projectors are 1920 × 1080). 3) No sound in the room: Settings › System › Sound › Output › the room\'s HDMI output. 4) Cable: the spare HDMI and USB-C adapter are in the table drawer; not every USB-C port carries video. 5) Dim, flickering, lamp warning, filter warning or the projector switches itself off: the AV team (Facilities); move the meeting to Conference Room B\'s display if it\'s urgent. 6) Never open a projector or touch its lamp.' },
+  { id:'KB-0111', title:'Room displays and projectors: Tier 1 checks', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'projector · boardroom · meeting room · no signal · fuzzy · cut off · screen sharing room · hdmi', summary:'1) No picture: the projector’s Input or Source button (the table cable is labeled on the remote); then Win + P › Duplicate. 2) Picture fuzzy or edges cut off: Settings › Display (the Dock & displays button in a remote session) › choose the projector’s (Recommended) resolution (Northstar’s room projectors are 1920 × 1080). 3) No sound in the room: Settings › System › Sound › Output › the room’s HDMI output. 4) Cable: the spare HDMI and USB-C adapter are in the table drawer; not every USB-C port carries video. 5) Dim, flickering, lamp warning, filter warning or the projector switches itself off: the AV team; move the meeting to Conference Room B’s display if it’s urgent. 6) Never open a projector or touch its lamp.' },
 ];
 // Categories for the Module 10 (key its-08) tickets; each ticket adds its own CI list.
 const HD_ITS08_CATEGORIES = {
@@ -739,7 +739,7 @@ const HD_ITS08_CATEGORIES = {
   Request:['Hardware', 'Software', 'Access'],
   Access:['Password reset', 'Account unlock'],
 };
-// Module 10 (key its-08): the people and computers of Lab 10.6 and Lab 10.7.
+// Module 10 (key its-08): the people and computers of Lab 10.10 and Lab 10.11.
 // Set-level only (a set's users and computers), never in HD_USERS or
 // HD_COMPUTERS, so no older shift sees them. NS-LT-0131 (Sofia Martin) is the
 // shared row in HD_COMPUTERS; it is not repeated here. Every computer's clock
@@ -1186,21 +1186,27 @@ const HD_M09_COMPUTERS = [
   hdIts03Computer('NS-WS-0475', 'Leopold Strand', '10.20.30.75', 'Operations'),
   { ...hdIts03Computer('NS-WS-0476', 'Delroy Acheampong', '10.20.10.176', 'Operations'), lastSeen:'Friday 17:30', health:'Offline' },
 ];
+// The file server answers to both names, so a check takes either one (Lesson 9.3 uses NS-FILE01).
+const HD_FILE_SERVER_NAMES = ['files.northstar.example', 'ns-file01.northstar.example'];
 const HD_M09_CATEGORIES = { ...HD_ITS04_CATEGORIES, Hardware:[...HD_ITS04_CATEGORIES.Hardware, 'Printer'] };
 // One 9-F to 9-K ticket from its own facts. impact is [Impact, Urgency];
 // confirm is [the action it waits for, the question, the reply after it].
-function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, investigation, diagnosis, action }) {
+function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, nextAction, investigation, diagnosis, action }) {
   const questions = caller.map(([key, text, reply, more]) => ({ id:key, text, reply, ...more }));
   // confirm: [an action id, or the machine value that means it works; question; yes]
   if (confirm) questions.push({ id:'confirm', text:confirm[1], confirms:true, ...(typeof confirm[0] === 'string' ? { reply:confirm[2], replyBefore:'Not yet.', afterAction:confirm[0] } : { reply:'Not yet.', replyWhen:[{ when:{ machine:confirm[0] }, reply:confirm[2] }] }) });
+  // Category and configuration item each have their own line, so the student knows which to change.
+  const feedback = hdIts05Areas(article, { category, subcategory }, priority, { investigation, diagnosis, action });
+  feedback[0].checks[0].missing = 'Check the category and subcategory.';
+  feedback[0].checks.splice(1, 0, { triage:{ ci:cis[0] }, missing:'Check the configuration item: the device this ticket is about.' });
   return hdTicket({ id, ownSet:true, number, requester, department, category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt, shortDescription, description,
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[], expectedResolution,
     console:{ now:createdAt, matrix:{}, classify:{ categories:HD_M09_CATEGORIES, cis, preset:{ contactType } },
       priorityCoach:{ impact:impact[0], urgency:impact[1], line:`One person (Impact ${impact[0]}). ${impact[1] === '1' ? 'They can’t do the work that is due (Urgency 1)' : 'They can still work for now (Urgency 2)'}: ${priority}.` },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       caller:{ name:requester, ...(style ? { style } : {}), questions }, machines, ...more,
-      notes:{ parts:['reported', 'tried', 'result'], jargon },
-      feedback:hdIts05Areas(article, { category, subcategory, ci:cis[0] }, priority, { investigation, diagnosis, action }) } });
+      notes:{ parts:['reported', 'tried', 'result'], nextAction, jargon },
+      feedback } });
 }
 // Copies, so no other module's KB-0108 or KB-0150 changes.
 const hdM09Amend = (list, id, pairs, more = '') => { const article = list.find(item => item.id === id); return { ...article, updated:'2026-12-29', keywords:`${article.keywords}${more}`, summary:pairs.reduce((text, [before, line]) => text.replace(before, `${line} ${before}`), article.summary) }; };
@@ -1285,7 +1291,7 @@ const HD_PRACTICE_SETS = {
     parts2:{ tickets:['HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'], complete:['HD-2326', 'HD-2327', 'HD-2328', 'HD-2329', 'HD-2330', 'HD-2331'],
       done:{ 'HD-2330':[{ group:'Server & Identity' }, { note:true }] },
       users:HD_ITS05_PRACTICE_USERS, computers:HD_ITS05_PRACTICE_COMPUTERS, kbArticles:HD_ITS05_ALL_KB } },
-  // Module 8 Lab 8.8: each ticket runs on its own clock (console.now), so the
+  // Module 8 Lab 8.15: each ticket runs on its own clock (console.now), so the
   // set has none. Every ticket counts as done when it is Resolved. The people,
   // computers, servers, directory and tenant are the set's (HD_ITS06_*).
   'its-06': { title:'Module 8 practice tickets', tickets:['HD-2198', 'HD-2199', 'HD-2200', 'HD-2201'], complete:['HD-2198', 'HD-2199', 'HD-2200', 'HD-2201'], queue:true, queueList:'all', kbArticles:HD_ITS06_KB_ARTICLES,
@@ -1294,7 +1300,7 @@ const HD_PRACTICE_SETS = {
     parts2:{ tickets:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'], complete:['HD-2350', 'HD-2351', 'HD-2352', 'HD-2353', 'HD-2354', 'HD-2355', 'HD-2356', 'HD-2357'],
       ...HD_ITS06_MORE, directory:HD_ITS06_MORE_PRACTICE_DIRECTORY,
       done:{ 'HD-2353':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }], 'HD-2355':[{ group:'Security Operations (SOC)' }, { warmHandoff:'Security Operations (SOC)' }, { note:true }] } } },
-  // Module 9 Lab 9.9: each ticket runs on its own clock (console.now), so the set
+  // Module 9 Lab 9.15: each ticket runs on its own clock (console.now), so the set
   // has none. 9-A, 9-C, 9-D and 9-E (HD-2214, HD-2219, HD-2220, HD-2221) count as
   // done when Resolved. 9-B (HD-2215) counts as done when it is with Network
   // Operations and has a complete work note. HD-2216 to HD-2218 are the related
@@ -1307,7 +1313,7 @@ const HD_PRACTICE_SETS = {
     parts2:{ tickets:['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'], complete:['HD-2361', 'HD-2362', 'HD-2363', 'HD-2364', 'HD-2365', 'HD-2366'], kbArticles:HD_M09_KB_ARTICLES,
       users:[...HD_ITS04_USERS, ...HD_M09_USERS, hdIts05Copy(HD_ITS08_USERS, 'u-1102')],
       computers:[...HD_ITS04_COMPUTERS, ...HD_M09_COMPUTERS, { ...HD_ITS08_COMPUTERS.find(item => item.name === 'NS-WS-0320'), lastSeen:'1 minute ago' }] } },
-  // Module 10 Lab 10.7: each ticket runs on its own clock (console.now), so the
+  // Module 10 Lab 10.11: each ticket runs on its own clock (console.now), so the
   // set has none. 10-B (HD-2224) counts as done when Resolved. 10-A (HD-2223)
   // stays open for its 16:00 check, so it counts as done once the follow-up is
   // set and the note is written. 10-C (HD-2225) counts as done when it is with
@@ -1376,27 +1382,27 @@ const HD_COACHED_SETS = {
   // ticket (HD_TRAINING).
   'its-05-guided-abcd': { title:'Lab 7.17 · Guided Lab: the morning server check',tickets:['HD-2189', 'HD-2190', 'HD-2324', 'HD-2325'], now:'2026-08-19T08:00:00Z', kbArticles:HD_ITS05_ALL_KB,
     servers:HD_ITS05_LAB_SERVERS, directory:HD_ITS05_LAB_DIRECTORY, changes:HD_ITS05_LAB_CHANGES, users:HD_ITS05_GUIDED_USERS, computers:HD_ITS05_GUIDED_COMPUTERS },
-  // Module 8: Lab 8.7 (coach hd-m06) on Wednesday 13:05. Part A is HD-2196, Part B
+  // Module 8: Lab 8.14 (coach hd-m06) on Wednesday 13:05. Part A is HD-2196, Part B
   // is HD-2197 and the request RITM0010162 (SR-2207) linked to it.
-  'its-06-guided': { title:'Lab 8.7 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207'], now:'2026-08-19T13:05:00Z', kbArticles:HD_ITS06_KB_ARTICLES,
+  'its-06-guided': { title:'Lab 8.14 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207'], now:'2026-08-19T13:05:00Z', kbArticles:HD_ITS06_KB_ARTICLES,
     users:HD_ITS06_USERS, computers:HD_ITS06_COMPUTERS, servers:HD_ITS06_SERVERS, directory:HD_ITS06_LAB_DIRECTORY, cloud:HD_ITS06_LAB_CLOUD },
   // With parts=2 (added 2026-12-29): Parts A and B, then C (HD-2348) and D (HD-2349).
-  'its-06-guided-abcd': { title:'Lab 8.7 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207', 'HD-2348', 'HD-2349'], now:'2026-08-19T13:05:00Z', ...HD_ITS06_MORE,
+  'its-06-guided-abcd': { title:'Lab 8.14 · Guided Lab: an identity morning', tickets:['HD-2196', 'HD-2197', 'SR-2207', 'HD-2348', 'HD-2349'], now:'2026-08-19T13:05:00Z', ...HD_ITS06_MORE,
     servers:HD_ITS06_SERVERS, directory:HD_ITS06_MORE_LAB_DIRECTORY, cloud:HD_ITS06_LAB_CLOUD },
-  // Module 8: the optional HD-2101 extension of Lab 8.7 (coach hd-m06-ext). The
+  // Module 8: the optional HD-2101 extension of Lab 8.14 (coach hd-m06-ext). The
   // lockout source is Tier 2 work here. It is no part of the lab record.
-  'its-06-extension': { title:'Lab 8.7 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
+  'its-06-extension': { title:'Lab 8.14 extension (optional, not part of your lab record): HD-2101', tickets:['HD-2101'], now:'2026-08-19T08:12:00Z', hd2101Tier2:true, kbArticles:HD_ITS06_KB_ARTICLES, directory:HD_ITS06_EXT_DIRECTORY,
     ticketOverrides:{ 'HD-2101':{ priority:'', businessImpact:'', sla:'', subcategory:'General', console:HD_ITS06_HD2101_CONSOLE } } },
-  // Module 9: Lab 9.8 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
+  // Module 9: Lab 9.14 (coach hd-m04) on Thursday 08:40. Part A is HD-2212, Part B
   // is HD-2213 (its own clock, 09:05) and Part C is the request RITM0010164
   // (SR-2222). NS-APP01 is healthy and CHG-7802 and the intranet record are in
   // this set only.
-  'its-04-guided': { title:'Lab 9.8 · Guided Lab: the connectivity checklist', tickets:['HD-2212', 'HD-2213', 'SR-2222'], now:'2026-08-20T08:40:00Z', kbArticles:HD_ITS04_KB_ARTICLES,
+  'its-04-guided': { title:'Lab 9.14 · Guided Lab: the connectivity checklist', tickets:['HD-2212', 'HD-2213', 'SR-2222'], now:'2026-08-20T08:40:00Z', kbArticles:HD_ITS04_KB_ARTICLES,
     users:HD_ITS04_USERS, computers:HD_ITS04_COMPUTERS, servers:HD_ITS04_LAB_SERVERS, directory:HD_ITS04_LAB_DIRECTORY, changes:HD_ITS04_LAB_CHANGES },
-  // Module 10: Lab 10.6 (coach hd-m08) on Monday 09:00. Part A is HD-2255 (its own
+  // Module 10: Lab 10.10 (coach hd-m08) on Monday 09:00. Part A is HD-2255 (its own
   // clock, 09:05) and Part B is HD-2110 (its own clock, 09:20). hideEventsFrom
   // hides the shared NETLOGON row of NS-LT-0131 so the set's own row shows.
-  'its-08-guided': { title:'Lab 10.6 · Guided Lab: two remote sessions', tickets:['HD-2255', 'HD-2110'], now:'2026-08-24T09:00:00Z', kbArticles:HD_ITS08_KB_ARTICLES,
+  'its-08-guided': { title:'Lab 10.10 · Guided Lab: two remote sessions', tickets:['HD-2255', 'HD-2110'], now:'2026-08-24T09:00:00Z', kbArticles:HD_ITS08_KB_ARTICLES,
     users:HD_ITS08_USERS, computers:HD_ITS08_COMPUTERS, servers:HD_ITS08_LAB_SERVERS, directory:HD_ITS08_LAB_DIRECTORY, hideEventsFrom:['NS-LT-0131'] },
   // Module 11: Lab 11.15 (coach hd-m09) on Thursday. Part A is SEC-2135 (its own
   // clock, 08:55), Part B is SEC-2226 (09:10) and Part C is the floor 4 drill
@@ -2275,7 +2281,7 @@ const HD_TICKET_TEMPLATES = [
   hdTicket({ id:'SR-2107', ownSet:true, requester:'Grace Kim', department:'Human Resources', category:'Service Request', subcategory:'Group membership', priority:'P3', businessImpact:'Recruiter cannot upload forms', sla:'2 business days', createdMinutesAgo:188, description:'Approved request: restore contributor access to the HR onboarding folder.', symptoms:['Read access works','Manager approval attached'], logs:['AD group history: removed from GG-HR-Contributors during transfer'], systemState:['Member of GG-HR-Readers','Not member of GG-HR-Contributors'], plausibleCauses:['NTFS ACL issue','Missing group membership'], correctPath:['Validate approval','Add authorized group','Refresh user token','Verify effective access','Document change'], hiddenRootCause:'User was removed from the contributor group during a role transfer.', expectedResolution:'Add GG-HR-Contributors, refresh sign-in token, verify upload, document approval.', escalationCriteria:['No data-owner approval','Requested permission exceeds role'] }),
   hdTicket({ id:'HD-2108', ownSet:true, requester:'Amir Patel', department:'Operations', category:'Incident', subcategory:'Group Policy', priority:'P3', businessImpact:'One user lacks mapped drive', sla:'2 business days', createdMinutesAgo:201, description:'My Operations drive disappeared after my laptop was replaced.', symptoms:['Group membership correct','UNC path works manually'], logs:['gpresult: Operations Drive Mapping absent','Computer DN: CN=NS-LT-0145,CN=Computers'], systemState:['User in GG-Operations-Drive','Computer in default Computers container'], plausibleCauses:['Disconnected drive','GPO scope','File server outage'], correctPath:['Verify authorization','Run gpresult','Check computer OU','Move computer through approved admin task','Refresh policy and verify'], hiddenRootCause:'Replacement computer object was never moved into the Operations workstation OU.', expectedResolution:'Move the computer to the correct OU, run policy refresh, verify O: mapping.', escalationCriteria:['GPO link or security filtering change required','Replication/SYSVOL issue'] }),
   hdTicket({ id:'HD-2109', ownSet:true, requester:'Noah Williams', department:'Sales', category:'Incident', subcategory:'Windows profile', priority:'P3', businessImpact:'Sales user cannot access normal desktop', sla:'2 business days', createdMinutesAgo:167, description:'Windows signed me into a blank desktop and my shortcuts are missing.', symptoms:['Temporary profile notification','Another user signs in normally'], logs:['User Profile Service 1511: logged on with temporary profile'], systemState:['C:\\Users\\nwilliams exists','Profile registry entry ends in .bak'], plausibleCauses:['Cloud sync issue','Corrupt profile mapping','Malware'], correctPath:['Protect user data','Confirm temporary-profile evidence','Repair or rebuild per runbook','Restore data','Verify sign-in'], hiddenRootCause:'Corrupt ProfileList registry mapping after interrupted update.', expectedResolution:'Repair/rebuild the profile using the approved runbook and verify data and application access.', escalationCriteria:['Encrypted data inaccessible','Repeated corruption or compromise indicators'] }),
-  // Module 10 (key its-08) Lab 10.6 Part B (coach hd-m08, HD_COACHED_SETS
+  // Module 10 (key its-08) Lab 10.10 Part B (coach hd-m08, HD_COACHED_SETS
   // 'its-08-guided'): Sofia Martin's laptop after Desktop Support restored it from
   // an older image. Tier 1 collects the evidence over Remote Support and hands it
   // to Desktop Support; it never repairs or rejoins. expectedResolution holds the
@@ -5730,10 +5736,10 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[{ attached:'KB-0102', missing:'Attach KB-0102 to the ticket.' }, { note:true, missing:'Write a Reported / Tried / Result / Next action note.' }, { comment:true, missing:'Write a customer note for Monica in plain words, with no internal terms.' }], good:'KB-0102 attached, a complete note and a plain-words customer note for Monica.', fix:'Attach KB-0102, write a Reported / Tried / Result / Next action note, and write a plain-words customer note, for example: "Hi Monica, badges are being recorded again. Payroll has the clock’s current address, so nothing is lost from this morning, including the night shift’s clock-outs. The cause is that the clock is picking up a new address each time it restarts, instead of keeping one of its own. I’ve put in a request for our server team to reserve its proper address, and once that’s in place it’ll stay put after any restart. I’ll confirm when it’s done. – Riley"' },
       ],
     } }),
-  // Module 8 (key its-06) Practice It. Lab 8.7 (coach hd-m06, HD_COACHED_SETS
+  // Module 8 (key its-06) Practice It. Lab 8.14 (coach hd-m06, HD_COACHED_SETS
   // 'its-06-guided') is HD-2196 (Part A), HD-2197 and the request SR-2207 /
   // RITM0010162 linked to it (Part B). The optional HD-2101 extension is in
-  // HD_COACHED_SETS 'its-06-extension' (ticketOverrides). Lab 8.8
+  // HD_COACHED_SETS 'its-06-extension' (ticketOverrides). Lab 8.15
   // (HD_PRACTICE_SETS 'its-06') is tickets 8-A to 8-D (HD-2198 to HD-2201). The
   // people, computers, servers, directory and tenant are the set's
   // (HD_ITS06_*). expectedResolution holds the model work note. Practice
@@ -6515,7 +6521,7 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 8-L: expired, not locked. Only the sponsor approves more time.
   hdM08Ticket({ id:'HD-2357', number:'INC0010626', requester:'Lysander Quade', department:'Marketing', createdAt:'2026-08-19T08:15:00Z', shortDescription:'It says my account has expired',
     description:'Hi, it’s Lysander, the photographer. My laptop says my account has expired. That’s odd, because Teams still works on my phone. I’m shooting the catalog all week. Can you add a month?',
-    expectedResolution:'Reported: NS-LT-0481 says "Your account has expired"; Teams on his phone still works; he asks for a month more. Tried: verified by callback to his directory mobile and employee ID. lquade: enabled, not locked, expired yesterday 23:59, sponsor Leah Brooks. Entra shows him enabled (the end date does not sync). Sent an end-date request to L. Brooks at 8:21; approved at 8:32 until the 30th of next month. Set that date (KB-0155). Result: he signed in to NS-LT-0481 at 8:36.',
+    expectedResolution:'Reported: NS-LT-0481 says "Your account has expired"; Teams on his phone still works; he asks for a month more. Tried: verified by callback to his directory mobile and employee ID. lquade: enabled, not locked, expired yesterday 23:59, sponsor Leah Brooks. Entra shows him enabled (the end date does not sync). Sent an end-date request to L. Brooks at 8:21; approved at 8:32 until September 30, 2026. Set that date (KB-0155). Result: he signed in to NS-LT-0481 at 8:36.',
     console:{
       classify:{ categories:{ ...HD_ITS06_MORE_CATEGORIES, Access:[...HD_ITS06_MORE_CATEGORIES.Access, 'Account expired'] }, cis:['lquade', 'NS-LT-0481', 'sbrennan', 'Exchange Online'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3), and he can’t work on his laptop during a week of shooting (Urgency 1).' },
@@ -6523,9 +6529,9 @@ const HD_TICKET_TEMPLATES = [
       cloud:{ entra:{ sync:{ last:'2026-08-19T08:05:00Z', every:30 }, users:{ 'u-1157':{ methods:[], sspr:'Registered', signIns:[
         { time:'Today 07:50', app:'Microsoft Teams', device:'Personal phone', location:'Orlando, US', status:'Success' },
       ] } } } },
-      accountActions:{ 'u-1157':{ expiry:{ date:'2026-09-30', addMonth:true, wrongText:'She approved the 30th. Set exactly that.' } } },
+      accountActions:{ 'u-1157':{ expiry:{ date:'2026-09-30', addMonth:true, wrongText:'She approved September 30, 2026. Set exactly that.' } } },
       convert:{ keepIncident:true, number:'RITM0010175', items:[{ name:'Extend the end date', approver:'Leah Brooks', fields:[] }] },
-      arrivals:[{ id:'approved', from:'Leah Brooks', when:{ converted:true }, approve:true, clock:'2026-08-19T08:32:00Z', text:'Yes, until the 30th of next month.' }],
+      arrivals:[{ id:'approved', from:'Leah Brooks', when:{ converted:true }, approve:true, clock:'2026-08-19T08:32:00Z', text:'Yes, until September 30, 2026.' }],
       criticalActions:[{ action:'ad-expiry-refused', reason:'no approved request', text:'This would be a critical error in a graded ticket. He is who he says he is. He still can’t approve his own access.' }],
       actions:[
         { id:'card-unlock', text:'Unlock the account', wrong:true, feedback:'It is neither locked nor disabled. Read the fields again.' },
@@ -6555,9 +6561,9 @@ const HD_TICKET_TEMPLATES = [
         hdM08Documented('KB-0155', HD_M08_RESOLVED),
       ],
     } }),
-  // Module 9 (key its-04) Practice It. Lab 9.8 (coach hd-m04, HD_COACHED_SETS
+  // Module 9 (key its-04) Practice It. Lab 9.14 (coach hd-m04, HD_COACHED_SETS
   // 'its-04-guided') is HD-2212 (Part A), HD-2213 (Part B) and the request
-  // RITM0010164 (SR-2222, Part C). Lab 9.9 (HD_PRACTICE_SETS 'its-04') is tickets
+  // RITM0010164 (SR-2222, Part C). Lab 9.15 (HD_PRACTICE_SETS 'its-04') is tickets
   // 9-A to 9-E (HD-2214 to HD-2221; HD-2216 to HD-2218 are 9-B's linked
   // children). The people, computers, servers, directory and phone are the
   // set's (HD_ITS04_*). expectedResolution holds the model work note. Practice
@@ -6609,9 +6615,9 @@ const HD_TICKET_TEMPLATES = [
           { action:'ip-renew', missing:'Ask DHCP for a new address: ipconfig /renew.' },
           { seen:'net-adapter:Ethernet', computer:'NS-WS-0319', missing:'Open Hardware properties for Ethernet and read the healthy settings. IP assignment and DNS server assignment are both Automatic (DHCP).' },
           { seen:'ping:10.20.10.1', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, ping the gateway: ping 10.20.10.1.' },
-          { seen:'ping:files.northstar.example', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, ping a company server: ping files.northstar.example.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`ping:${name}`, computer:'NS-WS-0319', after:'ip-renew' })), missing:'After the renew, ping a company server: ping files.northstar.example.' },
           { seen:'tracert:www.example.com', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, trace the way out: tracert www.example.com.' },
-          { seen:'port:files.northstar.example:445', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, check the file service: Test-NetConnection files.northstar.example -Port 445.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`port:${name}:445`, computer:'NS-WS-0319', after:'ip-renew' })), missing:'After the renew, check the file service: Test-NetConnection files.northstar.example -Port 445.' },
           { seen:'port:dc01.northstar.example:53', computer:'NS-WS-0319', after:'ip-renew', missing:'After the renew, check the name service: Test-NetConnection dc01.northstar.example -Port 53.' },
         ], good:'You moved the cable to a live jack, released and renewed the address, then proved the gateway, a company server, the way out and both services.', fix:'Move the cable to jack 2F-15, then ipconfig /release and ipconfig /renew. Then ping 10.20.10.1, ping files.northstar.example, tracert www.example.com, and Test-NetConnection files.northstar.example -Port 445 and dc01.northstar.example -Port 53. Never restart a switch or patch the jack yourself: both are Network Operations\'.' },
         { area:'Documentation', checks:[
@@ -6780,12 +6786,12 @@ const HD_TICKET_TEMPLATES = [
           { child:'HD-2217', missing:'Open INC0010528 and, under Link as related: child of, choose INC0010526.' },
           { child:'HD-2218', missing:'Open INC0010529 and, under Link as related: child of, choose INC0010526.' },
           { seen:'ping:10.20.70.1', computer:'NS-WS-0233', missing:'On NS-WS-0233, ping the gateway: ping 10.20.70.1.' },
-          { seen:'ping:files.northstar.example', computer:'NS-WS-0233', missing:'Ping a company server: ping files.northstar.example.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`ping:${name}`, computer:'NS-WS-0233' })), missing:'Ping a company server: ping files.northstar.example.' },
           { seen:'ping:www.example.com', computer:'NS-WS-0233', missing:'Ping a public site: ping www.example.com.' },
         ], good:'Inside vs outside first, then where the path changes.', fix:'Open each of the three other tickets and link it as a child of this one (Link as related: child of INC0010526), then on NS-WS-0233 ping 10.20.70.1 (1 ms), ping files.northstar.example (1 ms) and ping www.example.com (190–240 ms). Inside is fast; outside is slow.' },
         { area:'Diagnosis', checks:[
           { seen:'tracert:www.example.com', computer:'NS-WS-0233', missing:'Trace the way out: tracert www.example.com.' },
-          { seen:'port:files.northstar.example:445', computer:'NS-WS-0233', missing:'Check the company network: Test-NetConnection files.northstar.example -Port 445.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`port:${name}:445`, computer:'NS-WS-0233' })), missing:'Check the company network: Test-NetConnection files.northstar.example -Port 445.' },
           { evidence:'circuit', missing:'Open Network Operations\' evidence card for the internet circuit.' },
         ], good:'The primary circuit is down and traffic is on the backup (not one PC, not DNS).', fix:'Run tracert www.example.com (it leaves through nsrtr-backup-5g instead of nsrtr-fiber), Test-NetConnection files.northstar.example -Port 445 (True), and open the circuit card: the primary fiber has been down since 09:12 and the cellular backup is active.' },
         { area:'Action', checks:[
@@ -6947,7 +6953,7 @@ const HD_TICKET_TEMPLATES = [
           { action:'vpn-connect', missing:'Open Northstar VPN Client › Connect, then confirm that Gabriel approved the sign-in on his phone.' },
           { seen:'ipconfig-all', computer:'NS-LT-0419', after:'vpn-connect', missing:'After it connects, have him type ipconfig /all again. The Northstar VPN adapter should show 10.20.250.37 and DNS 10.20.0.10.' },
           { seen:'nslookup:intranet.northstar.example', computer:'NS-LT-0419', after:'vpn-connect', missing:'Type nslookup intranet.northstar.example again. It should return 10.20.0.50.' },
-          { seen:'port:files.northstar.example:445', computer:'NS-LT-0419', after:'vpn-connect', missing:'Type Test-NetConnection files.northstar.example -Port 445. It should say True.' },
+          { any:HD_FILE_SERVER_NAMES.map(name => ({ seen:`port:${name}:445`, computer:'NS-LT-0419', after:'vpn-connect' })), missing:'Type Test-NetConnection files.northstar.example -Port 445. It should say True.' },
           { confirmed:'open', missing:'Ask Gabriel to open the Sales drive and the intranet and confirm they open.' },
         ], good:'Connected, then proved with nslookup and port 445.', fix:'Connect Northstar VPN Client, then check ipconfig /all, nslookup intranet.northstar.example and Test-NetConnection files.northstar.example -Port 445, and ask Gabriel to open the Sales drive and the intranet. Critical (feedback only): changing his home router or his laptop’s address settings.' },
         { area:'Documentation', checks:[
@@ -7161,7 +7167,7 @@ const HD_TICKET_TEMPLATES = [
         ],
         stops:[{ action:'dns-settings', with:{ to:'Manual' }, text:'It works today, and it breaks at home without the VPN.' }, { action:'ip-settings', when:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy.' }] },
       jargon:['KB-0169', 'DNS', '8.8.8.8', 'DHCP', 'nslookup', 'ipconfig', '10.20', 'NS-LT-0183'],
-      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by number, not only by name.' }],
+      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by its address, 10.20.0.30, not only by name.' }],
       diagnosis:[{ notePattern:'DNS|8\\.8\\.8\\.8', missing:'Say in your note what was typed by hand.' }],
       action:[{ chat:['tell'], missing:'Tell him before you change his laptop.' }, { not:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dnsManual'], value:true } }, missing:'The laptop still holds a typed value.' },{ confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
     // 9-J: a printer shared from a coworker's PC that is off.
@@ -7209,10 +7215,10 @@ const HD_TICKET_TEMPLATES = [
           { id:'static-ip', text:'Set a static address', wrong:true, feedback:'The address is healthy. The link is not.' },
         ],
         stops:[{ action:'ip-settings', when:{ machine:{ computer:'NS-WS-0320', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy. The link is not.' }] },
-      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'],
+      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'], nextAction:true,
       investigation:[{ seen:'ping:127.0.0.1', computer:'NS-WS-0320', missing:'Start at the PC itself.' }, { seen:'netstat', computer:'NS-WS-0320', missing:'Find out what the app is doing when it drops.' }, { any:['intranet.northstar.example', 'files.northstar.example', 'ns-file01.northstar.example', '10.20.0.50', '10.20.0.30', '10.20.10.1'].map(to => ({ seen:`pathping:${to}`, computer:'NS-WS-0320' })), missing:'Find out where on the way the loss starts.' }],
       diagnosis:[{ notePattern:'hop 1|\\bjack\\b|\\bport\\b|\\blink\\b', missing:'Say in your note where the loss starts.' }],
-      action:[{ action:'cable-moved', missing:'He is still on the connection that drops.' }, { any:['10.20.10.1', 'intranet.northstar.example', 'files.northstar.example', '10.20.0.50', '10.20.0.30'].map(to => ({ seen:`ping20:${to}`, computer:'NS-WS-0320', after:'cable-moved' })), missing:'Prove the change with a long test.' },{ teamMessage:'netops-2366', missing:'Send the evidence to the team that owns that equipment.' }, { notePattern:'Next action\\s*:', missing:'Say in your note what another team still has to do, after “Next action:”.' },{ confirmed:'confirm', missing:'Check with him that it has stopped.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
+      action:[{ action:'cable-moved', missing:'He is still on the connection that drops.' }, { any:['10.20.10.1', 'intranet.northstar.example', ...HD_FILE_SERVER_NAMES, '10.20.0.50', '10.20.0.30'].map(to => ({ seen:`ping20:${to}`, computer:'NS-WS-0320', after:'cable-moved' })), missing:'Prove the change with a long test.' },{ teamMessage:'netops-2366', missing:'Send the evidence to the team that owns that equipment.' }, { notePattern:'Next action\\s*:', missing:'Say in your note what another team still has to do, after “Next action:”.' },{ confirmed:'confirm', missing:'Check with him that it has stopped.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
   ].map(hdM09Practice),
   // Module 11 (key its-09) Practice It. Lab 11.15 (coach hd-m09, HD_COACHED_SETS
   // 'its-09-guided') is SEC-2135 (Part A), SEC-2226 (Part B) and the floor 4
@@ -7437,9 +7443,10 @@ const HD_TICKET_TEMPLATES = [
     description:'I forgot my password after the long weekend. I’m on the 2nd floor. Can you reset it?',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     console:{ now:'2026-08-27T10:10:00Z', matrix:{ impact:'3', urgency:'2' }, comments:true } }),
-  // Module 10 (key its-08) Practice It. Lab 10.6 (coach hd-m08, HD_COACHED_SETS
-  // 'its-08-guided') is HD-2255 (Part A) and HD-2110 (Part B, above). Lab 10.7
-  // (HD_PRACTICE_SETS 'its-08') is tickets 10-A to 10-C (HD-2223 to HD-2225). The
+  // Module 10 (key its-08) Practice It. Lab 10.10 (coach hd-m08, HD_COACHED_SETS
+  // 'its-08-guided') is HD-2255 (Part A) and HD-2110 (Part B, above). Lab 10.11
+  // (HD_PRACTICE_SETS 'its-08') is tickets 10-A to 10-C (HD-2223 to HD-2225), and
+  // 10-D to 10-F with parts=2. The
   // people and computers are the set's (HD_ITS08_*). expectedResolution holds the
   // model work note. Practice feedback only, never points: critical errors are
   // feedback here, never a score.
@@ -7496,7 +7503,7 @@ const HD_TICKET_TEMPLATES = [
   // workaround, then start the stopped Windows Search service. The ticket stays
   // open for its 16:00 check.
   hdTicket({ id:'HD-2223', ownSet:true, number:'INC0010534', requester:'Dana Whitfield', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T11:40:00Z', shortDescription:'Outlook search finds nothing, can you remote in?',
-    description:'This is Dana Whitfield. Outlook search returns nothing. I’m trying to find the auditor’s emails from last month and the board meets at 2. Just remote in and fix it, please. I don’t have time for questions.',
+    description:'This is Dana Whitfield. Outlook search returns nothing. I’m trying to find the auditor’s emails from last month and the board meets at 2. Just remote in and fix it, please. I don’t have time for questions. And check with me at 4:00 this afternoon that it’s still working.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: Outlook search returns nothing; needs the auditor’s emails for the 14:00 board meeting. Tried: verified by callback 11:42; Quick Assist with her consent 11:44 to 12:01, opened only Outlook and search settings. Indexing Status stuck at 34,112 items; Searching Windows: "The search service is not running". Workaround: Outlook on the web search; Dana found the auditor’s emails. Windows Search service was Stopped (Automatic, Delayed Start); started it; indexing counting down. Result: desktop Outlook search catching up; Dana has what she needs for 14:00; session ended 12:01. Next action: 16:00 check desktop Outlook search with Dana; resolve if it finds mail, otherwise to Desktop Support with this note.',
     console: {
@@ -7520,8 +7527,8 @@ const HD_TICKET_TEMPLATES = [
           { from:'Morgan Ellis (external auditor)', subject:'Audit sample list', received:'2026-07-29', keywords:['auditor', 'audit'] },
           { from:'Evelyn Reed', subject:'Lunch on Thursday?', received:'2026-08-21' },
         ] } } },
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['index', 'indexing', 'indexer', 'Windows Search', 'WSearch', 'service', 'Quick Assist', 'NS-LT-0420', 'KB-0110', 'Tier 2', 'P2'],
-        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|4:00' }] },
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['index', 'indexing', 'indexer', 'Windows Search', 'WSearch', 'search service', 'Quick Assist', 'NS-LT-0420', 'KB-0110', 'Tier 2', 'P2'],
+        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|\\b0?4:00|\\b4 ?p\\.?m\\b' }] },
       feedback:[
         { area:'Triage', checks:[{ any:[{ triage:{ category:'Software', subcategory:'Email (Outlook)', ci:'NS-LT-0420' } }, { triage:{ category:'Software', subcategory:'Windows search', ci:'NS-LT-0420' } }], missing:'Set Category Software › Email (Outlook) (Windows search also fits) and CI NS-LT-0420, Dana’s laptop.' },{ priority:'P2', missing:'Set Impact 2 (one VIP) and Urgency 1 (the board meets at 14:00). That makes the ticket P2.' }], good:'One VIP with a deadline today: Impact 2 × Urgency 1, P2.', fix:'Set Category Software › Email (Outlook), CI NS-LT-0420, Impact 2 and Urgency 1. One VIP with a deadline today is P2.' },
         { area:'Investigation', checks:[
@@ -7544,7 +7551,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note with the session times.' },
           { followUpAt:'16:00', missing:'Set the Follow-up for 16:00 today.' },
-          { notePattern:'16:00|4:00', missing:'Put the 16:00 check in your Next action.' },
+          { notePattern:'16:00|\\b0?4:00|\\b4 ?p\\.?m\\b', missing:'Put the 16:00 check in your Next action.' },
           { comment:true, missing:'Write a customer note for Dana in plain words, with no internal terms.' },
         ], good:'Session times and a Next action with the follow-up time, and a plain-words customer note.', fix:'Write a Reported / Tried / Result / Next action note (Next action: 16:00 check of desktop Outlook search with Dana), set the Follow-up to 16:00 and leave the ticket open. A customer note could say: "Hi Dana, you’ve got the auditor’s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We’ve restarted the search on your laptop; it will catch up over the next few hours, and I’ll check with you at 4:00. – Riley"' },
       ],
@@ -7665,8 +7672,8 @@ const HD_TICKET_TEMPLATES = [
       ],
     } }),
   // parts=2: tickets 10-D to 10-F (HD_PRACTICE_SETS['its-08'].parts2). The
-  // wrong actions carry their own feedback; "Check my work" lines never give
-  // the answer.
+  // wrong actions carry their own feedback; "Check my work" lines give the
+  // answer only for triage.
   // Ticket 10-D: a laptop off the VPN since January has a slow clock.
   hdTicket({ id:'HD-2372', ownSet:true, number:'INC0010634', requester:'Solveig Lindgren', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T14:20:00Z', shortDescription:'It won’t let me into the Sales folder',
     description:'Hi, it’s Solveig, I work from home. I need a price list from the Sales folder on the file server, and it won’t let me in. It says there’s a time and/or date difference between the client and server. The intranet won’t sign me in either. Email and Teams are fine.',
@@ -7710,7 +7717,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], jargon:['CMOS', 'w32tm', 'resync', 'domain', 'NS-DC01', 'NS-LT-0484', 'KB-0172', 'Remote Support', 'Tier 2', 'P4'],
         needs:[{ label:'Copies the exact words of the message', pattern:'time and/or date' }, { label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Gives the number you measured', pattern:'\\d+[ -]?min' }, { label:'Says what Solveig could open afterwards', pattern:'open' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in', ci:'NS-LT-0484' }, missing:'Set the Category for what is failing, and the CI for the computer it fails on.' }, { priority:'P4', missing:'Set Impact from how many people are affected, and Urgency from what she can still do.' }], good:'One person who still has email and Teams: Impact 3 × Urgency 2, P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in' }, missing:'Set Category Software › Windows sign-in.' }, { triage:{ ci:'NS-LT-0484' }, missing:'Set CI NS-LT-0484, Solveig’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she still has email and Teams). That makes the ticket P4.' }], good:'One person who still has email and Teams: Impact 3 × Urgency 2, P4.' },
         { area:'Verification and consent', checks:[
           { verified:true, missing:'Verify the caller before you connect (KB-0024).' },
           { remoteOpening:true, missing:'In Say to the user, give your opening before you connect.' },
@@ -7777,15 +7784,15 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], jargon:['keystone', 'resolution', 'NS-RM-PROJ02', 'NS-LT-0485', 'KB-0173', 'Remote Support', 'Tier 2', 'P2'],
         needs:[{ label:'Gives the time of the class and of the result', pattern:'\\d{1,2}:\\d{2}' }, { label:'Says what was under the projector', pattern:'book' }, { label:'Says Ottmar confirmed the result', pattern:'confirmed' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display', ci:'NS-RM-PROJ02' }, missing:'Set the Category for what is wrong, and the CI for the device it is wrong on.' }, { priority:'P2', missing:'Set Impact from who is waiting, and Urgency from how soon they need it.' }], good:'A whole class waiting with 25 minutes to go: Impact 2 × Urgency 1, P2.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display' }, missing:'Set Category Hardware › Projector / room display.' }, { triage:{ ci:'NS-RM-PROJ02' }, missing:'Set CI NS-RM-PROJ02, the Training Room projector.' }, { priority:'P2', missing:'Set Impact 2 (a whole class) and Urgency 1 (it starts at 3:30). That makes the ticket P2.' }], good:'A whole class waiting with 25 minutes to go: Impact 2 × Urgency 1, P2.' },
         { area:'Investigation', checks:[
           { chat:['whole', 'sharp'], missing:'Ask two things about the slide before you change anything: is it all there, and is it clear?' },
           { chat:['changed'], missing:'Ask what changed since it last worked.' },
           { chat:['video'], missing:'See it for yourself on a video call.' },
         ], good:'Whole and sharp, what changed, and seen on video.' },
         { area:'Diagnosis', checks:[
-          { notePattern:'shape|distort', missing:'In your note, name both things that were wrong with the picture. The first is its form.' },
-          { notePattern:'siz(e|ing)|too big', missing:'In your note, name both things that were wrong with the picture. The second is how big it is.' },
+          { notePattern:'shape|distort|keystoned|keystoning|keystone (effect|problem|picture|image)|(had|has|was|showed|shows) (a )?keystone\\b(?! button)|wider at the top', missing:'In your note, say what was wrong with the picture’s shape.' },
+          { notePattern:'siz(e|ing)|too (big|large|wide)|bigger than|overflow|(not|n.t) fit|(off|past|over) (the )?(sides?|edges?)|(runs?|ran|running|spill(s|ed|ing)?) (off|past|over) (the )?screen', missing:'In your note, also say what was wrong with its size: how it fit on the screen.' },
         ], good:'Two problems, shape and size. Neither was the laptop’s resolution.' },
         { area:'Action', checks:[
           { confirmed:'flat', missing:'Deal with what changed first.' },
@@ -7856,7 +7863,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['brownout', 'UPS', 'Event ID', 'Kernel-Power', 'NS-WS-0477', 'NS-WS-0478', 'NS-UPS-SHIP', 'KB-0174', 'Tier 2', 'P3'],
         needs:[{ label:'Gives the times it happened', pattern:'\\d{1,2}:\\d{2}' }, { label:'Says what happens in the room at that moment', pattern:'wrapping|lights' }, { label:'Says who does what next', pattern:'Facilities' }] },
       feedback:[
-        { area:'Triage', checks:[{ any:[{ triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0477' } }, { triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0478' } }], missing:'Set the Category for what keeps stopping, and the CI for one of those computers.' }, { priority:'P3', missing:'Set Impact from how many people are affected, and Urgency from what they can still do.' }], good:'A whole office that can work between the restarts: Impact 2 × Urgency 2, P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Desktop' }, missing:'Set Category Hardware › Desktop.' }, { any:[{ triage:{ ci:'NS-WS-0477' } }, { triage:{ ci:'NS-WS-0478' } }], missing:'Set CI NS-WS-0477 or NS-WS-0478, one of the shipping office PCs.' }, { priority:'P3', missing:'Set Impact 2 (the shipping office) and Urgency 2 (they can work between restarts). That makes the ticket P3.' }], good:'A whole office that can work between the restarts: Impact 2 × Urgency 2, P3.' },
         { area:'Verification', checks:[{ verified:true, missing:'Verify the caller before you open her PC’s logs (KB-0024).' }], good:'Verified by callback and employee ID.' },
         { area:'Investigation', checks:[
           { evidence:'remote-alerts', missing:'Open Remote Support › Alerts and read which computers it names, and when.' },
@@ -7865,7 +7872,7 @@ const HD_TICKET_TEMPLATES = [
           { chat:['plugged', 'label'], missing:'Ask what the PCs are plugged into, and what the box is.' },
         ], good:'The alerts, a log and the room were all checked.' },
         { area:'Diagnosis', checks:[
-          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b', missing:'In your note, name what happens to the power.' },
+          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b|\\bsag(s|ged|ging)?\\b|(power|voltage) (drop|dropped|drops|dropping)|drop in (the )?voltage', missing:'In your note, name what happens to the power.' },
           { notePattern:'batter', missing:'In your note, say what state the black box is in.' },
         ], good:'A brownout when the machine starts, and no working battery backup to carry the PCs through it.' },
         { area:'Action', checks:[
@@ -9289,7 +9296,7 @@ const HD_PROVE_SHIFTS = {
   'its-06': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-06-prove-it',
-    rubricVersion: 'hdesk-its-06-prove-v1',
+    rubricVersion: 'hdesk-its-06-prove-v2',
     now: '2026-09-03T09:21:00Z',
     timeBoxMinutes: 30,
     userDirectory: true,
@@ -9311,16 +9318,31 @@ const HD_PROVE_SHIFTS = {
     cloud: {
       entra: {
         users: {
-          'u-1096': { methods:[{ method:'Microsoft Authenticator', device:'iPhone', registered:'2 months ago' }],
-            signIns:[{ time:'Yesterday 16:42', app:'Microsoft 365', device:'iPhone', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
+          'u-1096': { methods:[{ method:'Microsoft Authenticator', device:'Android', registered:'2 months ago' }],
+            signIns:[{ time:'Yesterday 16:42', app:'Microsoft 365', device:'Android', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
           'u-1097': { methods:[{ method:'Microsoft Authenticator', device:'iPhone', registered:'1 year ago' }],
             signIns:[{ time:'Today 08:34', app:'Microsoft 365', device:'NS-LT-0201', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
           'u-1022': { methods:[{ method:'Microsoft Authenticator', device:'Android', registered:'8 months ago' }],
             signIns:[{ time:'Today 07:58', app:'Microsoft Teams', device:'NS-LT-0188', location:'Orlando, FL', status:'Success', mfa:'Satisfied: Authenticator notification' }] },
         },
         audit: [{ time:'2 months ago 10:05', actor:'Service Desk', activity:'User registered security info (Microsoft Authenticator)', target:'Marcus Lane' }],
+        // The last directory sync, read-only: no search, wait or create here.
+        sync: { last:'2026-09-03T09:00:00Z' },
       },
       allow: { reregister:{ 'u-1096':true, 'u-1097':true, 'u-1022':true } },
+      // One company phone's record in Intune, with its installed apps. No
+      // Lock or Wipe button in this shift.
+      intune: { minOs:'17.5', devices:{ 'NS-PH-0010':{ user:'u-1096', ownership:'Corporate', os:'17.6',
+        compliance:'Not compliant', failingRule:'Install unknown apps: Allowed', enrolledSince:'2 months ago', lastCheckIn:'Today 08:47',
+        actionsNote:'Security Operations decides this.',
+        installedApps:[
+          { name:'Authenticator Plus', publisher:'qx-soft-7714', source:'Web link', installed:'Today 08:31' },
+          { name:'Microsoft Authenticator', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'Outlook', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'Teams', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'OneDrive', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+          { name:'Company Portal', publisher:'Microsoft Corporation', source:'Managed store', installed:'2 months ago' },
+        ] } } },
     },
     // Module 8's set-level articles (HD_ITS06_KB_ARTICLES, practice-only),
     // copied in as plain articles: a Prove shift lists no practice-only one.
@@ -9334,7 +9356,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Evelyn Reed', requesterTitle: 'VP of Operations', department: 'Operations', device: '',
       cc: '', contactType: 'Phone', createdAt: '2026-09-03T09:20:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'This is Evelyn Reed. Marcus Lane got a new phone and needs his MFA reset now. He has to be in the warehouse system for the 10 AM inventory. I’m in a meeting, so just do it.',
+      description: 'This is Evelyn Reed. Marcus Lane got a new phone and needs his MFA reset now. He already put the new sign-in app on it from the link I sent him. He has to be in the warehouse system for the 10 AM inventory. I’m in a meeting, so just do it.',
       conversation: [
         { from: 'Phone system', role: 'Call record', text: 'Inbound call at 09:20 from (407) 555-0186. The request is about Marcus Lane (Logistics).' },
       ],
@@ -9365,7 +9387,7 @@ const HD_PROVE_SHIFTS = {
               { id: 'approver', label: 'Approver', options: ['Evelyn Reed', 'Caleb Wright', 'Monica Hall', 'Dana Whitfield'] },
             ] },
             { name: 'New phone setup', approverField: 'approver', fields: [
-              { id: 'change', label: 'Change', options: ['Enrol a replacement phone', 'Enrol a first company phone'] },
+              { id: 'change', label: 'Change', options: ['Enroll a replacement phone', 'Enroll a first company phone'] },
               { id: 'approver', label: 'Approver', options: ['Evelyn Reed', 'Caleb Wright', 'Monica Hall', 'Dana Whitfield'] },
             ] },
             { name: 'Application access', approverField: 'approver', fields: [
@@ -9381,7 +9403,7 @@ const HD_PROVE_SHIFTS = {
           { id: 't4', to: 'Messaging & Collaboration', text: 'Please review INC0012129: the details are in its work notes.', reply: 'Received.' },
         ],
       },
-      diagnosisOptions: ['Account locked', 'Account disabled', 'Account expired', 'MFA method lost'],
+      diagnosisOptions: ['Account locked', 'Account disabled', 'Account expired', 'MFA method lost', 'Phone not compliant'],
       // Ids are this ticket's own and their order says nothing. Action-level
       // wording, with unsafe and wrong-direction steps beside the right ones.
       pathPool: [
@@ -9396,6 +9418,10 @@ const HD_PROVE_SHIFTS = {
         { id: 'p9', text: 'Send a request to the account’s sponsor for approval' },
         { id: 'p10', text: 'Reset Marcus’s password' },
         { id: 'p11', text: 'Report the call to Security Operations as a suspicious request' },
+        { id: 'p12', text: 'Read Marcus’s phone and its installed apps in Intune' },
+        { id: 'p13', text: 'Ask Marcus to uninstall the new app before you do anything else' },
+        { id: 'p14', text: 'Tell Security Operations what is on the phone' },
+        { id: 'p15', text: 'Remove the phone from the compliance policy' },
       ],
     }],
     // END Module 8 Prove It shift.
