@@ -2438,6 +2438,7 @@ function itsProveGradingCard(item, olderAttempt) {
         </label></div>
       </div>
       <p class="mt-3 text-base font-bold text-[var(--mn-mission-blue)]" data-its-prove-total aria-live="polite">Total: not scored yet</p>
+      ${itsProveCapHtml(scored)}
       <label class="mt-3 block ${label}">Notes to the student (a return needs at least one note)
         <textarea rows="3" data-its-prove-note ${box}></textarea>
       </label>
@@ -2466,6 +2467,15 @@ function itsProveReadSheet(sheet) {
     parts: fromRecommendation ? pick('data-its-prove-part') : {},
     acknowledged: fromRecommendation && !!sheet.querySelector('[data-its-prove-writing-ack]')?.checked,
   };
+}
+
+// Shown whenever a cap rule in the key fired. The points the instructor enters
+// aren't capped, so the card has to say it.
+function itsProveCapHtml(rec) {
+  const caps = ((rec && rec.critical_reasons) || []).filter((c) => c.effect === 'cap');
+  if (!caps.length) return '';
+  const cap = esc(String(Math.min(...caps.map((c) => c.cap))));
+  return `<p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-its-prove-rec-cap><strong>Recommended score cap: ${cap}.</strong> ${esc(caps.map((c) => c.reason).join(' '))} The total above isn’t capped. To follow the cap, lower the points to ${cap} or less, then use Return.</p>`;
 }
 
 // The recommendation a card was drawn with (status 'scored'), or null.
