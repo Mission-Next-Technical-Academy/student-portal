@@ -250,7 +250,7 @@ const ITS04_PLAYER = {
         '✗ 5 GHz — Both versions already use it.'),
       its04Q('Why might a wider channel be a poor choice in a crowded building?',
         '✓ It overlaps the neighbors more — A wider channel takes more of the shared air.',
-        '✗ It reaches far less than a narrow one — Reach depends on the band. Think about the space a wide channel takes up.',
+        '✗ It reaches far less than a narrow one — A wider channel cuts reach only a little. Think about the space it takes up.',
         '✗ It works only with Bluetooth — Channel width is a Wi-Fi setting.')),
     },
     {
@@ -706,7 +706,7 @@ const ITS04_PARTS = {
   whose() {
     return its04Kit().sorter('whose', 'Try it: whose is it?', [
       ['One account works at every desk', 'Domain', 'A domain controller checks it.'],
-      ['The shared printer stops when Sam’s PC is off', 'Workgroup', 'The printer lives on one person’s PC.'],
+      ['Each PC asks for its own user name and password', 'Workgroup', 'No server checks the sign-in, so each PC does it itself.'],
       ['About shows northstar.example', 'Domain', 'That is the domain’s name.'],
       ['A dentist’s office with four PCs and no server', 'Workgroup', 'Each PC keeps separate accounts.'],
     ], [['Domain', 'Domain'], ['Workgroup', 'Workgroup']]);
