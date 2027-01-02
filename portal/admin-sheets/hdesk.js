@@ -39,7 +39,7 @@
     // Module 6 (key its-07), from 2026-11-24: Lab 6.13 is HD-2176 and, since
     // 2026-12-29, HD-2312 (Part B) and HD-2313 (Part C).
     'lab-its-07-app-cert': ['HD-2176', 'HD-2312', 'HD-2313'],
-    // Module 10 (key its-08), from 2026-11-27: Lab 10.6 is HD-2255 (Part A,
+    // Module 10 (key its-08), from 2026-11-27: Lab 10.10 is HD-2255 (Part A,
     // Quick Assist) and HD-2110 rewritten (Part B, Remote Support).
     'lab-its-08-unfamiliar-problems': ['HD-2255', 'HD-2110'],
     // Module 11 (key its-09), from 2026-11-29: Lab 11.15 is SEC-2135 (Part A),
@@ -82,7 +82,7 @@
     'lab-its-07-practice-tickets': 'Module 6 · Lab 6.14 · Practice tickets (not graded)',
     'lab-its-07-prove-it': 'Module 6 · Prove It: Independent Ticket',
     'lab-its-08-unfamiliar-problems': 'Module 10 · Two remote sessions',
-    'lab-its-08-practice-tickets': 'Module 10 · Lab 10.7 · Practice tickets (not graded)',
+    'lab-its-08-practice-tickets': 'Module 10 · Lab 10.11 · Practice tickets (not graded)',
     'lab-its-08-prove-it': 'Module 10 · Prove It: Independent Ticket',
     'lab-its-09-security-incidents': 'Module 11 · Report it, lock it, run the major incident',
     'lab-its-09-practice-tickets': 'Module 11 · Lab 11.16 · Practice tickets (not graded)',
@@ -555,15 +555,15 @@
       prompt: 'Lab 9.14 Part C, the request: a new starter’s laptop NS-LT-0416 for Kenji Watanabe, approved by Monica Hall. Look for: company DNS checked (ipconfig /all, nslookup northstar.example), the join with the provisioning account into OU=Logistics,OU=Workstations, the restart, gpupdate /force, the computer object read in Active Directory, a close note and the request closed.' },
     'HD-2360': { articles: ['KB-0166'], questions: ['drive'],
       prompt: 'Lab 9.14 Part D. Look in the ticket history and the note for: ping 127.0.0.1, the domain read on About, drive R: mapped, NS-PUR-LJ01 connected, the label printer’s own cable with a static address and no gateway, the firewall change, the hidden Wi-Fi and the visitor Wi-Fi with their profiles, the proxy tried and turned off, Cellular, the VPN, and Calista opening drive R from Lakeland.' },
-    // Module 10 Lab 10.6 (from 2026-11-27). Part A: Marisol's headset after
+    // Module 10 Lab 10.10 (from 2026-11-27). Part A: Marisol's headset after
     // docking, over Quick Assist, on HD-2255. Part B: Sofia's laptop that won't
     // sign in after a restore, over Remote Support, handed to Desktop Support on
     // HD-2110 (it ends Escalated, not Resolved). The session asks are not chat
     // questions, so none is listed.
     'HD-2255': { articles: [], questions: [],
-      prompt: 'Lab 10.6 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the customer note should have no internal terms.' },
+      prompt: 'Lab 10.10 Part A. Look in the ticket history for the session: Marisol verified (KB-0024), the Quick Assist code, her Allow for full control, the session log line with its start and end, the sound output changed from Monitor speakers to Headset Earphone, and the end of the session. The note should give the session times; the customer note should have no internal terms.' },
     'HD-2110': { articles: ['KB-0095'], questions: [], expectedStatus: 'Escalated',
-      prompt: 'Lab 10.6 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
+      prompt: 'Lab 10.10 Part B. Look in the ticket history for: Sofia verified, Quick Assist refused (nobody signed in), a Remote Support request she allowed at the sign-in screen (never Connect without asking), the command console lines on NS-LT-0131 in order (ping NS-DC01, nslookup northstar.example, w32tm /query /status, w32tm /resync, Test-ComputerSecureChannel), WO-3308, the computer object read in Active Directory, KB-0095, the message to Desktop Support and the ticket assigned there. No repair or rejoin line. The note should have Reported, Tried, Result and Next action.' },
     // Module 11 Lab 11.15 (from 2026-11-29). Part A: Grace's reported phish on
     // SEC-2135. Part B: Andre's stolen phone on SEC-2226. Both end handed to
     // Security Operations (SOC), not Resolved. Part C: the floor 4 major
@@ -590,7 +590,7 @@
     const work = ticket && ticket.console ? ticket.console : null;
     const has = Boolean(work);
     const comments = has && Array.isArray(ticket.customerComments) ? ticket.customerComments.filter((comment) => comment && comment.text) : [];
-    // A ticket with no chat questions (Lab 9.14 Part C, Lab 10.6, the Lab 11.15
+    // A ticket with no chat questions (Lab 9.14 Part C, Lab 10.10, the Lab 11.15
     // children) shows no question row and no "0 of 0" check.
     const asks = spec.questions.length > 0;
     return [
@@ -770,11 +770,13 @@
   // Module 4's Guided Lab (from 2026-12-28): Parts C and D run on the Training
   // Bench and have no ticket, so result.parts is their record. Module 7's
   // Part D (from 2026-12-30) is the same, in the Training Domain, and so is
-  // Module 9's Part E (from 2026-12-30), on the Training Router.
+  // Module 9's Part E (from 2026-12-30), on the Training Router, and Module
+  // 10's Part C (from 2026-12-30), on the Practice Connections screen.
   const NO_TICKET_PARTS = {
     'lab-its-02-device-manager': 'Parts C and D are hands-on work on the Training Bench. They have no ticket.',
     'lab-its-05-server-ad': 'Part D is hands-on work in the Training Domain. It has no ticket.',
     'lab-its-04-connectivity': 'Part E is hands-on work on the Training Router. It has no ticket.',
+    'lab-its-08-unfamiliar-problems': 'Part C is hands-on work on the Practice Connections screen. It has no ticket.',
   };
   function partsSections(key, result) {
     if (!NO_TICKET_PARTS[key] || !Array.isArray(result.parts)) return [];
