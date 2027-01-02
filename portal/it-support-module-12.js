@@ -391,7 +391,7 @@ const ITS12_CORE1 = its12Check('Readiness Check: Core 1', [
   ]],
   ['5.4', 'A user calls right after spilling water on his company laptop. It is still on and still working. What do you tell him to do first?', 0, [
     ['Shut it down and unplug it now', 'Power and liquid together are what ruin the parts.'],
-    ['Save his work, then test every key', 'Each minute it stays on adds to the damage.'],
+    ['Save his work, then test every key', 'Typing on a wet keyboard can push liquid further in.'],
     ['Use a hair dryer on the keyboard', 'Heat can harm parts and push water deeper.'],
     ['Wait and call back if something fails', 'Liquid damage can show up days later.'],
   ]],
@@ -427,7 +427,7 @@ const ITS12_CORE1 = its12Check('Readiness Check: Core 1', [
   ]],
   ['3.5', 'A desktop’s ATX board has failed. The only replacement in stock is a microATX board for the same processor. Will it go in the same case?', 0, [
     ['Yes, a smaller board fits a larger case', 'Cases made for ATX also have the mounting holes for microATX.'],
-    ['No, the case must match the board’s size exactly', 'A case can be larger than its board.'],
+    ['No, the case must match the board’s size exactly', 'The mounting holes decide the fit, not an exact match in size.'],
     ['Only if the power supply is replaced too', 'Both sizes use the same main power connector.'],
     ['Only if the processor is changed for a smaller one', 'The processor must fit the socket, and here it does.'],
   ]],
@@ -563,7 +563,7 @@ const ITS12_CORE2 = its12Check('Readiness Check: Core 2', [
   ['1.11', 'On a train with no signal, a user edits a presentation. It is in her OneDrive, set to “Always keep on this device”. What happens when she reaches the office and joins Wi-Fi?', 1, [
     ['Her changes are lost', 'They were saved on the laptop.'],
     ['OneDrive uploads her changes by itself', 'It syncs as soon as it has a connection.'],
-    ['She must email the file to herself', 'The sync does this work for her.'],
+    ['She must email the file to herself', 'An emailed copy doesn’t update the file in OneDrive.'],
     ['The file is removed from her laptop', 'She chose to keep it there.'],
   ]],
   ['2.6', 'You have cleaned a home-office PC twice, with updated tools and a scan outside Windows. The same malware is back again. What is the next step?', 0, [
@@ -698,7 +698,7 @@ const ITS12_JOB = its12Check('Readiness Check: On-the-Job Skills', [
   ['C5', 'You need to restart a user’s PC during a remote session. What do you do first?', 1, [
     ['Restart it quickly', 'She could lose work.'],
     ['Ask her to save her work and agree', 'A restart closes everything she has open.'],
-    ['Restart it after she leaves her desk', 'She must know and agree.'],
+    ['Restart it after she leaves her desk', 'With her away, she can’t tell you what is still open.'],
     ['Close her programs for her', 'You may close something she hasn’t saved.'],
   ], '10.1'],
   ['C1', 'Mia started yesterday. Her account is enabled, not locked and her password is fine, but she can’t open the HR share her teammates use. What is most likely?', 0, [
@@ -722,14 +722,14 @@ const ITS12_JOB = its12Check('Readiness Check: On-the-Job Skills', [
   ['C4', 'A new starter’s account exists in Active Directory, and Microsoft 365 doesn’t show it yet. It was made five minutes ago. What is most likely?', 0, [
     ['The next directory sync hasn’t run', 'New accounts reach the cloud at the next sync.'],
     ['Her laptop needs a new battery', 'The account doesn’t depend on her laptop.'],
-    ['She typed the wrong password', 'The account isn’t there to sign in to yet.'],
+    ['She typed the wrong password', 'Nothing says that anyone has tried to sign in.'],
     ['Microsoft 365 is down for everyone', 'Her coworkers are working in it.'],
   ], '8.3'],
   ['C9', 'Four tickets arrive at once. Which do you work first?', 2, [
     ['One user can’t change their desktop background', 'One person, cosmetic, nothing blocked.'],
     ['A request for a second monitor', 'A request, not something broken.'],
     ['Customer Service’s phone queue system is down for the whole team at 9:00', 'A whole team unable to take customer calls is the highest impact and the most urgent of the four.'],
-    ['One user says Excel is slow', 'One person, with a workaround.'],
+    ['One user says Excel is slow', 'One person, and Excel still runs.'],
   ], '2.2'],
   ['C2', 'A laptop has a 10.20 address and a gateway, and `ping` to the gateway and to 8.8.8.8 both reply, but no website opens by name. Which command confirms the likely cause?', 1, [
     ['`ipconfig /release`', 'Releasing the address takes the laptop off the network without testing anything.'],
@@ -897,7 +897,7 @@ const its12Learn = HdeskLearn.register({
   },
   state: { id: ITS12_STATE_ID, load: its12Load, save: its12Save, get: () => its12State },
   // Lesson 12.1 grew from one page to five.
-  newPages: { 1: { before: '2026-12-31', text: 'This lesson has four new pages.' } },
+  newPages: { 1: { before: '2027-01-03', text: 'This lesson has four new pages.' } },
 });
 // A saved "done" from elsewhere (itsReadingSet) redraws Module Home.
 itsReadingsRegister('its-12', () => its12Learn.user, () => its12Learn.refreshHome());

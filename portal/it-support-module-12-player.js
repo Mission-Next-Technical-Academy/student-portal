@@ -153,7 +153,7 @@ const ITS12_READINGS = [
             ['“I bought more memory”', 'DDR4 and DDR5 don’t mix. Laptops use the small size', 'Check the model’s memory type before it is ordered', 'Lessons 4.4 and 4.10'],
             ['“The new board is smaller than the old one”', 'A microATX board fits an ATX case', 'Check the socket and the maker: Intel or AMD', 'Lesson 4.9'],
             ['“Which drive is fastest?”', 'NVMe on M.2, then SATA SSD, then hard drive', 'Check that the slot takes NVMe', 'Lessons 4.4 and 4.10'],
-            ['“We can’t lose this data”', 'RAID 1, 5, 6 or 10. Never RAID 0', 'Count how many drives may fail', 'Lesson 4.4'],
+            ['“We can’t lose this data”', 'RAID 1, 5, 6 or 10. Never RAID 0', 'Count how many drives may fail. **New here:** RAID isn’t a backup, so back up too', 'Lesson 4.4'],
           ]),
           its12Group(ITS12_HEAD_TICKET, 'Power and printers', [
             ['It switches off under heavy load', 'Heat, or too small a power supply', 'Check the vents and fans, then the wattage', 'Lessons 4.10 and 10.3'],
@@ -230,7 +230,7 @@ const ITS12_READINGS = [
           options: [
             ['On the stolen laptop', 'The laptop only showed the desktop’s picture.'],
             ['On the company’s server', 'The desktop and its files run there. She can open them from another device.'],
-            ['Nowhere, because a virtual desktop keeps nothing', 'It works like a real desktop and keeps her files.'],
+            ['Nowhere, because a virtual desktop keeps nothing', 'Many virtual desktops keep a user’s files between sign-ins.'],
           ],
         },
         more: [{
@@ -244,7 +244,7 @@ const ITS12_READINGS = [
         }],
       },
       {
-        // Today's Lesson 12.1, word for word, with its 12-row table in three groups.
+        // Today's Lesson 12.1, word for word, with its 12-row table in three groups (the degraded-array row reworded).
         title: 'Hardware and Network Troubleshooting (5.0)',
         blocks: [
           { p: 'Core 1 5.1 to 5.6 · 28% of the exam' },
@@ -272,7 +272,7 @@ const ITS12_READINGS = [
           ]),
           its12Group(['Symptom', 'Likely cause', 'Tier 1 first action', 'Taught in'], 'Drives, Screens and Batteries', [
             ['Clicking drive, S.M.A.R.T. warning, slow file access', 'Failing drive', '**Back up first**; escalate the replacement', 'Modules 3 and 5'],
-            ['RAID “degraded” or one disk “failed”', 'One disk in the array failed', 'Escalate now: the array has no more protection until it’s replaced', 'Module 4'],
+            ['RAID “degraded” or one disk “failed”', 'One disk in the array failed', 'Escalate now: until it’s replaced, the array has less protection or none', 'Module 4'],
             ['“No signal”, fuzzy or cut-off picture', 'Wrong input, cable, display mode, resolution', 'Input source, cable, Win + P, native resolution', 'Modules 4 and 10'],
             ['Dim screen, flicker, dead pixels, touch in the wrong place', 'Backlight, cable or refresh rate, panel, digitizer', 'Test an external display; escalate the hardware', 'Module 4'],
             ['Battery drains fast, phone hot, swollen case', 'An app draining it, battery wear; swelling is a hazard', 'Check battery use by app and battery health; **swelling: power off, don’t charge**', 'Module 4'],
@@ -375,7 +375,7 @@ const ITS12_READINGS = [
           ],
         },
         check: {
-          q: 'You run `robocopy` with `/MIR` from a user’s folder to a backup drive. The drive also holds a folder of her old photos. What happens to them?',
+          q: 'You run `robocopy` with `/MIR` from a user’s folder straight to the top level of a backup drive, not to a folder of its own. The drive also holds a folder of her old photos. What happens to them?',
           answer: 1,
           options: [
             ['They are copied to her PC', 'The copy goes one way.'],
@@ -410,8 +410,8 @@ const ITS12_READINGS = [
           its12Group(ITS12_HEAD_TICKET, 'Someone is trying to get in', [
             ['A sign-in prompt she didn’t start', 'Someone has her password', 'She denies it. Verify her, reset the password, tell Security Operations', 'Lesson 11.3'],
             ['A call from “IT” asks for a code', 'Vishing', 'Hang up, and report it', 'Lessons 11.2 and 11.8'],
-            ['An email from “the CEO” wants gift cards', 'Whaling, or business email compromise', 'Don’t reply. Report it as phishing', 'Lessons 11.2 and 11.8'],
-            ['A stranger holds the door with full hands', 'Tailgating', 'Walk him to reception', 'Lessons 11.2 and 11.6'],
+            ['An email from “the CEO” wants gift cards', 'Business email compromise (BEC)', 'Don’t reply. Report it as phishing', 'Lessons 11.2 and 11.8'],
+            ['A stranger with full hands asks you to hold the door', 'Tailgating', 'Don’t let him in on your badge. Offer to call reception', 'Lessons 11.2 and 11.6'],
           ]),
           its12Group(ITS12_HEAD_TICKET, 'Something is already wrong', [
             ['Files have new names, and a note asks for money', 'Ransomware', 'Take the PC off the network, then call Security Operations', 'Lessons 6.5 and 6.7'],
@@ -483,7 +483,7 @@ const ITS12_READINGS = [
           { note: { title: 'On the Exam', text: 'The exam says **Applications crashing**, **Degraded performance**, **Time drift** and **Slow profile load**. Users say “it closes by itself”, “it’s slow”, “the clock is wrong” and “it sits at Welcome”.' } },
         ],
         first: {
-          story: 'Four programs have crashed on one PC since last night’s Windows update. The same programs run well on every other PC.',
+          story: 'Four programs have crashed on one PC since it got a Windows update last night. The same programs run well on every other PC, and none of those got the update.',
           choices: [
             ['Reset this PC', 'Not first.', 'It is the last rung, and it isn’t yours to decide.'],
             ['Remove last night’s update', 'Right.', 'It is the thing that changed, and it can be put back.'],
