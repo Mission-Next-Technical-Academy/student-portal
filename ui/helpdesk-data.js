@@ -1189,18 +1189,22 @@ const HD_M09_COMPUTERS = [
 const HD_M09_CATEGORIES = { ...HD_ITS04_CATEGORIES, Hardware:[...HD_ITS04_CATEGORIES.Hardware, 'Printer'] };
 // One 9-F to 9-K ticket from its own facts. impact is [Impact, Urgency];
 // confirm is [the action it waits for, the question, the reply after it].
-function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, investigation, diagnosis, action }) {
+function hdM09Practice({ id, number, requester, department, createdAt, shortDescription, description, expectedResolution, category = 'Network', subcategory, priority, cis, contactType, impact, article, style, caller, confirm, machines, console:more, jargon, nextAction, investigation, diagnosis, action }) {
   const questions = caller.map(([key, text, reply, more]) => ({ id:key, text, reply, ...more }));
   // confirm: [an action id, or the machine value that means it works; question; yes]
   if (confirm) questions.push({ id:'confirm', text:confirm[1], confirms:true, ...(typeof confirm[0] === 'string' ? { reply:confirm[2], replyBefore:'Not yet.', afterAction:confirm[0] } : { reply:'Not yet.', replyWhen:[{ when:{ machine:confirm[0] }, reply:confirm[2] }] }) });
+  // Category and configuration item each have their own line, so the student knows which to change.
+  const feedback = hdIts05Areas(article, { category, subcategory }, priority, { investigation, diagnosis, action });
+  feedback[0].checks[0].missing = 'Check the category and subcategory.';
+  feedback[0].checks.splice(1, 0, { triage:{ ci:cis[0] }, missing:'Check the configuration item: the device this ticket is about.' });
   return hdTicket({ id, ownSet:true, number, requester, department, category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt, shortDescription, description,
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[], expectedResolution,
     console:{ now:createdAt, matrix:{}, classify:{ categories:HD_M09_CATEGORIES, cis, preset:{ contactType } },
       priorityCoach:{ impact:impact[0], urgency:impact[1], line:`One person (Impact ${impact[0]}). ${impact[1] === '1' ? 'They can’t do the work that is due (Urgency 1)' : 'They can still work for now (Urgency 2)'}: ${priority}.` },
       kb:{ attach:true }, comments:true, resolutionCode:{ required:true },
       caller:{ name:requester, ...(style ? { style } : {}), questions }, machines, ...more,
-      notes:{ parts:['reported', 'tried', 'result'], jargon },
-      feedback:hdIts05Areas(article, { category, subcategory, ci:cis[0] }, priority, { investigation, diagnosis, action }) } });
+      notes:{ parts:['reported', 'tried', 'result'], nextAction, jargon },
+      feedback } });
 }
 // Copies, so no other module's KB-0108 or KB-0150 changes.
 const hdM09Amend = (list, id, pairs, more = '') => { const article = list.find(item => item.id === id); return { ...article, updated:'2026-12-29', keywords:`${article.keywords}${more}`, summary:pairs.reduce((text, [before, line]) => text.replace(before, `${line} ${before}`), article.summary) }; };
@@ -7161,7 +7165,7 @@ const HD_TICKET_TEMPLATES = [
         ],
         stops:[{ action:'dns-settings', with:{ to:'Manual' }, text:'It works today, and it breaks at home without the VPN.' }, { action:'ip-settings', when:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy.' }] },
       jargon:['KB-0169', 'DNS', '8.8.8.8', 'DHCP', 'nslookup', 'ipconfig', '10.20', 'NS-LT-0183'],
-      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by number, not only by name.' }],
+      investigation:[{ typed:'^\\s*ipconfig(\\.exe)?\\s+/all\\b', computer:'NS-LT-0183', missing:'Read everything about the adapter.' }, { typed:'^\\s*(nslookup(\\.exe)?|resolve-dnsname)\\s+intranet\\b', computer:'NS-LT-0183', missing:'Ask for the name that fails, and read which server answered.' }, { typed:'^\\s*ping(\\.exe)?\\s+10\\.20\\.0\\.30\\b', computer:'NS-LT-0183', missing:'Try the file server by its address, 10.20.0.30, not only by name.' }],
       diagnosis:[{ notePattern:'DNS|8\\.8\\.8\\.8', missing:'Say in your note what was typed by hand.' }],
       action:[{ chat:['tell'], missing:'Tell him before you change his laptop.' }, { not:{ machine:{ computer:'NS-LT-0183', path:['network', 'adapters', '0', 'ip', 'dnsManual'], value:true } }, missing:'The laptop still holds a typed value.' },{ confirmed:'confirm', missing:'Check with him that it works.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },
     // 9-J: a printer shared from a coworker's PC that is off.
@@ -7209,7 +7213,7 @@ const HD_TICKET_TEMPLATES = [
           { id:'static-ip', text:'Set a static address', wrong:true, feedback:'The address is healthy. The link is not.' },
         ],
         stops:[{ action:'ip-settings', when:{ machine:{ computer:'NS-WS-0320', path:['network', 'adapters', '0', 'ip', 'dhcp'], value:false } }, text:'The address is healthy. The link is not.' }] },
-      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'],
+      jargon:['KB-0108', 'netstat', 'pathping', 'loopback', 'hop', 'NS-SW-2F', 'Gi1/0/22', 'NS-WS-0320', 'flapping'], nextAction:true,
       investigation:[{ seen:'ping:127.0.0.1', computer:'NS-WS-0320', missing:'Start at the PC itself.' }, { seen:'netstat', computer:'NS-WS-0320', missing:'Find out what the app is doing when it drops.' }, { any:['intranet.northstar.example', 'files.northstar.example', 'ns-file01.northstar.example', '10.20.0.50', '10.20.0.30', '10.20.10.1'].map(to => ({ seen:`pathping:${to}`, computer:'NS-WS-0320' })), missing:'Find out where on the way the loss starts.' }],
       diagnosis:[{ notePattern:'hop 1|\\bjack\\b|\\bport\\b|\\blink\\b', missing:'Say in your note where the loss starts.' }],
       action:[{ action:'cable-moved', missing:'He is still on the connection that drops.' }, { any:['10.20.10.1', 'intranet.northstar.example', 'files.northstar.example', '10.20.0.50', '10.20.0.30'].map(to => ({ seen:`ping20:${to}`, computer:'NS-WS-0320', after:'cable-moved' })), missing:'Prove the change with a long test.' },{ teamMessage:'netops-2366', missing:'Send the evidence to the team that owns that equipment.' }, { notePattern:'Next action\\s*:', missing:'Say in your note what another team still has to do, after “Next action:”.' },{ confirmed:'confirm', missing:'Check with him that it has stopped.' }, { status:'Resolved', missing:'Resolve the ticket once it works.' }] },

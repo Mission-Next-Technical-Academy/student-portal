@@ -421,7 +421,7 @@ const ITS04_LESSONS = [
           { p: '**TCP** checks that everything arrived (web, mail, files); **UDP** just sends, which is faster (DNS lookups, DHCP, calls).' },
           { p: 'Two rules sit on top of the checklist:' },
           { ul: [
-            '**Before you change a setting on a user’s PC, write down what it is now and tell them what you’re about to do.**',
+            '**Before you change a setting on a user’s PC, write down what it is now in the ticket’s work note, and tell them what you’re about to do.**',
             '**Never** restart a switch, router, access point or server, or change DHCP or DNS on a server: shared equipment drops everyone on it, and it’s Network Operations’ and Server & Identity’s call.',
           ] },
           { p: 'Your fixes are on the user’s side: a cable, a jack, a fresh address, a cleared cache, one setting, the VPN.' },
@@ -714,7 +714,7 @@ const ITS04_LESSONS = [
             '`\\\\NS-PRINT01` lists every **printer** that server shares. Right-click one and choose Connect.',
             '`\\\\NS-FILE01` alone lists the shares you may see. It is a quick test that the server answers.',
           ] },
-          { p: 'A **mapped drive** gives a path a letter. In File Explorer, choose the three dots, then **Map Network Drive**. Pick a letter, type the path and leave **Reconnect at Sign-In** ticked. If it is not ticked, the drive is gone after the next sign-in.' },
+          { p: 'A **mapped drive** gives a path a letter. In File Explorer, choose **Map Network Drive**. On some PCs it is under the three dots. Pick a letter, type the path and leave **Reconnect at Sign-In** ticked. If it is not ticked, the drive is gone after the next sign-in.' },
           { p: '“The network path was not found” means the PC could not find that computer or share. Check the spelling first. Then check that the PC is on the company network.' },
           { note: { title: 'On the Exam', text: 'The exam writes “File Explorer navigation: network paths”. You may also see the name **UNC path** (Universal Naming Convention). It is the same thing.' } },
           // Page 2 · The Four Numbers, Set by Hand or Automatically
@@ -774,7 +774,7 @@ const ITS04_LESSONS = [
             'An **exception** lets one app through. Allow the app, not a whole port, and only on the profiles it needs.',
             'A **restriction** takes that permission away. If an app that shares files is ticked for Public, untick it.',
           ] },
-          { p: 'Find both in Control Panel › Windows Defender Firewall › **Allow an app or feature**. Tier 1 changes only apps on KB-0150’s list. Never turn the firewall off to test (Module 7).' },
+          { p: 'Find both in Windows Security › Firewall & network protection › **Allowed apps**. The exam may call it Control Panel › Windows Defender Firewall › **Allow an app or feature**. Tier 1 changes only apps on KB-0150’s list. Never turn the firewall off to test (Module 7).' },
           { h5: 'Proxy Settings' },
           { p: 'A **proxy server** fetches web pages for the PC. A company or a venue may use one to filter or log web use. It is under Settings › Network & internet › **Proxy**. A manual proxy has three parts: an **address**, a **port**, and a list of names that **skip** it.' },
           { ul: [
@@ -833,7 +833,7 @@ const ITS04_LESSONS = [
             ],
           } },
           { h5: 'Hidden Is Not Safe' },
-          { p: 'A hidden network still sends signals, and free tools show its name in seconds. It also makes more tickets: “I can’t see the Wi-Fi.” When a user can’t see a network that a coworker is using, ask if it is hidden. Then add it by hand: Settings › Wi-Fi › Manage known networks › **Add Network**.' },
+          { p: 'A hidden network still sends signals, and free tools show its name in seconds. It also makes more tickets: “I can’t see the Wi-Fi.” When a user can’t see a network that a coworker is using, ask if it is hidden. Then add it by hand: Settings › Wi-Fi › **Show Available Networks** › **Add a Hidden Network**. Some PCs have it under Manage known networks › **Add Network**.' },
           { note: { title: 'On the Exam', text: '**SSID** (service set identifier) is just the network’s name.' } },
           // Page 3 · Firewall Settings: Which Doors Are Open
           { p: 'A router’s firewall starts out simple. Inside devices can go out. Nothing outside can start a conversation with a device inside. Every change to that is a door.' },

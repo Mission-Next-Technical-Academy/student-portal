@@ -410,6 +410,12 @@ function testTypedStepsAnyCaseAndOptionalLines() {
   for (const id of [A, B, R]) tab.feedback(id).areas.forEach((area) => assert.ok(area.ok, `${id} ${area.area}: ${area.text}`));
 }
 
+// Lesson 9.3 tests the file server as NS-FILE01, so that name passes too.
+function testFileServerByItsOwnName() {
+  const tab = startLab();
+  partA(tab, { ...LINES_A, pingFiles: 'ping NS-FILE01', port445: 'Test-NetConnection NS-FILE01 -Port 445' });
+}
+
 // A typed step on another computer, or before the cable is moved, does not count.
 function testTypedStepsNeedTheRightComputerAndOrder() {
   const tab = startLab();
@@ -710,7 +716,7 @@ function testEveryArticleCheckIsInTheSteps() {
   [...new Set(lab.flatMap(rules))].forEach((id) => assert.ok(labText.includes(id), `hd-m04 names ${id}`));
 }
 
-const tests = [testLabOpensOnItsSet, testLab91, testTypedStepsAnyCaseAndOptionalLines, testTypedStepsNeedTheRightComputerAndOrder, testEveryStepText,
+const tests = [testLabOpensOnItsSet, testLab91, testTypedStepsAnyCaseAndOptionalLines, testFileServerByItsOwnName, testTypedStepsNeedTheRightComputerAndOrder, testEveryStepText,
   testOpeningAStepsScreenDoesNotPassIt, testLookupsCountOnTheirTicket, testEarlyRenewalNeedsAFreshApipaRead, testApipaFromIpconfigAllAndHandSetAddress, testFlushBeforeStalePingGetsANote, testWrongOuThenResetStartsFresh, testOptionalScreenLines, testEveryModule9AdapterIsDhcp, testSharedListsUnchanged, testOldTicketsLeaveTheQueue,
   testOldCoachRunIsForgotten, testSheetMapping, testCiRunsThisFile, testEveryArticleCheckIsInTheSteps];
 let failed = 0;

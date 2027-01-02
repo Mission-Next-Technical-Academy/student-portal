@@ -1192,7 +1192,8 @@ function testNoOldLabNumberIsLeft() {
 // Lessons 9.1 to 9.5 are as they were before the A+ lessons joined them: the
 // fingerprint of master's blocks on 2026-12-30, their "Coming up" lines (which
 // name the lab numbers) left out. A later, intended lesson edit updates it.
-const OLD_LESSONS_PRINT = 'd7e00b1aaaeeff8d24d3da24cac6a9e5017ba5f7cc12d842b63712115f444e30';
+// 2027-01-01: Lesson 9.3 says to write the old setting in the ticket's work note.
+const OLD_LESSONS_PRINT = 'd02318b656f644ba8bfaa98e7a044db5ff42fe484fb1ec3322aad24deb117b9c';
 function oldLessonsPrint(lessons) {
   const old = lessons.flatMap((lesson) => lesson.readings).filter((reading) => reading.number <= 5).sort((a, b) => a.number - b.number)
     .map((reading) => [reading.number, reading.heading, reading.learn, reading.blocks]);
