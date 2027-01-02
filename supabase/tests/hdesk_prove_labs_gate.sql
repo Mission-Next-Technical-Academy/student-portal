@@ -98,7 +98,7 @@ select pg_temp.act_clear();
 
 -- ------------------------------------------------------------ admin override
 select pg_temp.act_as(6);
-select public.admin_set_module_override(pg_temp.uid(3), 'HDESK', 'its-10', true, 'test');
+select public.admin_set_module_override(pg_temp.uid(3), 'HDESK', 'its-10', true, 'Synthetic test reason.', true);
 select pg_temp.act_clear();
 select pg_temp.act_as(3);
 select pg_temp.check(pg_temp.answer(3, 'lab-its-10-prove-it') = 'saved', 'an admin override: accepted with no labs');

@@ -456,12 +456,18 @@ async function testFailuresKeepWorkAndShowNoSuccess() {
   assertHonestFailure(tab, /^Finish these labs to unlock your Prove It: Practice tickets\. Your work is still here\.$/);
   assert.equal(db.attempts.length, 0);
   assert.equal(vm.runInContext(`labSaveFailedText({ refusal: ${JSON.stringify(words)} })`, portal), words, 'the course page banner says the same');
-  assert.match(vm.runInContext("labSaveFailedText({ labKey: 'lab-siem-triage', code: '23514' })", portal), /check your connection/, 'every other failure, SOC included, keeps the old banner');
+  assert.match(vm.runInContext("labSaveFailedText({ labKey: 'lab-siem-triage', code: '' })", portal), /check your connection/, 'a connection failure keeps the connection advice');
   // The next failure is its own: the refusal does not linger.
   db.failInsert = 'network';
   tab.run('hdProveSubmit()');
   await flush();
   assertHonestFailure(tab, /wasn.t saved.*Check your connection/);
+
+  // Any other database refusal (2027-01-01): no connection advice, no raw text.
+  db.failInsert = { code: 'P0001', message: 'Module its-02 cannot be marked complete' };
+  tab.run('hdProveSubmit()');
+  await flush();
+  assertHonestFailure(tab, /^The server did not accept this submission, so it was not saved\. Message your instructor\. Your work is still here\.$/);
 
   // The server can't be read.
   resetWorld();
