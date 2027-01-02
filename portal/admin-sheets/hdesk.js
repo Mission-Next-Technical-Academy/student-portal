@@ -888,11 +888,9 @@
     if (typeof HDESK_OBJECTIVES === 'undefined') return '';
     // Every string here is authored in this repository, so none is escaped.
     const checks = typeof ITS12_CORE1 === 'undefined' ? [] : [ITS12_CORE1, ITS12_CORE2];
-    const reviewedBy = (core, code) => {
-      const place = checks[core] ? checks[core].questions.findIndex((question) => question.tag === code) + 1 : 0;
-      return place ? `${checks[core].title}, question ${place}` : 'Module 12 readiness check';
-    };
-    const table = (core, rows) => `<table><caption>Core ${core + 1}: ${rows.length} objectives</caption><thead><tr><th scope="col">Objective</th><th scope="col">Taught in</th><th scope="col">Performed in</th><th scope="col">Reviewed by</th></tr></thead><tbody>${rows.map(([code, taught, performed]) => `<tr><th scope="row">Core ${core + 1} ${code}</th><td>${taught}</td><td>${performed}</td><td>${reviewedBy(core, code)}</td></tr>`).join('')}</tbody></table>`;
+    // No question number: each attempt shows the questions in its own order.
+    const reviewedBy = (core) => (checks[core] ? checks[core].title : 'Module 12 readiness check');
+    const table = (core, rows) => `<table><caption>Core ${core + 1}: ${rows.length} objectives</caption><thead><tr><th scope="col">Objective</th><th scope="col">Taught in</th><th scope="col">Performed in</th><th scope="col">Reviewed by</th></tr></thead><tbody>${rows.map(([code, taught, performed]) => `<tr><th scope="row">Core ${core + 1} ${code}</th><td>${taught}</td><td>${performed}</td><td>${reviewedBy(core)}</td></tr>`).join('')}</tbody></table>`;
     return `<details class="ass-reference" data-capstone-objectives><summary>A+ objectives: where each is taught, performed and reviewed</summary>${table(0, HDESK_OBJECTIVES.core1)}${table(1, HDESK_OBJECTIVES.core2)}</details>`;
   }
 

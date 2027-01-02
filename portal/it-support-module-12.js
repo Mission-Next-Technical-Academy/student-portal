@@ -255,7 +255,7 @@ const ITS12_DIAGRAM_DRAW = { symptoms: its12SymptomsSvg, shift: its12ShiftSvg };
 const ITS12_CORE1_TOPICS = {
   '1.1': ['Laptop hardware and repair safety', '4.4'], '1.2': ['Laptop ports and docks', '4.3'], '1.3': ['Mobile device connections', '8.4'],
   '2.1': ['Ports and protocols', '9.6'], '2.2': ['Wireless technologies', '9.4'], '2.3': ['Network server roles', '7.1'], '2.4': ['DNS, DHCP, and VLANs', '7.3'],
-  '2.5': ['Network devices', '9.1'], '2.6': ['IP addresses and masks', '9.6'], '2.7': ['Network types', '9.1'], '2.8': ['Network tools', '9.1'],
+  '2.5': ['Network devices', '9.1'], '2.6': ['IP addresses and masks', '9.2'], '2.7': ['Network types', '9.1'], '2.8': ['Network tools', '9.1'],
   '3.1': ['Displays', '4.4'], '3.2': ['Cables and connectors', '9.6'], '3.3': ['Memory', '4.4'], '3.4': ['Storage drives', '4.4'],
   '3.5': ['Motherboards and processors', '4.9'], '3.6': ['Power supplies', '4.4'], '3.7': ['Printer setup and scanning', '4.12'], '3.8': ['Printer maintenance', '4.12'],
   '4.1': ['Virtual machines', '4.2'], '4.2': ['Cloud models', '4.1'],

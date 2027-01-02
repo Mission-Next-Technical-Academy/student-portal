@@ -13,7 +13,7 @@ const HDESK_OBJECTIVES = Object.freeze({
     ['2.3', 'Module 7 · Lesson 7.1', 'Module 7, server tickets'],
     ['2.4', 'Module 7 · Lesson 7.3', 'Module 7, Guided Lab and DNS and DHCP tickets'],
     ['2.5', 'Module 9 · Lesson 9.1', 'Module 9, Part D (a desk’s switch port) and Part E (router)'],
-    ['2.6', 'Module 9 · Lesson 9.6', 'Module 9, 9-F and Part D'],
+    ['2.6', 'Module 9 · Lesson 9.2', 'Module 9, 9-F and Part D'],
     ['2.7', 'Module 9 · Lesson 9.1', 'Activities and checks only (the verb is “Compare and contrast”)'],
     ['2.8', 'Module 9 · Lesson 9.1', 'Activities and checks only (the verb is “Explain”)'],
     ['3.1', 'Module 4 · Lesson 4.4', 'Module 4, monitor settings; Module 10, 10-E'],

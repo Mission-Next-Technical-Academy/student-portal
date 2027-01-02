@@ -95,6 +95,12 @@ const AdminSubmissionSheet = (() => {
     return Boolean(definitionFor(row));
   }
 
+  // The definition's staff reference alone, for a grading card that isn't this sheet.
+  function staffReference(row) {
+    const definition = definitionFor(row);
+    return (definition && safe(definition.staffReference, [], '')) || '';
+  }
+
   // ------------------------------------------------------- text matching
 
   /* Tolerant "does the student's text mention X" (owner, 2026-10-17):
@@ -981,5 +987,5 @@ const AdminSubmissionSheet = (() => {
     return ran;
   }
 
-  return Object.freeze({ register, has, render, renderStudent, evaluate, suggestedFeedback, notesBySection, readableHtml, rubricRows, matchesText, matchesAny, writingMechanics, minLengthCheck, narrativeFields, addTextAnalyzer, runTextAnalyzers, NOT_RECORDED, _registry: registry, _analyzers: analyzers });
+  return Object.freeze({ register, has, staffReference, render, renderStudent, evaluate, suggestedFeedback, notesBySection, readableHtml, rubricRows, matchesText, matchesAny, writingMechanics, minLengthCheck, narrativeFields, addTextAnalyzer, runTextAnalyzers, NOT_RECORDED, _registry: registry, _analyzers: analyzers });
 })();

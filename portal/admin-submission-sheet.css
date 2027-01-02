@@ -74,11 +74,11 @@
 .ass-fold .ass-answer { margin-top: 0.4rem; grid-template-columns: 1fr; }
 
 /* A definition's staffReference (2026-12-30): a folded table under the staff sheet. */
-.ass-reference { background: #fff; border: 1px solid var(--ass-rule); border-radius: 0.5rem; padding: 0.6rem 0.75rem; overflow-x: auto; }
+.ass-reference { background: #fff; border: 1px solid var(--ass-rule, #e7e1d3); border-radius: 0.5rem; padding: 0.6rem 0.75rem; overflow-x: auto; }
 .ass-reference summary { cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--mn-mission-blue-dark); }
 .ass-reference table { width: 100%; margin-top: 0.75rem; border-collapse: collapse; font-size: 0.82rem; }
 .ass-reference caption { text-align: left; font-weight: 600; }
-.ass-reference th, .ass-reference td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ass-rule); }
+.ass-reference th, .ass-reference td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--ass-rule, #e7e1d3); }
 
 .ass-response { background: #fff; border: 1px solid var(--ass-rule); border-radius: 0.5rem; padding: 0.75rem 0.9rem; margin-top: 0.5rem; max-width: 72ch; }
 .ass-response-label { font-size: .75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ass-muted); margin-bottom: 0.3rem; }

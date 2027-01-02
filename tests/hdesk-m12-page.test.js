@@ -485,8 +485,14 @@ function testObjectivesAreStaffOnly() {
   const staff = Sheet.render(row);
   assert.match(staff, /<details class="ass-reference" data-capstone-objectives><summary>A\+ objectives/, 'folded: no open attribute');
   assert.equal((staff.match(/<th scope="row">/g) || []).length, 63);
-  assert.ok(staff.includes('<th scope="row">Core 1 2.3</th><td>Module 7 · Lesson 7.1</td><td>Module 7, server tickets</td><td>Readiness Check: Core 1, question 1</td>'));
-  assert.ok(staff.includes('Readiness Check: Core 2, question 36'));
+  assert.ok(staff.includes('<th scope="row">Core 1 2.3</th><td>Module 7 · Lesson 7.1</td><td>Module 7, server tickets</td><td>Readiness Check: Core 1</td>'));
+  assert.ok(staff.includes('<td>Readiness Check: Core 2</td>'));
+  assert.doesNotMatch(staff, /, question \d/, 'no question number: every attempt shuffles them');
+  // The card where a waiting capstone is graded carries it too.
+  const grading = run('itsProveGradingCard')({ lead: row, name: 'Synthetic Student', labTitles: ['Capstone'] }, false);
+  assert.match(grading, /data-its-prove-grade=/);
+  assert.equal((grading.match(/data-capstone-objectives/g) || []).length, 1);
+  assert.doesNotMatch(run('itsProveGradingCard')({ lead: { ...row, lab_key: 'lab-its-04-prove-it' }, name: 'Synthetic Student', labTitles: ['Prove It'] }, false), /data-capstone-objectives/);
   assert.doesNotMatch(staff, /In the capstone/);
   const student = Sheet.renderStudent({ ...row, reviewed_at: '2026-12-30T11:00:00Z' });
   assert.ok(student.includes('Your marked lab'));

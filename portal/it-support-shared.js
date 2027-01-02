@@ -2377,6 +2377,12 @@ async function itsProveLoadRecommendations(ids) {
   return wanted;
 }
 
+// The sheet's folded staff reference (the capstone's A+ objectives table), for staff only.
+function itsProveStaffReference(row) {
+  const html = typeof AdminSubmissionSheet !== 'undefined' && AdminSubmissionSheet.staffReference ? AdminSubmissionSheet.staffReference(row) : '';
+  return html ? `<div class="mb-3">${html}</div>` : '';
+}
+
 function itsProveGradingCard(item, olderAttempt) {
   const row = item.lead;
   const rubric = row && typeof HDESK_PROVE_RUBRICS !== 'undefined' ? HDESK_PROVE_RUBRICS[row.lab_key] : null;
@@ -2430,6 +2436,7 @@ function itsProveGradingCard(item, olderAttempt) {
     </div>
     ${itsProveReviewPanel(row)}
     ${itsProveRecommendationHtml(row, rec)}
+    ${itsProveStaffReference(row)}
     <section class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-4" aria-label="Rubric">
       <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Rubric ${esc(rubric.version)}</h3>
       <p class="mt-1 text-sm text-gray-700">${esc(rubric.partialCredit)}</p>
