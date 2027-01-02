@@ -47,7 +47,8 @@ const waiting = () => ({ completedAt: SUBMITTED, reviewedAt: null, redoRequested
 const approved = () => ({ ...waiting(), reviewedAt: REVIEWED });
 const returned = () => ({ ...waiting(), reviewedAt: REVIEWED, redoRequested: true });
 const note = (comment) => [{ item_label: 'Evidence', comment }];
-// A picked file as itswReadEvidenceFile returns it: tile metadata plus the File.
+// A picked file as itswReadEvidenceFile returns it (only .file is read), and
+// a lab state entry from before files were uploaded when picked (no path).
 const file = (name, uploadedAt) => ({ name, sizeLabel: '1.0 KB', uploadedAt, file: { name, size: 1024, type: 'image/png' } });
 
 function hdUser({ attempts = {}, feedback = {} } = {}) {
@@ -104,15 +105,15 @@ async function testReturnedEvidenceLabResubmitsOnce() {
   assert.equal(inserts().length, 0, 'no new file -> no save');
 
   // Replacing a file alone never resubmits.
-  run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
+  await run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
   await settle();
   assert.equal(inserts().length, 0, 'uploading a file does not resubmit by itself');
 
-  // Files are kept only on the page that picked them, so a resubmission
-  // needs every file chosen again on this page, not just the replaced one.
+  // The earlier files belong to the returned attempt, so a resubmission
+  // needs every file added again, not just the replaced one.
   html = moduleLab(2).view(user, HD);
-  assert.match(resubmitButton(html, LAB21), /disabled/, 'disabled until every file is chosen on this page');
-  run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', '2026-10-03T09:00:00Z'));
+  assert.match(resubmitButton(html, LAB21), /disabled/, 'disabled until every file is added again');
+  await run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', '2026-10-03T09:00:00Z'));
 
   html = moduleLab(2).view(user, HD);
   assert.doesNotMatch(resubmitButton(html, LAB21), /disabled/, 'Resubmit is enabled after a replaced file');
@@ -139,10 +140,10 @@ async function testReturnedEvidenceLabWithNewFileAfterReturn() {
   seed(ITS02_STATE_ID, user, { ...lab21Done(), evVmSettings: null, lab21Complete: false });
   let html = moduleLab(2).view(user, HD);
   assert.match(resubmitButton(html, LAB21), /disabled/, 'disabled while a required file is missing');
-  run('its02AddEvidence')('its02-ev-vmsettings', file('settings-v2.png', '2026-10-03T09:00:00Z'));
-  // The desktop screenshot from before the return must be chosen again on
-  // this page too: a resubmission uploads its own full set of files.
-  run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', '2026-10-03T09:00:00Z'));
+  await run('its02AddEvidence')('its02-ev-vmsettings', file('settings-v2.png', '2026-10-03T09:00:00Z'));
+  // The desktop screenshot from before the return must be added again
+  // too: a resubmission has its own full set of files.
+  await run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', '2026-10-03T09:00:00Z'));
   await settle();
   assert.equal(inserts().length, 0, 'completing the evidence set does not auto-submit a returned lab');
   html = moduleLab(2).view(user, HD);
@@ -158,7 +159,7 @@ async function testWaitingOrApprovedEvidenceLabCannotResubmit() {
     seed(ITS02_STATE_ID, user, lab21Done());
     const html = moduleLab(2).view(user, HD);
     assert.equal(resubmitButton(html, LAB21), null, `${name}: no Resubmit button`);
-    run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
+    await run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
     await run('its02ResubmitLab')(LAB21);
     assert.equal(inserts().length, 0, `${name}: no new attempt`);
   }
@@ -170,8 +171,8 @@ async function testFirstSubmissionUsesSubmitButton() {
   const user = hdUser();
   fresh(user);
   moduleLab(2).view(user, HD);
-  run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
-  run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
+  await run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
+  await run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
   await settle();
   assert.equal(inserts().length, 0, 'adding files never submits');
   await run('its02SubmitLab')(LAB21);
@@ -188,8 +189,8 @@ async function testEvidenceSubmitRefreshesHome() {
     let user = hdUser();
     fresh(user);
     moduleLab(2).view(user, HD);
-    run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
-    run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
+    await run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
+    await run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
     await settle();
     ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert' ? { data: null, error: { message: 'network' } } : { data: null, error: null });
     assert.equal(await run('its02SubmitLab')(LAB21), false);
@@ -203,8 +204,8 @@ async function testEvidenceSubmitRefreshesHome() {
     fresh(user);
     seed(ITS02_STATE_ID, user, lab21Done());
     moduleLab(2).view(user, HD);
-    run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
-    run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', '2026-10-03T09:00:00Z'));
+    await run('its02AddEvidence')('its02-ev-desktop', file('desktop-v2.png', '2026-10-03T09:00:00Z'));
+    await run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', '2026-10-03T09:00:00Z'));
     await settle();
     run('homeRefreshes = 0');
     assert.equal(await run('its02ResubmitLab')(LAB21), true);

@@ -1,27 +1,24 @@
-// Help Desk evidence labs store their files in the private 'lab-evidence'
-// bucket before the attempt is recorded:
+// Help Desk evidence labs keep their files in the private 'lab-evidence'
+// bucket from the moment a file is picked:
 //
 //   - Only PNG, JPEG or WebP up to 10 MB is accepted, with a clear message.
 //   - A refused pick removes that field's earlier file, so the old screenshot
 //     can't be submitted in its place, and never counts as a replacement.
-//   - A picked file stays in page memory only; browser storage keeps its name.
-//   - Submit uploads every file under
-//     <track>/<user>/<module>/<lab>/<attempt id>/<field>.<ext>, then inserts the
-//     attempt with that same id and result.evidence_files. score stays 100.
-//   - A failed upload records nothing; a refused insert removes the files.
-//   - Two quick presses send one set of files and one attempt.
+//   - A picked file uploads at once to the lab's draft folder
+//     <track>/<user>/<module>/<lab>/<draft id>/<field>.<ext>. The lab's state
+//     (module_progress.case_state) keeps the draft id and each file's name,
+//     size, time and path, never its bytes, so another browser shows the
+//     file as added and can open and submit it.
+//   - A replacement is delete, then add: nothing stored is ever changed.
+//   - A failed upload shows on the tile with Try Again, keeps Submit off and
+//     is listed in the Sign Out box.
+//   - Submit uploads nothing: it inserts the attempt with the draft id and
+//     result.evidence_files. score stays 100. A refused insert keeps the
+//     draft files for another try.
+//   - Two quick presses send one attempt.
 //   - The files show as "Uploaded" only after the attempt is saved.
-//
-// Work done before Submit (Labs 4.18, 4.19):
-//   - The lab's state (added-file names) is saved to the
-//     student's account (module_progress.case_state) and comes back in another
-//     browser; work kept only in an older browser is copied up.
-//   - A picked file keeps a copy in this browser's IndexedDB, scoped to the
-//     student and lab, that comes back after a reload and is deleted after a
-//     successful submit, on a refused pick, and on sign-out. A copy is never
-//     restored for another student, for a lab already submitted, or when the
-//     file was replaced in another browser. Without a copy the tile asks for
-//     the file again.
+//   - After an attempt exists the old draft no longer counts: a returned lab
+//     needs its own full set in a new folder.
 //   - No Help Desk status, readiness or display for Labs 1.2 and 2.x reads
 //     consoleCompleted (the coach Finish handlers still save it in this
 //     browser only).
@@ -67,7 +64,7 @@ function fresh(user) {
   ctx.supabaseCalls.length = 0;
   ctx.supabaseResponder = () => ({ data: null, error: null });
   ctx.localStorage.clear();
-  run('itswPickedFiles.clear(); itswEvidenceErrors.clear(); itsUploadedEvidence.clear(); itsLabSubmitFailures.clear()');
+  run('itswPickedFiles.clear(); itswEvidenceErrors.clear(); itswUploads.clear(); itsUploadedEvidence.clear(); itsLabSubmitFailures.clear()');
   signedIn = user;
 }
 
@@ -84,10 +81,21 @@ const section = (html, id) => {
   return html.slice(start, html.indexOf('</section>', start));
 };
 
-function chooseLab21() {
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.png'));
-  choose('its02AddEvidence', 'its02-ev-vmsettings', pick('settings.jpg', 'image/jpeg', 4096));
+// Resolves once both files are stored (or refused).
+async function chooseLab21() {
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.png'));
+  await choose('its02AddEvidence', 'its02-ev-vmsettings', pick('settings.jpg', 'image/jpeg', 4096));
 }
+const lab2State = (user) => LabRuntime.load('its02-lab-state-v1', user, {});
+const draftFolder = (user) => `HDESK/${user.userId}/its-02/${LAB21}/${lab2State(user).evidenceDraft[LAB21].id}`;
+const submitButton = (html, labKey) => (new RegExp(`<button[^>]*data-its-submit="${labKey}"[^>]*>`).exec(html) || [null])[0];
+const tile = (html, id) => {
+  const start = html.indexOf(`data-itsw-evidence="${id}"`);
+  assert.ok(start >= 0, `tile ${id}`);
+  const next = html.indexOf('data-itsw-evidence="', start + 1);
+  return html.slice(start, next >= 0 ? next : html.indexOf('</section>', start));
+};
+const RETURNED = { completedAt: '2026-10-01T10:00:00Z', reviewedAt: '2026-10-02T10:00:00Z', redoRequested: true, supersededAt: null };
 
 // The simulator replaced the screenshot upload: a student with no files and
 // nothing returned sees no upload box on either VM lab.
@@ -101,8 +109,8 @@ async function testFreshStudentGetsNoUploadBox() {
 
   // One file picked, then a refused replacement empties the field: the box
   // and the refusal message stay so the student can pick again.
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.png'));
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.png'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
   const after = moduleLab(2).view(user, HD);
   assert.match(after, /its02-older-evidence/, 'the box stays after a refused pick');
   assert.match(section(after, 'its02-lab-2-1'), /“photo\.heic” wasn’t added/);
@@ -113,210 +121,257 @@ async function testRefusesWrongTypeAndSize() {
   fresh(user);
   moduleLab(2).view(user, HD);
 
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.gif', 'image/gif'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.gif', 'image/gif'));
   let html = moduleLab(2).view(user, HD);
   assert.match(section(html, 'its02-lab-2-1'), /“desktop\.gif” wasn’t added: it isn’t a PNG, JPEG or WebP image\. Only PNG, JPEG or WebP up to 10 MB is accepted\. Choose a file again\./);
   assert.doesNotMatch(section(html, 'its02-lab-2-1'), /earlier file/, 'no earlier file to mention');
   assert.match(section(html, 'its02-lab-2-1'), /Not uploaded yet/, 'a refused file is not added');
-  assert.ok(!LabRuntime.load('its02-lab-state-v1', user, {}).evDesktop, 'nothing saved for a refused file');
+  assert.ok(!lab2State(user).evDesktop, 'nothing saved for a refused file');
 
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.svg', 'image/svg+xml'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.svg', 'image/svg+xml'));
   html = moduleLab(2).view(user, HD);
   assert.match(section(html, 'its02-lab-2-1'), /“desktop\.svg” wasn’t added: it isn’t a PNG, JPEG or WebP image/, 'SVG is refused');
 
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('huge.png', 'image/png', 10 * 1024 * 1024 + 1));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('huge.png', 'image/png', 10 * 1024 * 1024 + 1));
   html = moduleLab(2).view(user, HD);
   assert.match(section(html, 'its02-lab-2-1'), /“huge\.png” wasn’t added: it is 10\.0 MB\. Only PNG, JPEG or WebP up to 10 MB is accepted\./);
+  assert.equal(calls(BUCKET).length, 0, 'a refused file is never sent');
 
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('ok.webp', 'image/webp', 10 * 1024 * 1024));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('ok.webp', 'image/webp', 10 * 1024 * 1024));
   html = moduleLab(2).view(user, HD);
   assert.doesNotMatch(section(html, 'its02-lab-2-1'), /wasn’t added/, 'the message clears once a good file is chosen');
   assert.match(section(html, 'its02-lab-2-1'), /<strong>Added<\/strong> — ok\.webp/);
   assert.match(html, /accept="image\/png,image\/jpeg,image\/webp"/, 'the picker offers only the allowed types');
-  assert.equal(calls(BUCKET).length, 0, 'choosing files uploads nothing');
+  assert.equal(calls(BUCKET, 'upload').length, 1, 'the accepted file is uploaded');
 }
 
 async function testRefusedReplacementRemovesTheEarlierFile() {
   const user = hdUser();
   fresh(user);
   moduleLab(2).view(user, HD);
-  chooseLab21();
+  await chooseLab21();
   let html = moduleLab(2).view(user, HD);
   assert.match(html, /data-its-submit="lab-its-02-vm-build"/, 'ready with both files');
+  const stored = lab2State(user).evDesktop.path;
+  ctx.supabaseCalls.length = 0;
 
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
   html = moduleLab(2).view(user, HD);
   assert.match(section(html, 'its02-lab-2-1'), /“photo\.heic” wasn’t added: it isn’t a PNG, JPEG or WebP image\. Only PNG, JPEG or WebP up to 10 MB is accepted\. Your earlier file was removed\. Choose a file again\./);
   assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Added<\/strong> — desktop\.png/, 'the earlier file is no longer shown');
   assert.doesNotMatch(html, /data-its-submit="lab-its-02-vm-build"/, 'not ready after a refused replacement');
   assert.equal(statusLine(html, LAB21), 'Finish Lab 4.18 in the simulator to complete this lab.');
-  assert.ok(!LabRuntime.load('its02-lab-state-v1', user, {}).evDesktop, 'the earlier name is gone from browser storage');
+  assert.ok(!lab2State(user).evDesktop, 'the earlier file is gone from the saved state');
   assert.equal(await run('its02SubmitLab')(LAB21), false, 'Submit does nothing');
-  assert.equal(calls(BUCKET).length + inserts().length, 0, 'nothing uploaded or recorded');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(plain(calls(BUCKET).map((c) => [c.op, c.payload])), [['remove', [stored]]], 'the earlier draft file is removed from the account');
+  assert.equal(inserts().length, 0, 'nothing recorded');
 
   // A valid pick makes the lab ready again.
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop-v2.png'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop-v2.png'));
   html = moduleLab(2).view(user, HD);
   assert.doesNotMatch(section(html, 'its02-lab-2-1'), /wasn’t added/);
   assert.match(html, /data-its-submit="lab-its-02-vm-build"/, 'ready again after a valid pick');
   assert.equal(await run('its02SubmitLab')(LAB21), true);
-  assert.deepEqual(plain(calls(BUCKET, 'upload').map((c) => c.payload.file.name)), ['desktop-v2.png', 'settings.jpg'], 'the new file is the one uploaded');
+  assert.deepEqual(plain(inserts(LAB21)[0].payload.result.evidence_files.map((file) => file.name)), ['desktop-v2.png', 'settings.jpg'], 'the new file is the one submitted');
 }
 
 async function testRefusedPickKeepsResubmitOff() {
-  const reviewed = { completedAt: '2026-10-01T10:00:00Z', reviewedAt: '2026-10-02T10:00:00Z', redoRequested: true, supersededAt: null };
-  const user = hdUser({ [LAB21]: reviewed });
+  const user = hdUser({ [LAB21]: RETURNED });
   fresh(user);
   seed('its02-lab-state-v1', user, { evDesktop: { name: 'old.png', sizeLabel: '1.0 KB', uploadedAt: '2026-10-01T09:00:00Z' }, evVmSettings: { name: 'old2.png', sizeLabel: '1.0 KB', uploadedAt: '2026-10-01T09:00:00Z' } });
   moduleLab(2).view(user, HD);
   const resubmit = (html) => (/<button[^>]*data-its-resubmit="lab-its-02-vm-build"[^>]*>/.exec(html) || [''])[0];
 
   // A refused pick alone is not "a file was replaced".
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
   let html = moduleLab(2).view(user, HD);
   assert.match(resubmit(html), /disabled/, 'Resubmit stays off after a refused pick');
   assert.match(section(html, 'its02-lab-2-1'), /Your earlier file was removed\./);
 
   // Another file validly replaced: still off while the refused field is empty.
-  choose('its02AddEvidence', 'its02-ev-vmsettings', pick('settings-v2.png'));
+  await choose('its02AddEvidence', 'its02-ev-vmsettings', pick('settings-v2.png'));
   html = moduleLab(2).view(user, HD);
   assert.match(resubmit(html), /disabled/, 'still off while a field is empty after a refused pick');
   assert.equal(await run('its02ResubmitLab')(LAB21), false);
-  assert.equal(calls(BUCKET).length + inserts().length, 0);
+  assert.equal(inserts().length, 0);
 
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop-v2.png'));
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop-v2.png'));
   html = moduleLab(2).view(user, HD);
   assert.doesNotMatch(resubmit(html), /disabled/, 'on once every field has a valid file');
 }
 
-async function testBrowserStorageKeepsOnlyTheName() {
+async function testSavedStateKeepsNoFileBytes() {
   const user = hdUser();
   fresh(user);
   moduleLab(2).view(user, HD);
-  chooseLab21();
-  const saved = LabRuntime.load('its02-lab-state-v1', user, {});
-  assert.deepEqual(Object.keys(saved.evDesktop).sort(), ['name', 'sizeLabel', 'uploadedAt']);
+  await chooseLab21();
+  const saved = lab2State(user);
+  assert.deepEqual(Object.keys(saved.evDesktop).sort(), ['name', 'path', 'size', 'sizeLabel', 'type', 'uploadedAt']);
+  assert.deepEqual(plain(saved.evDesktop), { ...plain(saved.evDesktop), name: 'desktop.png', size: 2048, type: 'image/png', path: `${draftFolder(user)}/evDesktop.png` });
+  assert.equal(run('itswPickedFiles.size'), 0, 'a stored file leaves page memory');
 }
 
-async function testUploadThenInsertWithTheSameId() {
+async function testPickUploadsAndSubmitInsertsWithTheDraftId() {
   const user = hdUser();
   fresh(user);
   moduleLab(2).view(user, HD);
-  chooseLab21();
 
-  const saved = await run('its02SubmitLab')(LAB21);
-  assert.equal(saved, true);
-  const uploads = calls(BUCKET, 'upload');
-  assert.equal(uploads.length, 2, 'one upload per file');
+  // While the upload runs the tile says so, its picker is off, and there is no Submit.
+  let release;
+  ctx.supabaseResponder = (call) => (call.table === BUCKET && call.op === 'upload'
+    ? new Promise((resolve) => { release = () => resolve({ data: null, error: null }); }) : { data: null, error: null });
+  const first = choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.png'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  let html = moduleLab(2).view(user, HD);
+  assert.match(tile(html, 'its02-ev-desktop'), /Saving “desktop\.png” to your account…/);
+  assert.match(tile(html, 'its02-ev-desktop'), /<input type="file"[^>]* disabled/);
+  assert.deepEqual(plain(run('itswUnsavedEvidence')(user)), ['Screenshot: Finished Windows desktop'], 'a running upload is not saved yet');
+  release();
+  assert.equal(await first, true);
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  await choose('its02AddEvidence', 'its02-ev-vmsettings', pick('settings.jpg', 'image/jpeg', 4096));
+
+  const folder = draftFolder(user);
+  assert.match(folder.split('/').pop(), UUID, 'the draft folder id is a UUID');
+  // Nobody may change a stored file: each pick is delete, then add.
+  assert.deepEqual(plain(calls(BUCKET).map((c) => [c.op, c.op === 'upload' ? c.payload.path : c.payload])), [
+    ['remove', [`${folder}/evDesktop.png`]], ['upload', `${folder}/evDesktop.png`],
+    ['remove', [`${folder}/evVmSettings.jpg`]], ['upload', `${folder}/evVmSettings.jpg`],
+  ]);
+  assert.deepEqual(plain(calls(BUCKET, 'upload').map((c) => c.options)), [{ contentType: 'image/png', upsert: false }, { contentType: 'image/jpeg', upsert: false }]);
+  html = moduleLab(2).view(user, HD);
+  assert.match(tile(html, 'its02-ev-desktop'), /<strong>Added<\/strong> — desktop\.png/);
+  assert.ok(tile(html, 'its02-ev-desktop').includes(`data-its-evidence-open="${folder}/evDesktop.png"`), 'the student can open the stored file');
+  assert.equal(inserts().length, 0, 'adding files never submits');
+  assert.deepEqual(plain(run('itswUnsavedEvidence')(user)), [], 'nothing unsaved once stored');
+
+  // Replacing with another type removes the old object as well.
+  await choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.webp', 'image/webp'));
+  assert.deepEqual(plain(calls(BUCKET, 'remove').pop().payload), [`${folder}/evDesktop.webp`, `${folder}/evDesktop.png`]);
+  assert.equal(draftFolder(user), folder, 'the lab keeps one draft folder');
+
+  const before = calls(BUCKET).length;
+  assert.equal(await run('its02SubmitLab')(LAB21), true);
+  assert.equal(calls(BUCKET).length, before, 'Submit uploads and removes nothing');
   const [insert] = inserts(LAB21);
-  assert.ok(insert, 'one attempt');
-  assert.ok(ctx.supabaseCalls.indexOf(insert) > ctx.supabaseCalls.indexOf(uploads[1]), 'the attempt is inserted after the uploads');
-
-  const id = insert.payload.id;
-  assert.match(id, UUID, 'the attempt carries the upload folder id');
-  const folder = `HDESK/${user.userId}/its-02/${LAB21}/${id}`;
-  assert.deepEqual(plain(uploads.map((c) => c.payload.path)), [`${folder}/evDesktop.png`, `${folder}/evVmSettings.jpg`]);
-  assert.deepEqual(plain(uploads.map((c) => c.options)), [{ contentType: 'image/png', upsert: false }, { contentType: 'image/jpeg', upsert: false }]);
-
+  assert.equal(insert.payload.id, folder.split('/').pop(), 'the attempt carries the draft folder id');
   assert.equal(insert.payload.score, 100, 'the score is unchanged');
   assert.equal(insert.payload.state, 'complete');
   assert.equal(insert.payload.result.evidence, 2, 'the existing count stays');
   assert.deepEqual(plain(insert.payload.result.evidence_files), [
-    { field: 'evDesktop', label: 'Finished Windows desktop', path: `${folder}/evDesktop.png`, name: 'desktop.png', size: 2048, type: 'image/png' },
+    { field: 'evDesktop', label: 'Finished Windows desktop', path: `${folder}/evDesktop.webp`, name: 'desktop.webp', size: 2048, type: 'image/webp' },
     { field: 'evVmSettings', label: 'VM settings summary', path: `${folder}/evVmSettings.jpg`, name: 'settings.jpg', size: 4096, type: 'image/jpeg' },
   ]);
-  assert.equal(calls(BUCKET, 'remove').length, 0, 'nothing is removed after a successful submit');
 
-  const html = moduleLab(2).view(user, HD);
+  html = moduleLab(2).view(user, HD);
   // Practice It since Module 4's Prove It moved the gate: saved reads Complete.
   assert.match(statusLine(html, LAB21), /^Lab 4\.18: Complete · .+$/);
-  assert.match(section(html, 'its02-lab-2-1'), /<strong>Uploaded<\/strong> — Finished Windows desktop: desktop\.png/);
+  assert.match(section(html, 'its02-lab-2-1'), /<strong>Uploaded<\/strong> — Finished Windows desktop: desktop\.webp/);
   assert.match(section(html, 'its02-lab-2-1'), /<strong>Uploaded<\/strong> — VM settings summary: settings\.jpg/);
-  assert.equal(run(`itswPickedFile(${JSON.stringify(user)}, 'evDesktop')`), null, 'picked files are released once saved');
 }
 
-async function testFailedUploadRecordsNothing() {
-  const user = hdUser();
+async function testFailedUploadShowsTryAgain() {
+  const user = student();
   fresh(user);
-  ctx.supabaseResponder = (call) => (call.table === BUCKET && call.op === 'upload' && call.payload.path.endsWith('evVmSettings.jpg')
+  const down = (call) => (call.table === BUCKET && call.op === 'upload' && call.payload.path.endsWith('evVmSettings.jpg')
     ? { data: null, error: { message: 'network down' } } : { data: null, error: null });
+  ctx.supabaseResponder = down;
   moduleLab(2).view(user, HD);
-  chooseLab21();
+  await chooseLab21();
 
+  let html = moduleLab(2).view(user, HD);
+  assert.match(tile(html, 'its02-ev-vmsettings'), /“settings\.jpg” wasn’t saved to your account\. Check your connection, then press Try Again\./);
+  assert.match(tile(html, 'its02-ev-vmsettings'), /<button[^>]*data-itsw-evidence-retry="its02-ev-vmsettings"[^>]*>.*Try Again<\/button>/);
+  assert.doesNotMatch(tile(html, 'its02-ev-vmsettings'), /<strong>Added<\/strong>/);
+  assert.doesNotMatch(tile(html, 'its02-ev-desktop'), /Try Again/, 'only the failed tile offers Try Again');
+  assert.equal(submitButton(html, LAB21), null, 'no Submit without every file stored');
   assert.equal(await run('its02SubmitLab')(LAB21), false);
   assert.equal(inserts().length, 0, 'no attempt without every file stored');
-  const [remove] = calls(BUCKET, 'remove');
-  assert.ok(remove, 'the stored files are removed');
-  assert.deepEqual(plain(remove.payload.map((p) => p.split('/').pop())), ['evDesktop.png', 'evVmSettings.jpg'], 'every path tried is removed');
+  assert.ok(!lab2State(user).evVmSettings.path, 'no path is saved for a file that was not stored');
 
-  const html = moduleLab(2).view(user, HD);
-  assert.equal(statusLine(html, LAB21), 'Lab 4.18 wasn’t submitted. Check your connection, then press Submit Lab 4.18.');
-  assert.match(html, /data-its-submit="lab-its-02-vm-build"/, 'the student can try again');
-  assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Uploaded/);
+  // The Sign Out box lists it (its list comes from itsSaveSimulatorDrafts).
+  assert.deepEqual(plain(await run('itsSaveSimulatorDrafts')(user)), ['Screenshot: VM settings summary']);
+
+  // Still failing: Try Again keeps the message.
+  assert.equal(await run('its02AddEvidence')('its02-ev-vmsettings'), false);
+  assert.match(tile(moduleLab(2).view(user, HD), 'its02-ev-vmsettings'), /Try Again/);
+
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  assert.equal(await run('its02AddEvidence')('its02-ev-vmsettings'), true, 'Try Again stores the same file');
+  html = moduleLab(2).view(user, HD);
+  assert.match(tile(html, 'its02-ev-vmsettings'), /<strong>Added<\/strong> — settings\.jpg/);
+  assert.doesNotMatch(tile(html, 'its02-ev-vmsettings'), /Try Again|wasn’t saved/);
+  assert.ok(submitButton(html, LAB21), 'ready once it is stored');
+  assert.deepEqual(plain(await run('itsSaveSimulatorDrafts')(user)), [], 'nothing left for the Sign Out box');
 }
 
-async function testRefusedInsertRemovesTheFiles() {
+// Sign Out waits for an upload that is still running before it lists anything.
+async function testSignOutWaitsForARunningUpload() {
+  const user = student();
+  fresh(user);
+  moduleLab(2).view(user, HD);
+  ctx.supabaseResponder = (call) => (call.table === BUCKET && call.op === 'upload'
+    ? new Promise((resolve) => setTimeout(() => resolve({ data: null, error: null }), 40)) : { data: null, error: null });
+  const adding = choose('its02AddEvidence', 'its02-ev-desktop', pick('desktop.png'));
+  assert.deepEqual(plain(await run('itsSaveSimulatorDrafts')(user)), [], 'the upload finished inside the wait');
+  assert.ok(savedCaseState('its-02', LAB2_ID).evDesktop.path, 'and its path reached the account before Sign Out goes on');
+  assert.equal(await adding, true);
+}
+
+async function testRefusedInsertKeepsTheDraft() {
   const user = hdUser();
   fresh(user);
-  ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert'
-    ? { data: null, error: { message: 'This lab already has a submission awaiting instructor review.', hint: 'one_pending_submission' } }
-    : { data: null, error: null });
   moduleLab(2).view(user, HD);
-  chooseLab21();
+  await chooseLab21();
+  const before = calls(BUCKET).length;
+  ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert'
+    ? { data: null, error: { message: 'insert refused' } } : { data: null, error: null });
 
   assert.equal(await run('its02SubmitLab')(LAB21), false);
-  const uploads = calls(BUCKET, 'upload').map((c) => c.payload.path);
-  const [remove] = calls(BUCKET, 'remove');
-  assert.ok(remove, 'cleanup after a refused insert');
-  assert.deepEqual(plain(remove.payload), plain(uploads), 'exactly the uploaded files are removed');
-  assert.ok(run(`itswPickedFile(${JSON.stringify(user)}, 'evDesktop')`), 'the picked files stay for a retry');
-}
-
-async function testFailedCleanupIsLogged() {
-  const user = hdUser();
-  fresh(user);
-  ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert'
-    ? { data: null, error: { message: 'insert refused' } }
-    : call.table === BUCKET && call.op === 'remove' ? { data: null, error: { message: 'remove refused' } }
-    : { data: null, error: null });
-  const logged = [];
-  const realError = ctx.console.error;
-  ctx.console = { ...ctx.console, error: (...args) => logged.push(args) };
-  try {
-    moduleLab(2).view(user, HD);
-    chooseLab21();
-    assert.equal(await run('its02SubmitLab')(LAB21), false);
-  } finally {
-    ctx.console = { ...ctx.console, error: realError };
-  }
-  assert.ok(logged.some(([message, labKey, error]) => message === 'lab evidence cleanup failed' && labKey === LAB21 && error.message === 'remove refused'),
-    'a cleanup refused by Storage is logged');
-  const html = moduleLab(2).view(user, HD);
+  assert.equal(calls(BUCKET).length, before, 'the draft files are left alone');
+  let html = moduleLab(2).view(user, HD);
   assert.equal(statusLine(html, LAB21), 'Lab 4.18 wasn’t submitted. Check your connection, then press Submit Lab 4.18.');
+  assert.ok(submitButton(html, LAB21), 'the student can try again');
+  assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Uploaded/);
+
+  ctx.supabaseResponder = () => ({ data: null, error: null });
+  assert.equal(await run('its02SubmitLab')(LAB21), true);
+  assert.deepEqual(plain(inserts(LAB21).map((c) => c.payload.id)), Array(2).fill(draftFolder(user).split('/').pop()), 'the retry sends the same draft');
 }
 
-async function testDoubleClickSendsOneSet() {
+async function testDoubleClickSendsOneAttempt() {
   const user = hdUser();
   fresh(user);
   moduleLab(2).view(user, HD);
-  chooseLab21();
+  await chooseLab21();
   await Promise.all([run('its02SubmitLab')(LAB21), run('its02SubmitLab')(LAB21), run('its02SubmitLab')(LAB21)]);
-  assert.equal(calls(BUCKET, 'upload').length, 2, 'one set of uploads');
+  assert.equal(calls(BUCKET, 'upload').length, 2, 'one upload per file');
   assert.equal(inserts(LAB21).length, 1, 'one attempt');
 }
 
-async function testResubmitUploadsANewFolder() {
-  const reviewed = { completedAt: '2026-10-01T10:00:00Z', reviewedAt: '2026-10-02T10:00:00Z', redoRequested: true, supersededAt: null };
-  const user = hdUser({ [LAB21]: reviewed });
+// The first submission's draft folder now belongs to its attempt: after a
+// return its files no longer count, and new picks go to a new folder.
+async function testResubmitUsesANewFolder() {
+  const user = hdUser();
   fresh(user);
-  seed('its02-lab-state-v1', user, { evDesktop: { name: 'old.png', sizeLabel: '1.0 KB', uploadedAt: '2026-10-01T09:00:00Z' }, evVmSettings: { name: 'old2.png', sizeLabel: '1.0 KB', uploadedAt: '2026-10-01T09:00:00Z' } });
   moduleLab(2).view(user, HD);
-  chooseLab21();
+  await chooseLab21();
+  const firstFolder = draftFolder(user);
+  assert.equal(await run('its02SubmitLab')(LAB21), true);
+
+  user.latestLabAttemptByKey = { [LAB21]: { ...RETURNED, completedAt: user.latestLabAttemptByKey[LAB21].completedAt } };
+  ctx.supabaseCalls.length = 0;
+  let html = moduleLab(2).view(user, HD);
+  assert.match(tile(html, 'its02-ev-desktop'), /Choose “desktop\.png” again\. It isn’t saved to your account for this submission\./);
+  assert.equal(await run('its02ResubmitLab')(LAB21), false, 'the submitted files can’t be sent again');
+
+  await chooseLab21();
+  assert.notEqual(draftFolder(user), firstFolder, 'a new draft folder');
   assert.equal(await run('its02ResubmitLab')(LAB21), true);
   const [insert] = inserts(LAB21);
-  assert.match(insert.payload.id, UUID);
-  assert.ok(calls(BUCKET, 'upload').every((c) => c.payload.path.includes(`/${insert.payload.id}/`)), 'the resubmission has its own folder');
-  assert.equal(calls(BUCKET, 'remove').length, 0, 'earlier files are never removed');
+  assert.equal(insert.payload.id, draftFolder(user).split('/').pop());
+  assert.ok(calls(BUCKET).every((c) => JSON.stringify(c.payload).includes(`/${insert.payload.id}/`)), 'nothing touches the earlier attempt’s folder');
 }
 
 /* ---------- Work done before Submit ---------- */
@@ -326,60 +381,16 @@ const LAB2_ID = 'its02-lab-state-v1';
 const fs = require('node:fs');
 const path = require('node:path');
 
-// A minimal IndexedDB: one database, one store, requests answered on later
-// ticks in the order they were made, as browsers do.
-function fakeIndexedDB() {
-  const data = new Map();
-  let created = false;
-  const later = (fn) => setTimeout(fn, 0);
-  const db = {
-    createObjectStore() { created = true; },
-    close() {},
-    transaction() {
-      const tx = { oncomplete: null, onerror: null, onabort: null };
-      let pending = 0;
-      let done = false;
-      const finish = () => { if (!pending && !done) { done = true; later(() => tx.oncomplete && tx.oncomplete()); } };
-      const req = (fn) => { const r = { result: undefined }; pending += 1; later(() => { r.result = fn(); pending -= 1; finish(); }); return r; };
-      tx.objectStore = () => ({
-        put: (value, key) => req(() => { data.set(key, value); return key; }),
-        delete: (key) => req(() => { data.delete(key); }),
-        clear: () => req(() => { data.clear(); }),
-        getAll: () => req(() => Array.from(data.values())),
-      });
-      later(finish);
-      return tx;
-    },
-  };
-  return {
-    data,
-    open() {
-      const r = { result: db };
-      later(() => { if (!created && r.onupgradeneeded) r.onupgradeneeded(); if (r.onsuccess) r.onsuccess(); });
-      return r;
-    },
-  };
-}
-
-// Lets debounced account saves and IndexedDB requests finish.
+// Lets debounced account saves finish.
 async function settle() {
   await run('settlePendingCaseStateWrites')();
   await new Promise((resolve) => setTimeout(resolve, 30));
 }
 
-let idb = null;
-// A browser with nothing in it: no storage, no IndexedDB copies, no page memory.
+// A browser with nothing in it: no storage, no page memory.
 async function newBrowser(user) {
   await settle();
   fresh(user);
-  idb = fakeIndexedDB();
-  ctx.indexedDB = idb;
-  run('itswDraftDbPromise = null; itswDraftRestoring.clear(); itswDraftLookedUp.clear()');
-}
-
-// A reload: page memory is gone; storage and IndexedDB stay.
-function reload() {
-  run('itswPickedFiles.clear(); itswEvidenceErrors.clear(); itsUploadedEvidence.clear(); itsLabSubmitFailures.clear(); itswDraftRestoring.clear(); itswDraftLookedUp.clear()');
 }
 
 const student = (attempts = {}, extra = {}) => ({ ...hdUser(attempts), remoteCaseState: {}, ...extra });
@@ -389,32 +400,27 @@ const savedCaseState = (moduleKey, labId) => {
   const writes = calls('module_progress').filter((c) => c.payload && c.payload.case_state && (!c.filters.module_key || c.filters.module_key === moduleKey) && (c.payload.module_key || c.filters.module_key) === moduleKey);
   return writes.length ? plain(writes[writes.length - 1].payload.case_state[labId]) : null;
 };
-const submitButton = (html, labKey) => (new RegExp(`<button[^>]*data-its-submit="${labKey}"[^>]*>`).exec(html) || [null])[0];
-const copyKeys = () => Array.from(idb.data.keys()).sort();
-const tile = (html, id) => {
-  const start = html.indexOf(`data-itsw-evidence="${id}"`);
-  assert.ok(start >= 0, `tile ${id}`);
-  return html.slice(start, html.indexOf('</label>', start));
-};
-
-async function testModuleTwoFileNamesReachTheAccount() {
+async function testAnotherBrowserShowsAndSubmitsTheDraft() {
   const user = student();
   await newBrowser(user);
   moduleLab(2).view(user, HD);
-  chooseLab21();
+  await chooseLab21();
   await settle();
   const saved = savedCaseState('its-02', LAB2_ID);
-  assert.equal(saved.evDesktop.name, 'desktop.png');
-  assert.equal(saved.evVmSettings.name, 'settings.jpg');
-  assert.equal(calls(BUCKET).length, 0, 'saving the draft uploads no file');
+  const folder = draftFolder(user);
+  assert.equal(saved.evDesktop.path, `${folder}/evDesktop.png`, 'the path reaches the account');
+  assert.equal(saved.evidenceDraft[LAB21].id, folder.split('/').pop(), 'and the draft id');
 
+  // Another device, or this one after Sign Out: nothing in the browser.
   const again = student({}, { remoteCaseState: { 'its-02': { [LAB2_ID]: saved } } });
   await newBrowser(again);
-  moduleLab(2).view(again, HD);
-  await settle();
   const html = moduleLab(2).view(again, HD);
-  assert.match(tile(html, 'its02-ev-desktop'), /Choose this file again — “desktop\.png” isn’t in this browser any more\. Files you add are kept only in the browser you added them in, until you submit or sign out\./);
-  assert.equal(submitButton(html, LAB21), null, 'no Submit until the files are chosen again');
+  assert.match(tile(html, 'its02-ev-desktop'), /<strong>Added<\/strong> — desktop\.png/);
+  assert.ok(tile(html, 'its02-ev-vmsettings').includes(`data-its-evidence-open="${folder}/evVmSettings.jpg"`), 'the file can be opened there');
+  assert.ok(submitButton(html, LAB21), 'ready to submit');
+  assert.equal(await run('its02SubmitLab')(LAB21), true);
+  assert.equal(calls(BUCKET).length, 0, 'no second upload');
+  assert.equal(inserts(LAB21)[0].payload.id, folder.split('/').pop(), 'Submit reuses the draft id');
 }
 
 async function testBrowserOnlyWorkIsCopiedUp() {
@@ -427,141 +433,73 @@ async function testBrowserOnlyWorkIsCopiedUp() {
   assert.ok(saved && saved.evDesktop && saved.evDesktop.name === 'desktop.png', 'work kept only in this browser is copied to the account');
 }
 
-async function testReloadRestoresPickedFiles() {
+// State saved before files were uploaded at pick time has no path.
+async function testFileWithNoStoredCopyIsAskedForAgain() {
   const user = student();
   await newBrowser(user);
-  moduleLab(2).view(user, HD);
-  chooseLab21();
-  await settle();
-  assert.deepEqual(copyKeys(), [`${user.userId}|${LAB21}|evDesktop`, `${user.userId}|${LAB21}|evVmSettings`], 'one copy per student, lab and field');
-
-  reload();
-  let html = moduleLab(2).view(user, HD);
-  assert.match(tile(html, 'its02-ev-desktop'), /Looking for “desktop\.png” in this browser…/, 'the tile says it is looking while the copy loads');
-  await settle();
-  html = moduleLab(2).view(user, HD);
-  assert.match(tile(html, 'its02-ev-desktop'), /<strong>Added<\/strong> — desktop\.png/);
-  assert.match(tile(html, 'its02-ev-vmsettings'), /<strong>Added<\/strong> — settings\.jpg/);
-  assert.ok(submitButton(html, LAB21), 'ready to submit after the reload');
-  assert.equal(calls(BUCKET).length, 0, 'restoring uploads nothing');
-
-  assert.equal(await run('its02SubmitLab')(LAB21), true);
-  assert.deepEqual(plain(calls(BUCKET, 'upload').map((c) => c.payload.file.name)), ['desktop.png', 'settings.jpg'], 'the restored files are the ones uploaded');
-  await settle();
-  assert.deepEqual(copyKeys(), [], 'the copies are deleted after a successful submit');
-}
-
-async function testRefusedPickDeletesTheCopy() {
-  const user = student();
-  await newBrowser(user);
-  moduleLab(2).view(user, HD);
-  chooseLab21();
-  choose('its02AddEvidence', 'its02-ev-desktop', pick('photo.heic', 'image/heic'));
-  await settle();
-  assert.deepEqual(copyKeys(), [`${user.userId}|${LAB21}|evVmSettings`], 'the refused field keeps no copy');
-}
-
-async function testClearedSiteDataAsksForTheFileAgain() {
-  const user = student();
-  await newBrowser(user);
-  moduleLab(2).view(user, HD);
-  chooseLab21();
-  await settle();
-  const saved = savedCaseState('its-02', LAB2_ID);
-
-  // Sign out, clear site data, sign in: the account still has the names.
-  const again = student({}, { remoteCaseState: { 'its-02': { [LAB2_ID]: saved } } });
-  await newBrowser(again);
-  moduleLab(2).view(again, HD);
-  await settle();
-  const html = moduleLab(2).view(again, HD);
-  assert.doesNotMatch(html, /Looking for/, 'no copy to look for once the lookup ends');
-  assert.match(tile(html, 'its02-ev-vmsettings'), /Choose this file again — “settings\.jpg” isn’t in this browser any more/);
+  seed(LAB2_ID, user, { evVmSettings: { name: 'settings.jpg', sizeLabel: '4.0 KB', uploadedAt: '2026-10-01T09:00:00Z' } });
+  const html = moduleLab(2).view(user, HD);
+  assert.match(tile(html, 'its02-ev-vmsettings'), /Choose “settings\.jpg” again\. It isn’t saved to your account for this submission\./);
+  assert.doesNotMatch(tile(html, 'its02-ev-vmsettings'), /data-its-evidence-open/);
   assert.equal(statusLine(html, LAB21), 'Finish Lab 4.18 in the simulator to complete this lab.');
+  assert.equal(submitButton(html, LAB21), null);
 }
 
-async function testFileReplacedInAnotherBrowserIsNotRestored() {
+// A draft folder claimed for another student's path never counts.
+async function testAnotherStudentsPathNeverCounts() {
   const user = student();
   await newBrowser(user);
-  moduleLab(2).view(user, HD);
-  chooseLab21();
-  await settle();
-  const saved = savedCaseState('its-02', LAB2_ID);
-  // Later, another browser replaced the desktop screenshot.
-  const replaced = { ...saved, evDesktop: { name: 'desktop-v2.png', sizeLabel: '2.0 KB', uploadedAt: '2099-01-01T00:00:00.000Z' } };
-  const back = student({}, { remoteCaseState: { 'its-02': { [LAB2_ID]: replaced } } });
-  reload();
-  signedIn = back;
-  moduleLab(2).view(back, HD);
-  await settle();
-  const html = moduleLab(2).view(back, HD);
-  assert.match(tile(html, 'its02-ev-desktop'), /Choose this file again — “desktop-v2\.png”/, 'the old copy does not stand in for the new file');
-  assert.match(tile(html, 'its02-ev-vmsettings'), /<strong>Added<\/strong> — settings\.jpg/, 'the unchanged file still comes back');
-  assert.deepEqual(copyKeys(), [`${user.userId}|${LAB21}|evVmSettings`], 'the outdated copy is deleted');
+  const id = '11111111-2222-4333-8444-555555555555';
+  const theirs = `HDESK/9c1d2e3f-aaaa-4bbb-8ccc-ddddeeeeffff/its-02/${LAB21}/${id}`;
+  const file = (name) => ({ name, sizeLabel: '1.0 KB', uploadedAt: '2026-10-01T09:00:00Z', size: 1024, type: 'image/png', path: `${theirs}/${name}` });
+  seed(LAB2_ID, user, { evidenceDraft: { [LAB21]: { id, after: null } }, evDesktop: file('evDesktop.png'), evVmSettings: file('evVmSettings.png') });
+  const html = moduleLab(2).view(user, HD);
+  assert.doesNotMatch(html, /data-its-evidence-open/);
+  assert.equal(submitButton(html, LAB21), null);
+  assert.equal(await run('its02SubmitLab')(LAB21), false);
+  assert.equal(inserts().length, 0);
 }
 
-async function testSubmittedLabCopiesAreNotRestored() {
-  const user = student();
-  await newBrowser(user);
-  moduleLab(2).view(user, HD);
-  chooseLab21();
-  await settle();
-  // The lab was submitted from another browser and is waiting for review.
-  const waiting = student({ [LAB21]: { completedAt: '2026-10-20T10:00:00Z', reviewedAt: null, redoRequested: false, supersededAt: null } });
-  reload();
-  signedIn = waiting;
-  moduleLab(2).view(waiting, HD);
-  await settle();
-  assert.equal(run(`itswPickedFile(${JSON.stringify(waiting)}, 'evDesktop')`), null, 'nothing restored for a waiting lab');
-  assert.deepEqual(copyKeys(), [], 'its copies are deleted');
-}
-
-async function testSignOutDeletesTheCopies() {
+async function testSignOutClearsPageMemory() {
   let listener = null;
   ctx.mntSupabase.auth.onAuthStateChange = (callback) => { listener = callback; return { data: { subscription: { unsubscribe() {} } } }; };
-  run('itswWatchSignOut()');
+  run('itswSignOutWatched = false; itswWatchSignOut()');
   assert.equal(typeof listener, 'function', 'Help Desk listens for Supabase Auth events');
 
   const user = student();
   await newBrowser(user);
+  ctx.supabaseResponder = (call) => (call.op === 'upload' ? { data: null, error: { message: 'network down' } } : { data: null, error: null });
   moduleLab(2).view(user, HD);
-  chooseLab21();
-  await settle();
+  await chooseLab21();
   listener('TOKEN_REFRESHED', { user: {} });
   listener('INITIAL_SESSION', { user: {} });
-  await settle();
-  assert.equal(copyKeys().length, 2, 'other events and a signed-in page load keep the copies');
+  assert.equal(run('itswPickedFiles.size'), 2, 'other events and a signed-in page load keep the files waiting for Try Again');
 
   listener('SIGNED_OUT', null);
-  await settle();
-  assert.deepEqual(copyKeys(), [], 'signing out deletes every copy');
-  assert.equal(run(`itswPickedFile(${JSON.stringify(user)}, 'evDesktop')`), null, 'and the page memory');
+  assert.equal(run('itswPickedFiles.size + itswEvidenceErrors.size + itswUploads.size'), 0, 'signing out clears the page memory');
 
-  chooseLab21();
-  await settle();
+  await chooseLab21();
   listener('INITIAL_SESSION', null);
-  await settle();
-  assert.deepEqual(copyKeys(), [], 'a page that opens with nobody signed in deletes them too');
+  assert.equal(run('itswPickedFiles.size'), 0, 'a page that opens with nobody signed in clears it too');
 }
 
 async function testSecondStudentSeesNothingOfTheFirst() {
   const first = student();
   await newBrowser(first);
+  ctx.supabaseResponder = (call) => (call.op === 'upload' ? { data: null, error: { message: 'network down' } } : { data: null, error: null });
   moduleLab(2).view(first, HD);
-  chooseLab21();
+  await chooseLab21();
   await settle();
 
   // Same browser, no sign-out event (the tab closed), another student.
   const second = otherStudent();
-  reload();
   signedIn = second;
   moduleLab(2).view(second, HD);
-  await settle();
   const html = moduleLab(2).view(second, HD);
   assert.doesNotMatch(html, /desktop\.png|settings\.jpg/, 'no file name of the first student');
   assert.doesNotMatch(html, /its02-older-evidence|id="its02-ev-desktop"/, 'a student with no files of their own gets no upload box');
   assert.equal(submitButton(html, LAB21), null);
-  assert.deepEqual(copyKeys(), [], "the first student's copies are deleted");
+  assert.deepEqual(plain(run('itswUnsavedEvidence')(second)), [], 'and nothing of the first in their Sign Out box');
 }
 
 // The coach Finish handlers still save consoleCompleted in this browser only,
@@ -620,21 +558,18 @@ async function testConsoleCompletedIsOnlyWrittenNeverRead() {
     testRefusesWrongTypeAndSize,
     testRefusedReplacementRemovesTheEarlierFile,
     testRefusedPickKeepsResubmitOff,
-    testBrowserStorageKeepsOnlyTheName,
-    testUploadThenInsertWithTheSameId,
-    testFailedUploadRecordsNothing,
-    testRefusedInsertRemovesTheFiles,
-    testFailedCleanupIsLogged,
-    testDoubleClickSendsOneSet,
-    testResubmitUploadsANewFolder,
-    testModuleTwoFileNamesReachTheAccount,
+    testSavedStateKeepsNoFileBytes,
+    testPickUploadsAndSubmitInsertsWithTheDraftId,
+    testFailedUploadShowsTryAgain,
+    testSignOutWaitsForARunningUpload,
+    testRefusedInsertKeepsTheDraft,
+    testDoubleClickSendsOneAttempt,
+    testResubmitUsesANewFolder,
+    testAnotherBrowserShowsAndSubmitsTheDraft,
     testBrowserOnlyWorkIsCopiedUp,
-    testReloadRestoresPickedFiles,
-    testRefusedPickDeletesTheCopy,
-    testClearedSiteDataAsksForTheFileAgain,
-    testFileReplacedInAnotherBrowserIsNotRestored,
-    testSubmittedLabCopiesAreNotRestored,
-    testSignOutDeletesTheCopies,
+    testFileWithNoStoredCopyIsAskedForAgain,
+    testAnotherStudentsPathNeverCounts,
+    testSignOutClearsPageMemory,
     testSecondStudentSeesNothingOfTheFirst,
     testConsoleCompletedChangesNothingShown,
     testConsoleCompletedIsOnlyWrittenNeverRead,
