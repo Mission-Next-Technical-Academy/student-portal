@@ -7,7 +7,8 @@
   const m360Base = new URL('./', here);
   const homeUrl = new URL('index.html', m360Base).href;
   const programsUrl = new URL('../index.html#/portal', m360Base).href;
-  const loginUrl = new URL('../index.html#/login', m360Base).href;
+  // The portal's #/signout route saves unfinished lab drafts, then signs out.
+  const signOutUrl = new URL('../index.html#/signout', m360Base).href;
   const week1Url = new URL('week.html?week=1', m360Base).href;
   const week2Url = new URL('week.html?week=2', m360Base).href;
   const portfolioUrl = new URL('portfolio.html', m360Base).href;
@@ -49,42 +50,6 @@
     return true;
   }
 
-  /* Signs a student out from any M360 week page. Mirrors m360/home.js's
-   * signOutFromM360 (close the open site_sessions row, then auth.signOut()),
-   * minus its ensureSupabaseRuntime() lazy-load — this script only ever runs
-   * after week.html has already injected vendor/supabase.js and
-   * supabase-config.js, so the 'mntSupabase' client is already a live global
-   * by the time rewrite() calls this. */
-  async function signOutFromM360Topbar(event) {
-    if (event) event.preventDefault();
-    const control = document.getElementById('m360TopbarSignOut');
-    if (control) control.textContent = 'Signing Out…';
-
-    try {
-      const { data: { session } } = await mntSupabase.auth.getSession();
-      const userId = session && session.user ? session.user.id : null;
-      if (userId) {
-        const { error } = await mntSupabase
-          .from('site_sessions')
-          .update({ ended_at: new Date().toISOString(), ended_reason: 'user_signed_out' })
-          .eq('user_id', userId)
-          .is('ended_at', null);
-        if (error) console.error('M360 site_sessions self-close failed', error);
-      }
-    } catch (error) {
-      console.error('M360 site_sessions self-close threw', error);
-    }
-
-    try {
-      await mntSupabase.auth.signOut();
-    } catch (error) {
-      console.error('M360 sign out failed', error);
-    }
-    Object.keys(localStorage).filter(key => key.startsWith('defender-lab.')).forEach(key => localStorage.removeItem(key));
-    Object.keys(sessionStorage).filter(key => key.startsWith('defender-lab.')).forEach(key => sessionStorage.removeItem(key));
-    location.href = loginUrl;
-  }
-
   /* Adds an explicit "Back to Programs" link and "Sign Out" button to every
    * M360 week's topbar, next to the existing preview-pill. Previously the
    * only way back to the portal was clicking the brand mark
@@ -115,9 +80,10 @@
     const signOut = document.createElement('a');
     signOut.className = 'topbar-link';
     signOut.id = 'm360TopbarSignOut';
-    signOut.href = loginUrl;
+    signOut.href = signOutUrl;
     signOut.textContent = 'Sign Out';
-    signOut.addEventListener('click', signOutFromM360Topbar);
+    // replace(): Back must not return to this signed-in page.
+    signOut.addEventListener('click', (event) => { event.preventDefault(); location.replace(signOutUrl); });
     actions.appendChild(signOut);
 
     const pill = inner.querySelector('.preview-pill');

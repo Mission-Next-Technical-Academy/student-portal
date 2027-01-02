@@ -148,58 +148,18 @@
     actions.prepend(link);
   }
 
-  async function signOutFromM360(event) {
-    if (event) event.preventDefault();
-    const control = document.getElementById('m360SignOut');
-    if (control) {
-      control.setAttribute('aria-busy', 'true');
-      control.textContent = 'Signing Out…';
-    }
-
-    try {
-      if (!(await ensureSupabaseRuntime())) throw new Error('Supabase client unavailable.');
-      try {
-        const { data: { session } } = await mntSupabase.auth.getSession();
-        const userId = session && session.user ? session.user.id : null;
-        if (userId) {
-          const { error } = await mntSupabase
-            .from('site_sessions')
-            .update({ ended_at: new Date().toISOString(), ended_reason: 'user_signed_out' })
-            .eq('user_id', userId)
-            .is('ended_at', null);
-          if (error) console.error('M360 site_sessions self-close failed', error);
-        }
-      } catch (error) {
-        console.error('M360 site_sessions self-close threw', error);
-      }
-
-      await mntSupabase.auth.signOut();
-      Object.keys(localStorage)
-        .filter(key => key.startsWith('defender-lab.'))
-        .forEach(key => localStorage.removeItem(key));
-      Object.keys(sessionStorage)
-        .filter(key => key.startsWith('defender-lab.'))
-        .forEach(key => sessionStorage.removeItem(key));
-      location.replace('../index.html#/login');
-    } catch (error) {
-      console.error('M360 sign out failed', error);
-      if (control) {
-        control.removeAttribute('aria-busy');
-        control.textContent = 'Sign Out';
-      }
-      showModeNotice('Sign out could not be completed. Please try again.', true);
-    }
-  }
-
+  // Sign Out goes through the portal's #/signout route: one place saves
+  // unfinished lab drafts, closes the site session and clears this browser.
   function ensureSignOutControl() {
     const actions = document.querySelector('.topbar-actions');
     if (!actions || document.getElementById('m360SignOut')) return;
     const link = document.createElement('a');
     link.id = 'm360SignOut';
     link.className = 'topbar-link';
-    link.href = '../index.html#/login';
+    link.href = '../index.html#/signout';
     link.textContent = 'Sign Out';
-    link.addEventListener('click', signOutFromM360);
+    // replace(): Back must not return to this signed-in page.
+    link.addEventListener('click', (event) => { event.preventDefault(); location.replace(link.href); });
     const myPrograms = Array.from(actions.querySelectorAll('a')).find(item => item.textContent.trim() === 'My Programs');
     if (myPrograms) myPrograms.insertAdjacentElement('afterend', link);
     else actions.prepend(link);

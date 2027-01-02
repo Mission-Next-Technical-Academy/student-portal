@@ -122,3 +122,30 @@ test('Wave 6 requires a version on the loaded Course Home script', (t) => {
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /nonempty cache version/);
 });
+
+// Runs the workflow's own check against this repo's files.
+const signOutStep = 'Require session-safe M360 sign out';
+const repoRoot = path.join(__dirname, '..');
+function runSignOutStep(cwd) {
+  const result = spawnSync('bash', ['-eo', 'pipefail', '-c', runBlock(signOutStep)], { cwd, encoding: 'utf8' });
+  assert.ifError(result.error);
+  return { status: result.status, output: result.stdout + result.stderr };
+}
+
+test('Both M360 Sign Out links use the portal sign-out route', () => {
+  const result = runSignOutStep(repoRoot);
+  assert.equal(result.status, 0, result.output);
+});
+
+test('Wave 6 rejects an M360 page that signs out on its own', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'mnt-m360-signout-'));
+  t.after(() => fs.rmSync(cwd, { force: true, recursive: true }));
+  for (const file of ['portal/m360/home.js', 'portal/m360/m360-production-nav.js', 'portal/app.js']) {
+    fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, file), path.join(cwd, file));
+  }
+  fs.appendFileSync(path.join(cwd, 'portal/m360/m360-production-nav.js'), '\nmntSupabase.auth.signOut();\n');
+  const result = runSignOutStep(cwd);
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /must leave sign-out to the portal route/);
+});
