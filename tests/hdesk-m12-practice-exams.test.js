@@ -177,6 +177,10 @@ function testAttempt() {
   Exam.act('submit');
   Exam.act('submit');
   assert.equal(Exam.attempt('core1').done, false, 'a second Submit Exam does not finish with gaps');
+  // The second click of a double click can land on Submit Anyway.
+  const anyway = { dataset: { pxAct: 'finish' } };
+  Exam.click({ preventDefault() {}, target: { closest: (selector) => (selector === '[data-px-act]' ? anyway : null) } });
+  assert.equal(Exam.attempt('core1').done, false);
   assert.match(text(page(user)), /90 questions have no answer\./);
   // One line of a performance question filled: wrong, not blank.
   pickRow(0, 0);
