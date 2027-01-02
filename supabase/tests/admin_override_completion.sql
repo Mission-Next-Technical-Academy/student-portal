@@ -64,7 +64,7 @@ $$;
 create function pg_temp.override(p_n int, p_track text, p_module text, p_on boolean, p_hours boolean default true) returns void language plpgsql as $$
 begin
   perform pg_temp.act_as(3);
-  perform public.admin_set_module_override(pg_temp.uid(p_n), p_track, p_module, p_on, null, p_hours);
+  perform public.admin_set_module_override(pg_temp.uid(p_n), p_track, p_module, p_on, 'Synthetic test reason.', p_hours);
   perform pg_temp.act_clear();
 end $$;
 -- The student submits every gating lab of a module (inserted with no signed-in
@@ -120,6 +120,7 @@ begin
   perform pg_temp.override(p_n, p_track, m2, false);
   perform pg_temp.check(pg_temp.state_of(p_n, m2) = 'complete' and pg_temp.awards(p_n, m2) = 1, p_track || ': approved work stays complete with its hours');
   perform pg_temp.check((select completion_date is not null from public.students where user_id = pg_temp.uid(p_n)), p_track || ': nothing reopened, completion date kept');
+  perform pg_temp.check((select count(*) = 1 from public.module_override_events where user_id = pg_temp.uid(p_n) and module_key = m2 and action = 'removed'), p_track || ': a removal that keeps the module complete is recorded');
   perform pg_temp.override(p_n, p_track, m1, false);
   perform pg_temp.check(pg_temp.state_of(p_n, m1) = 'in_progress', p_track || ': no approved work reopens');
   perform pg_temp.check(pg_temp.awards(p_n, m1) = 0, p_track || ': its hours are removed');
@@ -176,19 +177,50 @@ insert into public.enrollment_periods (user_id, track_code, enrolled_at, program
   where s.user_id in (pg_temp.uid(6), pg_temp.uid(7))
     and not exists (select 1 from public.enrollment_periods e where e.user_id = s.user_id);
 
+create function pg_temp.owed(p_n int, p_track text) returns boolean language plpgsql as $$
+declare v boolean;
+begin
+  perform pg_temp.act_as(p_n);
+  v := public.override_hours_owed(pg_temp.uid(p_n), p_track);
+  perform pg_temp.act_clear();
+  return v;
+end $$;
+-- What the admin progress list shows, from both views.
+create function pg_temp.admin_list(p_n int) returns text language plpgsql as $$
+declare v text; w text;
+begin
+  perform pg_temp.act_as(3);
+  select status || ',' || case when completion_date is null then 'no date' else 'date' end || ',' || case when program_requirements_complete then 'met' else 'not met' end
+    into v from public.admin_student_program_progress where user_id = pg_temp.uid(p_n);
+  select status || ',' || case when completion_date is null then 'no date' else 'date' end
+    into w from public.admin_student_progress where user_id = pg_temp.uid(p_n);
+  perform pg_temp.act_clear();
+  if w is distinct from split_part(v, ',', 1) || ',' || split_part(v, ',', 2) then raise exception 'FAIL the two admin views differ: % / %', v, w; end if;
+  return v;
+end $$;
+
 create function pg_temp.last_without_hours(p_n int, p_instructor int, p_track text, p_last text) returns void language plpgsql as $$
 declare m text;
 begin
   for m in select distinct module_key from public.course_module_labs where track_code = p_track and module_key <> p_last loop
     perform pg_temp.override(p_n, p_track, m, true, true);
   end loop;
+  -- A finished M360 record, written with the M360 write guards off.
+  set local session_replication_role = replica;
+  insert into public.m360_enrollments (id, user_id, track_code, course_version) values (pg_temp.uid(p_n), pg_temp.uid(p_n), p_track, '2026-11-mvp');
+  insert into public.m360_course_completions (enrollment_id, user_id, cohort_id, track_code, course_version, final_grade, earned_clock_hours, accepted_week_count,
+      attendance_percentage, attendance_source_reference, last_date_of_attendance, career_spotlight_status, career_spotlight_reference, evidence_snapshot, finalized_by)
+    values (pg_temp.uid(p_n), pg_temp.uid(p_n), pg_temp.uid(p_n), p_track, '2026-11-mvp', 85, 12, 6, 100, 'synthetic', current_date, 'verified', 'synthetic', '{}', pg_temp.uid(3));
+  set local session_replication_role = origin;
   perform pg_temp.override(p_n, p_track, p_last, true, false);
+  perform pg_temp.check(pg_temp.admin_list(p_n) = 'active,no date,not met' and pg_temp.owed(p_n, p_track), p_track || ': admin list does not say Completed while hours are owed');
   perform pg_temp.check((select count(*) = 12 from public.module_progress where user_id = pg_temp.uid(p_n) and state = 'complete'), p_track || ': all 12 complete');
   perform pg_temp.check((select completion_date is null from public.students where user_id = pg_temp.uid(p_n))
     and not exists (select 1 from public.completion_reporting_snapshots where user_id = pg_temp.uid(p_n)), p_track || ': hours owed, no completion date or report');
   perform pg_temp.submit(p_n, p_track, p_last);
   perform pg_temp.approve(p_n, p_instructor, p_last);
   perform pg_temp.check((select completion_date is not null from public.students where user_id = pg_temp.uid(p_n)), p_track || ': approval sets the completion date');
+  perform pg_temp.check(pg_temp.admin_list(p_n) like 'completed,date,%' and not pg_temp.owed(p_n, p_track), p_track || ': then the admin list says Completed');
   perform pg_temp.check((select s.credited_program_minutes = (select sum(a.credit_minutes) from public.student_course_hour_awards a where a.user_id = s.user_id)
       and pg_temp.awards(p_n, p_last) = 1
     from public.completion_reporting_snapshots s where s.user_id = pg_temp.uid(p_n)), p_track || ': the report has the full hours');
@@ -196,6 +228,55 @@ end $$;
 
 select pg_temp.last_without_hours(6, 4, 'HDESK', 'its-05');
 select pg_temp.last_without_hours(7, 5, 'SOCAN', 'soc-04');
+
+-- The reason is required, and every change is kept where nobody can edit it.
+create function pg_temp.refused(p_sql text, p_like text, p_label text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if sqlerrm not like p_like then raise exception 'FAIL %: %', p_label, sqlerrm; end if;
+    raise notice 'ok   %', p_label;
+    return;
+  end;
+  raise exception 'FAIL %: statement succeeded', p_label;
+end $$;
+grant execute on function pg_temp.refused(text, text, text) to authenticated;
+
+create function pg_temp.reasons(p_n int, p_track text, p_module text) returns void language plpgsql as $$
+declare
+  v_call text := format('select public.admin_set_module_override(%L, %L, %L, %%s, %%L, %%s)', pg_temp.uid(p_n), p_track, p_module);
+  v_events text := format('select count(*) from public.module_override_events where user_id = %L and module_key = %L', pg_temp.uid(p_n), p_module);
+  v_count bigint;
+begin
+  perform pg_temp.act_as(3);
+  perform pg_temp.refused(format(v_call, 'true', null, 'true'), '%at least 10 characters%', p_track || ': set without a reason is refused');
+  perform pg_temp.refused(format(v_call, 'true', E'  short  \n\t\n\n\n\n\n ', 'true'), '%at least 10 characters%', p_track || ': a short reason padded with line breaks is refused');
+  perform pg_temp.refused(format(v_call, 'true', 'A real reason here', 'null'), '%Choose whether%', p_track || ': no hours choice is refused');
+  execute format(v_call, 'true', E'  A real reason here\n', 'false');
+  perform pg_temp.refused(format(v_call, 'true', 'A second reason here', 'true'), '%already has an override%', p_track || ': setting an override that is on is refused');
+  perform pg_temp.refused(format(v_call, 'false', '   ', 'null'), '%at least 10 characters%', p_track || ': removal without a reason is refused');
+  execute format(v_call, 'false', 'Removed after review', 'null');
+  execute format(v_call, 'false', 'Nothing to remove now', 'null');
+  execute v_events into v_count;
+  perform pg_temp.check(v_count = 2, p_track || ': one row per set and removal, none for a no-op');
+  perform pg_temp.check((select string_agg(action || ':' || add_hours || ':' || reason, ' | ' order by id) from public.module_override_events where user_id = pg_temp.uid(p_n) and module_key = p_module)
+    = 'set:false:A real reason here | removed:false:Removed after review', p_track || ': the history holds both reasons, trimmed');
+  perform pg_temp.refused('update public.module_override_events set reason = ''x''', '%permission denied%', p_track || ': an admin cannot edit history');
+  perform pg_temp.refused('delete from public.module_override_events', '%permission denied%', p_track || ': an admin cannot delete history');
+  perform pg_temp.act_clear();
+  perform pg_temp.refused('delete from public.module_override_events', '%cannot be changed or deleted%', p_track || ': not even the database owner deletes history');
+  -- The student and the course instructor see none of it.
+  foreach v_count in array array[p_n, case p_track when 'HDESK' then 4 else 5 end] loop
+    perform pg_temp.act_as(v_count::int);
+    perform pg_temp.check((select count(*) = 0 from public.module_override_events), p_track || ': no history for account ' || v_count);
+    perform pg_temp.act_clear();
+  end loop;
+end $$;
+
+select pg_temp.reasons(1, 'HDESK', 'its-07');
+select pg_temp.reasons(2, 'SOCAN', 'soc-07');
+-- A removal that keeps the module complete (approved work) is recorded too: checked in run().
 
 select pg_temp.run(1, 4, 'HDESK', 'its-02', 'its-03', 'its-05');
 select pg_temp.run(2, 5, 'SOCAN', 'soc-02', 'soc-03', 'soc-04');

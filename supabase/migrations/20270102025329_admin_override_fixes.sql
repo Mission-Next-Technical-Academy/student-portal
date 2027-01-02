@@ -10,12 +10,24 @@
 --    completion_reporting_snapshots are left as they are.
 -- 3. An override says whether it adds the module's hours.
 -- 4. The completion date and report wait until no override still owes hours.
+--    override_hours_owed() is that rule; the completion report trigger and both
+--    admin progress views use it, and the portal transcript calls it.
+-- 5. Every override change needs a reason of 10 characters or more, and is kept
+--    in module_override_events, which nobody can update or delete.
 --
--- Rollback: re-run guard_module_completion() from 20260901103000, the view from
--- 20261030221555 (drop view first), award_fixed_module_credit() from
--- 20260928120000, record_completion_reporting_snapshot() from
--- 20261031120000 and admin_set_module_override() from 20260923100000 after
--- dropping the 6-argument version; then drop module_progress.admin_override_hours.
+-- Rollback, in this order (2027-01-02):
+--   1. re-run admin_student_program_progress from 20260910120000 and
+--      admin_student_progress from 20260901090000;
+--   2. re-run record_completion_reporting_snapshot() from 20261031120000,
+--      guard_module_completion() from 20260901103000 and
+--      award_fixed_module_credit() from 20260928120000;
+--   3. drop function public.admin_set_module_override(uuid, text, text, boolean, text, boolean),
+--      then re-run the 5-argument version from 20260923100000;
+--   4. drop view public.student_verified_module_progress (drop
+--      override_hours_owed() first) and re-run it from 20261030221555;
+--   5. drop table public.module_override_events (its records are lost) and
+--      public.module_override_events_append_only();
+--   6. alter table public.module_progress drop column admin_override_hours.
 -- Deleted hour awards do not come back by rolling back.
 
 alter table public.module_progress
@@ -196,6 +208,30 @@ begin
 end;
 $$;
 
+-- True while an override without hours has not yet earned its module.
+create or replace function public.override_hours_owed(p_user_id uuid, p_track_code text)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.module_progress mp
+    where mp.user_id = p_user_id and mp.track_code = p_track_code
+      and mp.admin_override and not mp.admin_override_hours
+      and not exists (
+        select 1 from public.student_course_hour_awards a
+        where a.user_id = mp.user_id and a.track_code = mp.track_code and a.course_key = mp.module_key)
+      and not exists (
+        select 1 from public.student_verified_module_progress v
+        where v.user_id = mp.user_id and v.track_code = mp.track_code
+          and v.module_key = mp.module_key and v.earned)
+  );
+$$;
+
+revoke all on function public.override_hours_owed(uuid, text) from public, anon;
+grant execute on function public.override_hours_owed(uuid, text) to authenticated, service_role;
+
 create or replace function public.record_completion_reporting_snapshot()
 returns trigger
 language plpgsql
@@ -247,18 +283,7 @@ begin
 
   -- Wait while an override without hours still owes its hours, so the
   -- completion date and the frozen report are written with the full total.
-  if exists (
-    select 1 from public.module_progress mp
-    where mp.user_id = new.user_id and mp.track_code = new.track_code
-      and mp.admin_override and not mp.admin_override_hours
-      and not exists (
-        select 1 from public.student_course_hour_awards a
-        where a.user_id = mp.user_id and a.track_code = mp.track_code and a.course_key = mp.module_key)
-      and not exists (
-        select 1 from public.student_verified_module_progress v
-        where v.user_id = mp.user_id and v.track_code = mp.track_code
-          and v.module_key = mp.module_key and v.earned)
-  ) then
+  if public.override_hours_owed(new.user_id, new.track_code) then
     return new;
   end if;
 
@@ -412,6 +437,264 @@ begin
 end;
 $$;
 
+-- One row for every override set or removed. No foreign keys, so a purge of an
+-- account or its coursework leaves the record.
+create table public.module_override_events (
+  id            bigint generated always as identity primary key,
+  user_id       uuid not null,
+  track_code    text not null,
+  module_key    text not null,
+  action        text not null check (action in ('set', 'removed')),
+  add_hours     boolean not null,
+  reason        text not null,
+  admin_user_id uuid not null,
+  created_at    timestamptz not null default now()
+);
+create index module_override_events_student_idx on public.module_override_events (user_id, track_code, created_at);
+
+alter table public.module_override_events enable row level security;
+create policy module_override_events_admin_read on public.module_override_events
+  for select to authenticated using (public.is_admin());
+revoke all on public.module_override_events from public, anon, authenticated, service_role;
+grant select on public.module_override_events to authenticated, service_role;
+
+create or replace function public.module_override_events_append_only()
+returns trigger language plpgsql set search_path = public
+as $$
+begin
+  raise exception 'Override history cannot be changed or deleted.';
+end;
+$$;
+create trigger module_override_events_append_only
+  before update or delete or truncate on public.module_override_events
+  for each statement execute function public.module_override_events_append_only();
+
+-- The admin progress views: no "Completed" and no completion date while an
+-- override still owes hours.
+create or replace view public.admin_student_progress
+with (security_invoker = true) as
+select
+  s.student_id,
+  s.track_code,
+  case s.track_code
+    when 'SOCAN' then 'soc-analyst'
+    when 'HDESK' then 'it-support'
+    when 'AIENG' then 'ai-ml'
+    when 'ELECT' then 'electrical'
+    else null
+  end as program_slug,
+  coalesce(cp.modules_total, 12) as modules_total,
+  coalesce(cp.modules_complete, 0) as modules_complete,
+  coalesce(cp.percent_complete, 0) as percent_complete,
+  cs.overall_score as capstone_overall_score,
+  cp.last_active,
+  coalesce(cp.modules_in_progress, 0) as modules_in_progress,
+  s.is_enrolled,
+  s.enrollment_date,
+  s.withdrawal_date,
+  coalesce(ep.scheduled_start_date, s.scheduled_start_date) as scheduled_start_date,
+  case when public.override_hours_owed(s.user_id, s.track_code) then null else coalesce(
+    s.completion_date,
+    case when coalesce(cp.percent_complete, 0) >= 100 then (
+      select max(mp.completed_at)
+      from public.module_progress mp
+      where mp.user_id = s.user_id
+        and mp.track_code = s.track_code
+    ) else null end
+  ) end as completion_date,
+  case
+    when award.award_status = 'awarded' then 'credential_awarded'
+    when (s.completion_date is not null or coalesce(cp.percent_complete, 0) >= 100)
+      and not public.override_hours_owed(s.user_id, s.track_code) then 'completed'
+    when not s.is_enrolled and s.enrollment_date is not null then 'withdrawn'
+    when s.is_enrolled then 'active'
+    else 'not_yet_started'
+  end as status,
+  ep.scheduled_completion_date,
+  ep.id as enrollment_period_id,
+  pv.version_code as program_version_code,
+  pv.credential_code,
+  pv.credential_name,
+  geo.classification as geography_classification,
+  s.user_id,
+  hr.credited_technical_minutes,
+  hr.credited_career_minutes,
+  hr.credited_program_minutes
+from public.students s
+left join public.course_progress cp on cp.user_id = s.user_id and cp.track_code = s.track_code
+left join public.capstone_scorecard cs on cs.user_id = s.user_id and cs.track_code = s.track_code
+left join lateral (
+  select * from public.enrollment_periods p
+  where p.user_id = s.user_id and p.track_code = s.track_code
+  order by p.enrolled_at desc limit 1
+) ep on true
+left join public.program_versions pv on pv.id = ep.program_version_id
+left join lateral (
+  select g.classification from public.student_geography_classifications g
+  where g.user_id = s.user_id order by g.effective_at desc limit 1
+) geo on true
+left join lateral (
+  select a.award_status from public.credential_awards a
+  where a.enrollment_period_id = ep.id order by a.awarded_at desc, a.recorded_at desc limit 1
+) award on true
+left join public.student_hour_reconciliation hr
+  on hr.user_id = s.user_id and hr.track_code = s.track_code
+where public.is_admin();
+
+create or replace view public.admin_student_program_progress
+with (security_invoker = true) as
+select
+  s.student_id,
+  s.user_id,
+  s.track_code,
+  case s.track_code
+    when 'SOCAN' then 'soc-analyst'
+    when 'HDESK' then 'it-support'
+    when 'AIENG' then 'ai-ml'
+    when 'ELECT' then 'electrical'
+    else null
+  end as program_slug,
+  s.is_enrolled,
+
+  coalesce(cp.modules_complete, 0)::int as technical_completed,
+  12::int as technical_required,
+  round(coalesce(cp.modules_complete, 0) * 100.0 / 12.0, 1) as technical_percent,
+  coalesce(cp.modules_in_progress, 0)::int as technical_in_progress,
+  cp.last_active as technical_last_active,
+
+  public.m360_track_is_eligible(s.track_code) as m360_required,
+  -- Keep record existence distinct from zero accepted weeks: a staff-created
+  -- or Start Here record is progress evidence even before any week is accepted.
+  (mr.user_id is not null) as m360_record_exists,
+  case when public.m360_track_is_eligible(s.track_code)
+    then coalesce(mp.accepted_artifact_count, 0)::int
+    else null
+  end as m360_accepted_weeks,
+  case when public.m360_track_is_eligible(s.track_code) then 6 else null end
+    as m360_required_weeks,
+  case when public.m360_track_is_eligible(s.track_code)
+    then coalesce(mp.graded_week_count, 0)::int
+    else null
+  end as m360_graded_weeks,
+  case when public.m360_track_is_eligible(s.track_code) then mp.final_grade else null end
+    as m360_final_grade,
+  case when public.m360_track_is_eligible(s.track_code)
+    then coalesce(mp.start_here_completed_at is not null, false)
+    else null
+  end as m360_start_here_complete,
+  case when public.m360_track_is_eligible(s.track_code)
+    then coalesce(mp.career_spotlight_complete, false)
+    else null
+  end as m360_spotlight_complete,
+  case when public.m360_track_is_eligible(s.track_code)
+    then coalesce(mp.attendance_requirement_met, false)
+    else null
+  end as m360_attendance_complete,
+  case when public.m360_track_is_eligible(s.track_code)
+    then coalesce(mp.course_complete, false)
+    else null
+  end as m360_course_complete,
+
+  -- Project only bounded readiness signals, never the Start Here JSON payload.
+  case
+    when mr.start_here_payload ->> 'networkingComfort' ~ '^[1-5]$'
+      then (mr.start_here_payload ->> 'networkingComfort')::int
+    else null
+  end as networking_comfort,
+  case
+    when mr.start_here_payload ->> 'interviewReadiness' ~ '^[1-5]$'
+      then (mr.start_here_payload ->> 'interviewReadiness')::int
+    else null
+  end as interview_readiness,
+  case when mr.user_id is not null then mr.start_here_support_flag else null end
+    as support_flag,
+
+  (
+    coalesce(cp.modules_complete, 0)::int
+    + case when public.m360_track_is_eligible(s.track_code)
+        then coalesce(mp.accepted_artifact_count, 0)::int
+        else 0
+      end
+  ) as work_items_completed,
+  (
+    12
+    + case when public.m360_track_is_eligible(s.track_code) then 6 else 0 end
+  )::int as work_items_required,
+  round(
+    (
+      coalesce(cp.modules_complete, 0)::numeric
+      + case when public.m360_track_is_eligible(s.track_code)
+          then coalesce(mp.accepted_artifact_count, 0)::numeric
+          else 0
+        end
+    ) * 100.0
+    / (12 + case when public.m360_track_is_eligible(s.track_code) then 6 else 0 end),
+    1
+  ) as work_items_percent,
+  (
+    coalesce(cp.modules_complete, 0) = 12
+    and not public.override_hours_owed(s.user_id, s.track_code)
+    and (
+      not public.m360_track_is_eligible(s.track_code)
+      or coalesce(mp.course_complete, false)
+    )
+  ) as program_requirements_complete,
+
+  -- Reporting/enrollment projection: same source tables and semantics as
+  -- admin_student_progress (20260901090000_completion_reporting_snapshot.sql).
+  s.enrollment_date,
+  s.withdrawal_date,
+  coalesce(ep.scheduled_start_date, s.scheduled_start_date) as scheduled_start_date,
+  case when public.override_hours_owed(s.user_id, s.track_code) then null else coalesce(
+    s.completion_date,
+    case when coalesce(cp.percent_complete, 0) >= 100 then (
+      select max(cmp.completed_at)
+      from public.module_progress cmp
+      where cmp.user_id = s.user_id
+        and cmp.track_code = s.track_code
+    ) else null end
+  ) end as completion_date,
+  case
+    when award.award_status = 'awarded' then 'credential_awarded'
+    when (s.completion_date is not null or coalesce(cp.percent_complete, 0) >= 100)
+      and not public.override_hours_owed(s.user_id, s.track_code) then 'completed'
+    when not s.is_enrolled and s.enrollment_date is not null then 'withdrawn'
+    when s.is_enrolled then 'active'
+    else 'not_yet_started'
+  end as status,
+  ep.scheduled_completion_date,
+  pv.version_code as program_version_code,
+  pv.credential_code,
+  pv.credential_name,
+  geo.classification as geography_classification,
+  hr.credited_technical_minutes,
+  hr.credited_career_minutes,
+  hr.credited_program_minutes
+from public.students s
+left join public.course_progress cp
+  on cp.user_id = s.user_id and cp.track_code = s.track_code
+left join public.m360_course_progress mp
+  on mp.user_id = s.user_id
+left join public.m360_course_records mr
+  on mr.user_id = s.user_id
+left join lateral (
+  select * from public.enrollment_periods p
+  where p.user_id = s.user_id and p.track_code = s.track_code
+  order by p.enrolled_at desc limit 1
+) ep on true
+left join public.program_versions pv on pv.id = ep.program_version_id
+left join lateral (
+  select g.classification from public.student_geography_classifications g
+  where g.user_id = s.user_id order by g.effective_at desc limit 1
+) geo on true
+left join lateral (
+  select a.award_status from public.credential_awards a
+  where a.enrollment_period_id = ep.id order by a.awarded_at desc, a.recorded_at desc limit 1
+) award on true
+left join public.student_hour_reconciliation hr
+  on hr.user_id = s.user_id and hr.track_code = s.track_code
+where public.is_admin();
+
 create or replace function public.guard_module_completion()
 returns trigger
 language plpgsql
@@ -445,7 +728,7 @@ create or replace function public.admin_set_module_override(
   p_module_key text,
   p_override boolean,
   p_note text default null,
-  p_add_hours boolean default true
+  p_add_hours boolean default null
 )
 returns void
 language plpgsql
@@ -454,33 +737,60 @@ set search_path = public
 as $$
 declare
   v_set_at timestamptz;
+  v_hours boolean;
+  v_on boolean;
+  -- Spaces, tabs and line breaks at either end don't count.
+  v_reason text := regexp_replace(coalesce(p_note, ''), '^\s+|\s+$', '', 'g');
 begin
   if not public.is_admin() then
     raise exception 'Only an admin can set a module completion override.';
   end if;
+  if p_override is null then
+    raise exception 'Say whether to set or remove the override.';
+  end if;
+  if length(v_reason) < 10 then
+    raise exception 'Give a reason of at least 10 characters.';
+  end if;
+
+  select admin_override, admin_override_at, admin_override_hours into v_on, v_set_at, v_hours
+  from public.module_progress
+  where user_id = p_user_id and track_code = p_track_code and module_key = p_module_key
+  for update;
+  v_on := coalesce(v_on, false);
 
   if p_override then
+    if p_add_hours is null then
+      raise exception 'Choose whether the override adds the module''s hours.';
+    end if;
+    -- A second admin on a stale page must not restart the override's clock.
+    if v_on then
+      raise exception 'This module already has an override. Reload the student record.';
+    end if;
     insert into public.module_progress (user_id, track_code, module_key, admin_override, admin_override_by, admin_override_at, admin_override_note, admin_override_hours)
-    values (p_user_id, p_track_code, p_module_key, true, auth.uid(), now(), p_note, coalesce(p_add_hours, true))
+    values (p_user_id, p_track_code, p_module_key, true, auth.uid(), now(), v_reason, p_add_hours)
     on conflict (user_id, module_key) do update
       set admin_override = true,
           admin_override_by = excluded.admin_override_by,
           admin_override_at = excluded.admin_override_at,
           admin_override_note = excluded.admin_override_note,
           admin_override_hours = excluded.admin_override_hours;
+    insert into public.module_override_events (user_id, track_code, module_key, action, add_hours, reason, admin_user_id)
+    values (p_user_id, p_track_code, p_module_key, 'set', p_add_hours, v_reason, auth.uid());
     perform public.sync_verified_module_progress(p_user_id, p_track_code, p_module_key);
     return;
   end if;
 
   -- Removing: only an override that is on can reopen a module.
-  select admin_override_at into v_set_at from public.module_progress
-  where user_id = p_user_id and track_code = p_track_code and module_key = p_module_key and admin_override;
+  if not v_on then
+    return;
+  end if;
   update public.module_progress
   set admin_override = false, admin_override_by = null, admin_override_at = null,
       admin_override_note = null, admin_override_hours = false
-  where user_id = p_user_id and track_code = p_track_code and module_key = p_module_key
-    and admin_override;
-  if not found or exists (
+  where user_id = p_user_id and track_code = p_track_code and module_key = p_module_key;
+  insert into public.module_override_events (user_id, track_code, module_key, action, add_hours, reason, admin_user_id)
+  values (p_user_id, p_track_code, p_module_key, 'removed', v_hours, v_reason, auth.uid());
+  if exists (
     select 1 from public.student_verified_module_progress v
     where v.user_id = p_user_id and v.track_code = p_track_code
       and v.module_key = p_module_key and v.earned

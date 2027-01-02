@@ -977,6 +977,13 @@ function helpDeskResubmitText(locking) {
   return `Resubmit your Module ${locking.number} Prove It to continue. The modules after it stay locked until you do.`;
 }
 
+// A submitted, approved or returned attempt on a lab that gates this module.
+function hasOwnModuleWork(user, moduleKey) {
+  const attempts = user.latestLabAttemptByKey || {};
+  return ((user.requiredLabsByModuleKey || {})[moduleKey] || [])
+    .some((labKey) => attempts[labKey] && !attempts[labKey].supersededAt);
+}
+
 function hasModuleAccess(user, slug, moduleKey) {
   if (!isModuleEntitled(user, slug, moduleKey)) return false;
 
@@ -986,6 +993,9 @@ function hasModuleAccess(user, slug, moduleKey) {
   if (!module) return true;
   if (helpDeskLockingModule(program, user, module)) return false;
   if (module.number <= 1) return true;
+  // Work already submitted here keeps the module open, so removing an override
+  // on an earlier module never relocks it. The returned lock above still wins.
+  if (hasOwnModuleWork(user, moduleKey)) return true;
   // Help Desk capstone: the server's list decides (it covers every earlier
   // module and counts an admin override as met).
   if (isCapstoneGateModule(slug, module)) return capstoneGateIsOpen(user);
@@ -3653,7 +3663,7 @@ async function fetchStudentProgressBundle(userId, trackCode) {
   // is admin_only() gated) so this works for a student reading their own
   // record — students_self_read (20260828120000_students_admin.sql) already
   // grants that.
-  const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes, studentRes, hourAwardRes, m360Res] = await Promise.all([
+  const [moduleRes, labRes, capstoneRes, scorecardRes, artifactRes, reviewRes, studentRes, hourAwardRes, m360Res, owedRes] = await Promise.all([
     mntSupabase.from('module_progress').select('*').eq('user_id', userId).eq('track_code', trackCode),
     mntSupabase.from('lab_attempts').select('*').eq('user_id', userId).eq('track_code', trackCode),
     mntSupabase.from('capstone_submissions').select('*').eq('user_id', userId).eq('track_code', trackCode).order('stage', { ascending: true }),
@@ -3667,8 +3677,10 @@ async function fetchStudentProgressBundle(userId, trackCode) {
     // M360 is a separate, durable course record. It belongs on the academic
     // transcript without being folded into technical grades or credit hours.
     mntSupabase.from('m360_course_progress').select('*').eq('user_id', userId).eq('track_code', trackCode).maybeSingle(),
+    mntSupabase.rpc('override_hours_owed', { p_user_id: userId, p_track_code: trackCode }),
   ]);
   const errors = [];
+  if (owedRes.error) errors.push(`override_hours_owed: ${owedRes.error.message}`);
   if (moduleRes.error) errors.push(`module_progress: ${moduleRes.error.message}`);
   if (labRes.error) errors.push(`lab_attempts: ${labRes.error.message}`);
   if (capstoneRes.error) errors.push(`capstone_submissions: ${capstoneRes.error.message}`);
@@ -3690,6 +3702,7 @@ async function fetchStudentProgressBundle(userId, trackCode) {
     studentRow: studentRes.data || null,
     hourAwardRows: hourAwardRes.data || [],
     hourAwardError: hourAwardRes.error ? hourAwardRes.error.message : null,
+    hoursOwed: owedRes.data === true,
     m360ProgressRow: m360Res.data || null,
     m360ProgressError: m360Res.error ? m360Res.error.message : null,
   };
@@ -3938,10 +3951,11 @@ function computeCapstoneRecord(program, labAttemptRows, capstoneSubmissionRows, 
  * consistency risk (docs/specs/ASSESSMENT_REPORTING_SPEC.md §1b row 1.6); keeping both
  * versions' precedence order textually identical is the mitigation until
  * the view becomes readable from both sides. */
-function deriveStudentEnrollmentStatus(studentRow, moduleScores) {
+function deriveStudentEnrollmentStatus(studentRow, moduleScores, hoursOwed = false) {
   const totalModules = moduleScores.length;
   const completedCount = moduleScores.filter((m) => m.completed).length;
-  const isFullyComplete = totalModules > 0 && completedCount === totalModules;
+  // No "Completed" while an override still owes hours (override_hours_owed()).
+  const isFullyComplete = !hoursOwed && totalModules > 0 && completedCount === totalModules;
   const derivedCompletionDate = isFullyComplete
     ? moduleScores.reduce((latest, m) => {
         if (!m.completedAt) return latest;
@@ -3960,7 +3974,7 @@ function deriveStudentEnrollmentStatus(studentRow, moduleScores) {
     statusLabel: academicStatusLabel(status),
     enrollmentDate: studentRow ? studentRow.enrollment_date : null,
     withdrawalDate: studentRow ? studentRow.withdrawal_date : null,
-    completionDate: (studentRow && studentRow.completion_date) || derivedCompletionDate,
+    completionDate: hoursOwed ? null : (studentRow && studentRow.completion_date) || derivedCompletionDate,
     scheduledStartDate: studentRow ? studentRow.scheduled_start_date : null,
     sourceNote: 'Read directly from students (own row, RLS self-read). status/completionDate use the same precedence as deriveAcademicStatus()/the admin_student_progress view.',
   };
@@ -4098,7 +4112,7 @@ async function buildTranscriptData(studentId, identity) {
   capstoneRecord.complianceMapping = transcriptCapstoneInfo
     ? moduleParentRecords(program, transcriptCapstoneInfo.module, programLabs(program).filter((l) => l.module === transcriptCapstoneInfo.moduleKey)).map((p) => ({ code: p.code, title: p.title }))
     : [];
-  const enrollmentStatus = deriveStudentEnrollmentStatus(bundle.studentRow, moduleScores);
+  const enrollmentStatus = deriveStudentEnrollmentStatus(bundle.studentRow, moduleScores, bundle.hoursOwed);
   const fixedCreditHours = computeFixedCreditHours(program, moduleScores, bundle.hourAwardRows, bundle.hourAwardError);
   const grades = assessProgressGradesCompletion(program || { modules: {}, compliance: {} }, moduleScores, capstoneRecord, fixedCreditHours);
   const m360Eligible = ['SOCAN', 'HDESK', 'AIENG', 'ELECT'].includes(trackCode);
@@ -11674,7 +11688,12 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
     const detailViewer = await currentUser();
     const canEditName = !!(detailViewer && detailViewer.isAdmin) && ACCOUNT_NAMES.available !== false && ACCOUNT_NAMES.rpcAvailable !== false;
     // Module completion override is admin-only too (admin_set_module_override).
-    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, !!(detailViewer && detailViewer.isAdmin), capstoneGate);
+    const isAdminViewer = !!(detailViewer && detailViewer.isAdmin);
+    const historyRes = isAdminViewer
+      ? await mntSupabase.from('module_override_events').select('module_key, action, add_hours, reason, admin_user_id, created_at').eq('user_id', row.user_id).eq('track_code', row.track_code).order('created_at', { ascending: true })
+      : { data: [] };
+    if (historyRes.error) console.error('module_override_events read failed', historyRes.error);
+    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, isAdminViewer, capstoneGate, historyRes.data || []);
   }
 
   const archivedSearch = document.getElementById('archived-student-search');
@@ -11810,27 +11829,25 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
           const studentId = overrideBtn.getAttribute('data-student-id');
           const moduleKey = overrideBtn.getAttribute('data-module-key');
           const label = adminModuleLabel(overrideBtn.getAttribute('data-track-code'), moduleKey);
-          let addHours = null;
-          if (overrideValue) {
-            addHours = await askOverrideHours(label, accountLabelText(studentId));
-            if (addHours === null) return;
-          } else if (!confirm(`Remove the admin override on ${label} for ${accountLabelText(studentId)}? Unless approved work completes the module, it reopens and its hours are removed.`)) return;
-          overrideBtn.disabled = true;
-          const originalText = overrideBtn.textContent;
-          overrideBtn.textContent = 'Saving…';
-          const { error } = await mntSupabase.rpc('admin_set_module_override', {
-            p_user_id: overrideBtn.getAttribute('data-user-id'),
-            p_track_code: overrideBtn.getAttribute('data-track-code'),
-            p_module_key: moduleKey,
-            p_override: overrideValue,
-            ...(overrideValue ? { p_add_hours: addHours } : {}),
+          const saved = await askOverride({
+            removing: !overrideValue,
+            label,
+            who: accountLabelText(studentId),
+            save: async ({ addHours, reason }) => {
+              const { error } = await mntSupabase.rpc('admin_set_module_override', {
+                p_user_id: overrideBtn.getAttribute('data-user-id'),
+                p_track_code: overrideBtn.getAttribute('data-track-code'),
+                p_module_key: moduleKey,
+                p_override: overrideValue,
+                p_note: reason,
+                ...(overrideValue ? { p_add_hours: addHours } : {}),
+              });
+              if (!error) return '';
+              console.error('admin_set_module_override failed', moduleKey, error);
+              return error.message || 'The change was not saved.';
+            },
           });
-          if (error) {
-            console.error('admin_set_module_override failed', moduleKey, error);
-            overrideBtn.textContent = 'Failed — see console';
-            setTimeout(() => { overrideBtn.textContent = originalText; overrideBtn.disabled = false; }, 2500);
-            return;
-          }
+          if (!saved) return;
           const targetPanel = detailPanel.id === 'student-detail-panel' ? detailPanel : detailPanel.firstElementChild.firstElementChild;
           await loadAdminStudentDetail(targetPanel, studentId);
           return;
@@ -12139,30 +12156,71 @@ function adminDate(value) {
   return value ? new Date(value).toLocaleDateString() : '—';
 }
 
-// Resolves true (add the hours), false (without) or null (cancel). Neither
-// choice is a default: focus starts on Cancel.
-function askOverrideHours(label, who) {
+const OVERRIDE_REASON_MIN = 10;
+
+// The override dialog. Setting asks for the hours choice and a reason; removing
+// asks for a reason. It stays open until save() answers: save() gets
+// { addHours, reason } and resolves an error message, or '' when saved.
+function askOverride({ removing, label, who, save }) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
-    dialog.className = 'rounded-xl border border-gray-200 p-6 max-w-md shadow-xl';
-    dialog.setAttribute('aria-labelledby', 'override-hours-title');
-    const choice = (value, title, note) => `<button value="${value}" class="block w-full text-left rounded-lg border border-gray-300 p-3 mt-3 cursor-pointer hover:border-[var(--mn-mission-blue)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mn-mission-blue)]"><span class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${title}</span><span class="block text-xs text-gray-600 mt-1">${note}</span></button>`;
+    dialog.className = 'rounded-xl border border-gray-200 p-6 max-w-md w-full shadow-xl';
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'override-title');
+    const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mn-mission-blue)]';
+    const choice = (value, title, note) => `<label class="flex gap-3 rounded-lg border border-gray-300 p-3 mt-3 cursor-pointer"><input type="radio" name="hours" value="${value}" class="mt-1 ${focus}"><span><span class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${title}</span><span class="block text-xs text-gray-600 mt-1">${note}</span></span></label>`;
     dialog.innerHTML = `<form method="dialog">
-      <h2 id="override-hours-title" class="text-base font-semibold text-[var(--mn-mission-blue-dark)]">Mark ${esc(label)} complete for ${esc(who)}?</h2>
-      ${choice('add', 'Complete and add hours', 'The module’s hours are added to the student’s total now.')}
-      ${choice('none', 'Complete without hours', 'The student gets the hours only after their work for this module is approved.')}
-      <button value="" autofocus class="mt-4 text-sm font-semibold text-gray-600 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mn-mission-blue)]">Cancel</button>
+      <h2 id="override-title" class="text-base font-semibold text-[var(--mn-mission-blue-dark)]">${removing ? `Remove the override on ${esc(label)} for ${esc(who)}?` : `Mark ${esc(label)} complete for ${esc(who)}?`}</h2>
+      ${removing
+        ? '<p class="text-sm text-gray-600 mt-2">Unless approved work completes the module, it reopens and the hours the override added are removed. Later modules with submitted work stay open.</p>'
+        : `${choice('add', 'Complete and add hours', 'The module’s hours are added to the student’s total now.')}
+           ${choice('none', 'Complete without hours', 'The student gets the hours only after their work for this module is approved.')}`}
+      <label class="block text-sm font-semibold text-gray-900 mt-4" for="override-reason">${removing ? 'Why are you removing this override?' : 'Why are you completing this module, and why with or without hours?'}</label>
+      <textarea id="override-reason" rows="3" maxlength="1000" class="mt-1 w-full border border-gray-300 rounded-lg p-2 text-sm ${focus}"></textarea>
+      <p class="text-xs text-gray-600 mt-1">At least ${OVERRIDE_REASON_MIN} characters, not counting spaces. Kept on the student’s record, so leave out private details.</p>
+      <p data-override-error role="alert" class="text-sm text-red-800 mt-2" hidden></p>
+      <div class="flex justify-end gap-3 mt-4">
+        <button type="button" data-override-cancel autofocus class="text-sm font-semibold text-gray-600 cursor-pointer ${focus}">Cancel</button>
+        <button type="submit" disabled class="text-sm font-semibold px-3 py-2 rounded-lg bg-[var(--mn-mission-blue)] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${focus}">${removing ? 'Remove override' : 'Save override'}</button>
+      </div>
     </form>`;
-    dialog.addEventListener('close', () => {
-      dialog.remove();
-      resolve(dialog.returnValue === 'add' ? true : dialog.returnValue === 'none' ? false : null);
+    const form = dialog.querySelector('form');
+    const reason = dialog.querySelector('textarea');
+    const submit = dialog.querySelector('[type="submit"]');
+    const errorLine = dialog.querySelector('[data-override-error]');
+    let saving = false;
+    const picked = () => dialog.querySelector('input[name="hours"]:checked');
+    const check = () => { submit.disabled = saving || !overrideReasonIsEnough(reason.value) || (!removing && !picked()); };
+    form.addEventListener('input', check);
+    form.addEventListener('change', check);
+    dialog.querySelector('[data-override-cancel]').addEventListener('click', () => { if (!saving) dialog.close(); });
+    dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      saving = true; check(); errorLine.hidden = true;
+      const error = await save({ addHours: removing ? null : picked().value === 'add', reason: reason.value.trim() });
+      saving = false; check();
+      if (!error) { dialog.close('saved'); return; }
+      errorLine.textContent = error; errorLine.hidden = false;
     });
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(dialog.returnValue === 'saved'); });
     document.body.appendChild(dialog);
     dialog.showModal();
   });
 }
 
-function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false, capstoneGate = null) {
+function overrideReasonIsEnough(text) {
+  return String(text || '').replace(/\s/g, '').length >= OVERRIDE_REASON_MIN;
+}
+
+// Each module's override history in the admin student detail. Admins only: the
+// rows are admin-read in the database, and a name is shown, never an email.
+function overrideHistoryHtml(events) {
+  return events.map((e) => `<div class="text-xs text-gray-600 mt-1" data-override-event>${esc(new Date(e.created_at).toLocaleString())} · ${esc(accountNameText({ user_id: e.admin_user_id }) || 'Admin with no name on file')} · ${e.action === 'set' ? 'Override set' : 'Override removed'} ${e.add_hours ? 'with hours' : 'without hours'} · ${esc(e.reason)}</div>`).join('');
+}
+
+function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false, capstoneGate = null, overrideEvents = []) {
   // Help Desk only: the list the student's locked Module 12 card shows.
   const capstoneGateSection = !capstoneGate ? ''
     : `<section class="mt-8" data-admin-capstone-gate>
@@ -12209,7 +12267,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
            <tbody>
              ${allModuleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
                <tr class="border-b border-gray-100">
-                 <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}</td>
+                 <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}${canOverrideModules ? overrideHistoryHtml(overrideEvents.filter((e) => e.module_key === m.module_key)) : ''}</td>
                  <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>
                  <td class="px-4 py-2 text-gray-600">${m.percent === null || m.percent === undefined || m.percent === '' ? '—' : `${esc(m.percent)}%`}</td>
                  <td class="px-4 py-2">
