@@ -922,8 +922,16 @@ function hdProveOpened(source, label) {
   // A capstone shift counts a screen once for each ticket it was opened on
   // (an evidence card or an earlier call belongs to one ticket already).
   const key = hdCapstone() && !/^(card|history):/.test(String(source)) ? `${hdState.selectedTicketId || ''}|${source}` : source;
-  if (!HD_PROVE || !hdState.prove || hdProveLocked() || hdState.prove.opened.includes(key)) return;
-  hdState.prove.opened.push(key);
+  if (!HD_PROVE || !hdState.prove || hdProveLocked()) return;
+  if (hdState.prove.opened.includes(key)) {
+    // Module 9 (shift reopenLog): the same screen is logged again once an
+    // action has changed something since its last entry. Not the 'screen:'
+    // entries, which are logged on every redraw.
+    if (HD_PROVE.shift.reopenLog !== true || source.startsWith('screen:')) return;
+    const events = hdState.prove.events;
+    const last = events.map(event => event.type === 'evidence_opened' && event.source === source).lastIndexOf(true);
+    if (!events.slice(last + 1).some(event => event.type === 'action_taken')) return;
+  } else hdState.prove.opened.push(key);
   hdProveEvent('evidence_opened', { source, label });
   hdSave();
 }
@@ -1848,6 +1856,13 @@ function hdChatQuestionOpen(ticket, question) {
   const asked = hdConsoleState(ticket).chat.filter(entry => entry.id === question.id);
   if (!asked.length) return true;
   const last = asked[asked.length - 1];
+  // Module 9 (graded lab): with more than one waiting reply, it is offered again
+  // after any action, so its return never says whether the reply changed.
+  if (HD_PROVE && Array.isArray(question.replyWhen) && question.replyWhen.length > 1) {
+    const events = (hdState.prove && hdState.prove.events) || [];
+    const since = events.map(event => event.type === 'caller_question' && event.value === question.id).lastIndexOf(true);
+    return events.slice(since + 1).some(event => event.type === 'action_taken');
+  }
   return !question.asksPassword && last.whileLocked === true && !hdChatPending(ticket, question);
 }
 function hdChatAsk(id, questionId) {
@@ -19898,10 +19913,14 @@ function hdProvePrefillRemote(summary, machine) {
   }
   if (typeof saved.secureChannel === 'boolean') machine.secureChannel = saved.secureChannel;
 }
+// Where an adapter's Metered connection switch is kept: on Wi-Fi it is the
+// connected network's.
+function hdNetMeteredStore(adapter) { return adapter.kind === 'Wi-Fi' ? hdNetKnown(adapter).find(item => item.ssid === (adapter.wifi || {}).ssid) : adapter; }
 // Module 9 (shift networkSummary): each adapter of the selected computer at
 // submit, by name: its IP assignment (dhcp), address, manual IPv4 settings,
-// and any connected or known Wi-Fi networks. Small enough for the course page's 4 KB
-// machine limit. Nothing says which values are right.
+// whether it is metered, and any connected or known Wi-Fi networks. Small
+// enough for the course page's 4 KB machine limit. Nothing says which values
+// are right.
 function hdProveNetworkSummary(name) {
   const net = hdNetState(hdMachine(name) || {});
   if (!net) return {};
@@ -19909,6 +19928,7 @@ function hdProveNetworkSummary(name) {
     const ip = hdNetIp(adapter);
     return [String(adapter.name).slice(0, 40), {
       dhcp:ip.dhcp !== false, address:String(ip.address || '').slice(0, 40),
+      ...(adapter.kind !== 'VPN' ? { metered:hdNetIsMetered(adapter, hdNetMeteredStore(adapter)) } : {}),
       ...(ip.dhcp === false ? {
         mask:String(ip.mask || '').slice(0, 15), gateway:String(ip.gateway || '').slice(0, 15),
         dnsServers:Array.isArray(ip.dnsServers) ? ip.dnsServers.slice(0, 2).map(server => String(server).slice(0, 15)) : [],
@@ -19944,6 +19964,14 @@ function hdProvePrefillNetwork(summary, machine, name) {
       }
     }
   });
+  // Metered last: it decides, over the restored connections, what OneDrive shows.
+  const wasMetered = hdNetMetered(machine);
+  hdNetAdapters(net).forEach(adapter => {
+    const was = saved[adapter.name];
+    const store = was && typeof was.metered === 'boolean' && adapter.kind !== 'VPN' ? hdNetMeteredStore(adapter) : null;
+    if (store) store.metered = was.metered;
+  });
+  hdWinSyncResume(machine, wasMetered);
 }
 // Module 4 (shift printerSummary): a small summary of the selected computer's
 // print queues instead of the whole machine, so the package stays inside the
@@ -20321,7 +20349,11 @@ function hdProvePrefillActions(work, prove, ticket) {
       if (hdAtPrinterStartOver(machine)) oldLaptop = true;
     }
     if (HD_PROVE.shift.windowsSummary === true) oldLaptop = hdProvePrefillWindows(work.machine, machine, fixture) === false;
-    if (HD_PROVE.shift.networkSummary === true) hdProvePrefillNetwork(work.machine, machine, name);
+    if (HD_PROVE.shift.networkSummary === true) {
+      // Version 1 work saved no metered values, so its laptop isn't put back.
+      if (Object.values(work.machine.adapters || {}).some(was => was && typeof was.metered === 'boolean')) hdProvePrefillNetwork(work.machine, machine, name);
+      else oldLaptop = true;
+    }
     if (HD_PROVE.shift.remoteSummary === true) hdProvePrefillRemote(work.machine, machine);
     hdState.machines = { ...(hdState.machines || {}), [name]:machine };
   }

@@ -176,7 +176,8 @@ const PINNED = {
   // prove:its-06 re-pinned 2027-01-01: Module 8's graded ticket, version 2 (the
   // rubric version in the saved state). No other pin moved.
   'prove:its-06': { screens: 'a6ace161d1fd65accebbcd2864cede534e24bbed296422c965374a7543beeaf6', commands: '11110f10053fb1e59fbf0f6e6b44f6d4d48fed7e2fc31d6b50cb5391c72e6645' },
-  'prove:its-04': { screens: '63acfaa755375ad2955b3e66cce0412bbf6c377bf9978e394446861b8271c57a', commands: '42fa3f619839c83c5bb4719363ce015ddbbe270207f4be32a7ea3891da13c186' },
+  // prove:its-04 re-pinned 2027-01-01: Module 9's graded ticket, version 2.
+  'prove:its-04': { screens: 'ab94ab52b95ab54181d51b243be62edba53d937b8177f468959c2e7f02d9cf48', commands: '7d334a46038dd590afb8b620c3ceab234fe52a87d93d0434e9658062c0e39599' },
 };
 function testOldShiftsUnchanged() {
   const plain = sim({ withTest: false });

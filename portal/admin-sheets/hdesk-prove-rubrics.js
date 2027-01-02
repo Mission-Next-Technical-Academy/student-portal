@@ -217,7 +217,7 @@
     // of the evidence. The laptop's adapters at submit are in the package
     // (machine.adapters) for the key; the panel lists the actions instead.
     'lab-its-04-prove-it': {
-      version: 'hdesk-its-04-prove-v1',
+      version: 'hdesk-its-04-prove-v2',
       moduleKey: 'its-04',
       matrixFields: true,
       writing: { keyFinding: 600 },

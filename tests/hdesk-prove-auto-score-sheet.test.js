@@ -371,6 +371,20 @@ async function testCriticalZeroIsSent() {
 }
 
 // The student's marked lab never shows the system's numbers or reasons.
+// A cap rule doesn't limit the points the instructor enters, so the card says so.
+function testCappedScoreOnTheCard() {
+  const capped = { ...REC, recommended_score: 69, critical_reasons: [{ id: 'x', effect: 'cap', cap: 69, reason: 'Staff-only cap reason.', feedback: 'Coach line.' }, { id: 'y', effect: 'flag', reason: 'A flag reason.' }] };
+  const html = card(capped);
+  const line = (/<p[^>]*data-its-prove-rec-cap[\s\S]*?<\/p>/.exec(html) || [''])[0];
+  assert.equal(text(line).trim(), 'Recommended score cap: 69. Staff-only cap reason. The total above isn’t capped. To follow the cap, lower the points to 69 or less, then use Return.');
+  assert.ok(html.indexOf('data-its-prove-total') < html.indexOf('data-its-prove-rec-cap') && html.indexOf('data-its-prove-rec-cap') < html.indexOf('data-its-prove-decide="approved"'), 'between the total and the buttons');
+  // Also when the system's own total is under the cap, or a critical error that
+  // the instructor may clear hides it: the entered points can still pass 69.
+  [{ ...capped, recommended_total: 60, recommended_score: 60 }, { ...REC_CRITICAL, critical_reasons: [...REC_CRITICAL.critical_reasons, capped.critical_reasons[0]] }].forEach((rec) => assert.ok(card(rec).includes('data-its-prove-rec-cap')));
+  // Nothing is added when no cap rule fired.
+  [REC, REC_CRITICAL, null, undefined, { ...REC, critical_reasons: [capped.critical_reasons[1]] }].forEach((rec) => assert.ok(!card(rec).includes('data-its-prove-rec-cap')));
+}
+
 function testStudentSeesNothingNew() {
   run('itsProveRecommendations').set('attempt-1', REC);
   const grade = { decision: 'returned', official_score: 64, created_at: '2026-11-10T16:00:00Z', competency_scores: [{ id: 'investigation', label: 'Investigation', points: 11, earned: 4, justification: 'Searched, but never opened the result.' }] };
@@ -388,7 +402,7 @@ function testStudentSeesNothingNew() {
 }
 
 (async () => {
-  const tests = [testSystemRubricBox, testPrefillAndWritingParts, testDecisionGates, testWhatIsSent, testNoRecommendation, testRescoreAndLoading, testTablesNotThereYet, testDecisionHistory, testCriticalZeroOnTheCard, testCriticalZeroIsSent, testStudentSeesNothingNew];
+  const tests = [testSystemRubricBox, testPrefillAndWritingParts, testDecisionGates, testWhatIsSent, testNoRecommendation, testRescoreAndLoading, testTablesNotThereYet, testDecisionHistory, testCriticalZeroOnTheCard, testCriticalZeroIsSent, testCappedScoreOnTheCard, testStudentSeesNothingNew];
   for (const test of tests) await test();
   console.log(`hdesk-prove-auto-score-sheet: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
