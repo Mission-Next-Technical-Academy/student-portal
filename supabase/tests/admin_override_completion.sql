@@ -217,6 +217,17 @@ begin
   return v;
 end $$;
 
+-- The annual report's period counts: one enrollment episode's completion date.
+create function pg_temp.annual_date(p_n int) returns text language plpgsql as $$
+declare v text;
+begin
+  perform pg_temp.act_as(3);
+  select string_agg(distinct case when completion_date is null then 'no date' else 'date' end, ',') into v
+    from public.admin_enrollment_reporting where user_id = pg_temp.uid(p_n);
+  perform pg_temp.act_clear();
+  return v;
+end $$;
+
 create function pg_temp.last_without_hours(p_n int, p_instructor int, p_track text, p_last text) returns void language plpgsql as $$
 declare m text;
 begin
@@ -232,6 +243,7 @@ begin
   set local session_replication_role = origin;
   perform pg_temp.override(p_n, p_track, p_last, true, false);
   perform pg_temp.check(pg_temp.admin_list(p_n) = 'active,no date,not met' and pg_temp.owed(p_n, p_track), p_track || ': admin list does not say Completed while hours are owed');
+  perform pg_temp.check(pg_temp.annual_date(p_n) = 'no date', p_track || ': the annual report has no completion date while hours are owed');
   perform pg_temp.check(pg_temp.archived(p_n) = 'active', p_track || ': the cohort archive does not record completed while hours are owed');
   perform pg_temp.check((select count(*) = 12 from public.module_progress where user_id = pg_temp.uid(p_n) and state = 'complete'), p_track || ': all 12 complete');
   perform pg_temp.check((select completion_date is null from public.students where user_id = pg_temp.uid(p_n))
@@ -240,6 +252,7 @@ begin
   perform pg_temp.approve(p_n, p_instructor, p_last);
   perform pg_temp.check((select completion_date is not null from public.students where user_id = pg_temp.uid(p_n)), p_track || ': approval sets the completion date');
   perform pg_temp.check(pg_temp.admin_list(p_n) like 'completed,date,%' and not pg_temp.owed(p_n, p_track), p_track || ': then the admin list says Completed');
+  perform pg_temp.check(pg_temp.annual_date(p_n) = 'date', p_track || ': then the annual report has one');
   perform pg_temp.check(pg_temp.archived(p_n) = 'completed', p_track || ': then the archive records completed');
   perform pg_temp.check((select s.credited_program_minutes = (select sum(a.credit_minutes) from public.student_course_hour_awards a where a.user_id = s.user_id)
       and pg_temp.awards(p_n, p_last) = 1

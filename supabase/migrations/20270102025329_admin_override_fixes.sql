@@ -28,6 +28,7 @@
 --   5. drop table public.module_override_events (its records are lost) and
 --      public.module_override_events_append_only();
 --   6. alter table public.module_progress drop column admin_override_hours.
+--   Also re-run admin_enrollment_reporting from 20260829125000.
 --   Also re-run archive_expired_cohorts() from 20261005120000, before step 4.
 -- Deleted hour awards do not come back by rolling back.
 
@@ -694,6 +695,53 @@ left join lateral (
 ) award on true
 left join public.student_hour_reconciliation hr
   on hr.user_id = s.user_id and hr.track_code = s.track_code
+where public.is_admin();
+
+-- The annual report's period counts read this view: same rule, no date while
+-- hours are owed.
+create or replace view public.admin_enrollment_reporting
+with (security_invoker = true) as
+select
+  ep.id as enrollment_period_id,
+  s.user_id,
+  s.student_id,
+  ep.track_code,
+  pv.version_code as program_version_code,
+  pv.program_name,
+  pv.credential_code,
+  pv.credential_name,
+  pv.reporting_program_code,
+  ep.enrolled_at,
+  ep.scheduled_start_date,
+  ep.scheduled_completion_date,
+  ep.withdrawn_at,
+  ep.withdrawal_classification,
+  geo.classification as geography_classification,
+  case when public.override_hours_owed(s.user_id, ep.track_code) then null
+       else coalesce(s.completion_date, completed.completed_at) end as completion_date,
+  award.awarded_at as credential_awarded_at,
+  award.award_status as credential_award_status,
+  case when ep.scheduled_completion_date is not null
+       then ep.scheduled_completion_date + ((ep.scheduled_completion_date - coalesce(ep.scheduled_start_date, ep.enrolled_at::date)) / 2)
+       else null end as completion_150pct_deadline
+from public.enrollment_periods ep
+join public.students s on s.user_id = ep.user_id
+left join public.program_versions pv on pv.id = ep.program_version_id
+left join lateral (
+  select g.classification from public.student_geography_classifications g
+  where g.user_id = ep.user_id and g.effective_at <= coalesce(ep.withdrawn_at, now())
+  order by g.effective_at desc limit 1
+) geo on true
+left join lateral (
+  select max(mp.completed_at) as completed_at
+  from public.module_progress mp
+  where mp.user_id = ep.user_id and mp.track_code = ep.track_code
+) completed on true
+left join lateral (
+  select a.awarded_at, a.award_status from public.credential_awards a
+  where a.enrollment_period_id = ep.id
+  order by a.awarded_at desc, a.recorded_at desc limit 1
+) award on true
 where public.is_admin();
 
 -- The archive snapshot does not say "completed" while hours are owed either.
