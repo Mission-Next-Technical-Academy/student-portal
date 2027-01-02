@@ -61,6 +61,7 @@ function testQuestions() {
     assert.equal(new Set(list.map((item) => item.q)).size, 90, `${id}: no question twice`);
     list.forEach((item) => {
       const where = `${id}: ${item.q}`;
+      assert.match(item.tag, /^\d+\.\d+( \d+\.\d+)?$/, where);
       assert.ok(item.topic && lessons.has(item.lesson), `${where}: lesson ${item.lesson}`);
       const choices = item.prompts ? item.options : item.choices;
       assert.ok(choices.length >= 4, `${where}: at least four choices`);
@@ -176,6 +177,11 @@ function testAttempt() {
   Exam.act('submit');
   assert.equal(Exam.attempt('core1').done, false);
   assert.match(text(page(user)), /90 questions have no answer\./);
+  // Carrying on drops the warning, so the next Submit warns again.
+  Exam.act('next');
+  assert.doesNotMatch(text(page(user)), /no answer\./);
+  Exam.act('submit');
+  assert.equal(Exam.attempt('core1').done, false);
   Exam.act('finish');
   assert.equal(Exam.score('core1', Exam.attempt('core1')).got, 0);
   assert.match(text(page(user)), /Not Answered/);

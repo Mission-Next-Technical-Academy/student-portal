@@ -6,14 +6,16 @@
  * and its answer, plus one answer left over) or an order (the steps, first to
  * last). A `questions` row is [objective, question, right place, [[choice,
  * line], ...]], the shape its12Check takes. An objective's first number is its
- * domain; students never see the objective. */
+ * domain; students never see the objective. A second number after a space is
+ * the lesson that teaches the question, where that isn't the objective's usual
+ * lesson. */
 const ITS12_EXAMS = {
   core1: {
     title: 'Practice Exam: Core 1',
     domains: { 1: 'Mobile Devices', 2: 'Networking', 3: 'Hardware', 4: 'Virtualization and Cloud Computing', 5: 'Hardware and Network Troubleshooting' },
     items: [
-      { tag: '2.1', q: 'Match each service to its port. One port is left over.', match: [['Secure Shell (SSH)', '22'], ['Domain Name System (DNS)', '53'], ['Web pages with encryption (HTTPS)', '443'], ['Directory lookups (LDAP)', '389']], extra: '25' },
-      { tag: '3.2', q: 'Match each connector to the place it is used. One place is left over.', match: [['RJ11', 'A telephone line'], ['RJ45', 'A network cable'], ['F-type', 'A cable modem’s coaxial line'], ['LC', 'A fiber patch cord']], extra: 'An old serial port' },
+      { tag: '2.1 9.3', q: 'Match each service to its port. One port is left over.', match: [['Secure Shell (SSH)', '22'], ['Domain Name System (DNS)', '53'], ['Web pages with encryption (HTTPS)', '443'], ['Directory lookups (LDAP)', '389']], extra: '25' },
+      { tag: '3.2 9.1', q: 'Match each connector to the place it is used. One place is left over.', match: [['RJ11', 'A telephone line'], ['RJ45', 'A network cable'], ['F-type', 'A cable modem’s coaxial line'], ['LC', 'A fiber patch cord']], extra: 'An old serial port' },
       { tag: '3.7', q: 'A new multifunction printer has arrived. Put the set-up steps in order.', order: ['Unpack it and remove all the packing tape', 'Place it on a level surface near power and the network', 'Connect it and give it a network address', 'Install the right driver on the print server', 'Print a test page'] },
       { tag: '5.6', q: 'Match each symptom to its most likely cause. One cause is left over.', match: [['Toner rubs off the page', 'A worn fuser'], ['Pages of random symbols', 'The wrong driver'], ['A stack of jobs, and none prints', 'A stopped print spooler'], ['Crumpled sheets at the same spot', 'A worn roller']], extra: 'An empty staple cartridge' },
     ],
@@ -24,7 +26,7 @@ const ITS12_EXAMS = {
         ['The access point has no power', 'Others are connected to it.'],
         ['The laptop’s Wi-Fi is off', 'It can see the network.'],
       ]],
-      ['1.2', 'An older company tablet has a small, flat charging port. The cable goes in only one way up. Which connector is it most likely to need?', 3, [
+      ['1.2 4.11', 'An older company tablet has a small, flat charging port. The cable goes in only one way up. Which connector is it most likely to need?', 3, [
         ['DisplayPort', 'That is a video connector.'],
         ['USB-C', 'That one fits either way up.'],
         ['Lightning', 'That one also fits either way up.'],
@@ -42,7 +44,7 @@ const ITS12_EXAMS = {
         ['Badging and secured prints', 'The card proves who it is, and the job waits until then.'],
         ['Duplex and orientation', 'Those set how the page looks.'],
       ]],
-      ['4.1', 'Why must a virtual machine have its own antivirus and updates?', 1, [
+      ['4.1 4.6', 'Why must a virtual machine have its own antivirus and updates?', 1, [
         ['The hypervisor requires it to start', 'A VM starts without them.'],
         ['It can be attacked like any computer', 'The host’s protection doesn’t cover what runs inside.'],
         ['Snapshots only work with antivirus', 'They have no link.'],
@@ -72,7 +74,7 @@ const ITS12_EXAMS = {
         ['x86', 'That is the older 32-bit desktop design.'],
         ['x64', 'That is the usual desktop design.'],
       ]],
-      ['3.6', 'A new power supply feeds the drives, the processor and the graphics card. The PC still shows no sign of life. Which connector was most likely left out?', 3, [
+      ['3.6 4.10', 'A new power supply feeds the drives, the processor and the graphics card. The PC still shows no sign of life. Which connector was most likely left out?', 3, [
         ['The SATA data cable', 'It carries data, not power.'],
         ['The front panel’s USB 3.0 header', 'The PC would start without it.'],
         ['The speaker wire', 'The PC would start without it.'],
@@ -90,7 +92,7 @@ const ITS12_EXAMS = {
         ['The screen resolution is too low', 'It adds no heat.'],
         ['The keyboard is unplugged', 'That would not turn it off.'],
       ]],
-      ['5.4', 'After a user added a thick glass protector, a tablet misses light taps near the edges. What do you try first?', 2, [
+      ['5.4 4.11', 'After a user added a thick glass protector, a tablet misses light taps near the edges. What do you try first?', 2, [
         ['Reset the tablet', 'That erases data before the simple check.'],
         ['Replace the battery', 'The tablet has power.'],
         ['Remove the protector and test', 'It is the thing that changed.'],
@@ -120,19 +122,19 @@ const ITS12_EXAMS = {
         ['Replies take 400 ms and used to take 20 ms', 'Latency is the time a reply takes.'],
         ['The address begins with 169.254', 'That is a missing DHCP answer.'],
       ]],
-      ['2.1', 'A scanner must send its scans to a shared folder on a file server. Which port has to be open between them?', 0, [
+      ['2.1 9.3', 'A scanner must send its scans to a shared folder on a file server. Which port has to be open between them?', 0, [
         ['445', 'SMB shares files on this port.'],
         ['110', 'That is POP3, for collecting mail.'],
         ['143', 'That is IMAP, for reading mail.'],
         ['23', 'That is Telnet.'],
       ]],
-      ['3.2', 'A network cable must run through wet soil to a gate, with no pipe around it. Which kind is made for that?', 2, [
+      ['3.2 9.1', 'A network cable must run through wet soil to a gate, with no pipe around it. Which kind is made for that?', 2, [
         ['A flat patch cable', 'Water would soon get in.'],
         ['Plenum-rated', 'It is made for air spaces in buildings.'],
         ['Direct burial', 'Its jacket keeps water and soil out.'],
         ['Unshielded cable for offices', 'Its jacket is made for dry rooms.'],
       ]],
-      ['2.1', 'A firewall change blocks TCP port 3389 to a server. Which task stops working?', 1, [
+      ['2.1 9.3', 'A firewall change blocks TCP port 3389 to a server. Which task stops working?', 1, [
         ['Browsing the server’s secure website', 'HTTPS uses 443.'],
         ['Using Remote Desktop to the server', 'RDP uses port 3389.'],
         ['Looking up the server’s name', 'DNS uses 53.'],
@@ -150,7 +152,7 @@ const ITS12_EXAMS = {
         ['Back it up, then have it repaired', 'The crack can spread, and the touch layer may stop.'],
         ['Reset it to factory settings', 'That erases what was never backed up.'],
       ]],
-      ['3.4', 'A server’s drives use the connection made for servers, which also accepts SATA drives. Which connection is it?', 0, [
+      ['3.4 4.10', 'A server’s drives use the connection made for servers, which also accepts SATA drives. Which connection is it?', 0, [
         ['SAS', 'A SAS controller can take both kinds.'],
         ['USB', 'That is for removable devices.'],
         ['mSATA', 'That is a small, older card.'],
@@ -174,7 +176,7 @@ const ITS12_EXAMS = {
         ['Keep it on its own separate network', 'If it can’t be fixed, limit what can reach it.'],
         ['Give it a public address', 'Then anyone could try to reach it.'],
       ]],
-      ['4.2', 'A company moves 40 TB of old records from its own servers up to cloud storage. What is this kind of transfer called?', 2, [
+      ['4.2 4.6', 'A company moves 40 TB of old records from its own servers up to cloud storage. What is this kind of transfer called?', 2, [
         ['Multitenancy', 'That is many customers on one service.'],
         ['Egress', 'That is data coming out of the cloud.'],
         ['Ingress', 'It is data going into the cloud.'],
@@ -222,7 +224,7 @@ const ITS12_EXAMS = {
         ['The CMOS battery', 'It keeps the clock running while the PC is off.'],
         ['The network card', 'It has no part in the start-up date.'],
       ]],
-      ['4.1', 'An app is never installed on users’ PCs. It runs on a server, and each user sees only its window. What is this called?', 1, [
+      ['4.1 4.6', 'An app is never installed on users’ PCs. It runs on a server, and each user sees only its window. What is this called?', 1, [
         ['Multiboot', 'That is two systems on one PC.'],
         ['Application virtualization', 'The app runs in one place and shows in another.'],
         ['Dual channel', 'That is a way to fit memory.'],
@@ -258,7 +260,7 @@ const ITS12_EXAMS = {
         ['A wrong time zone', 'It has no link to color.'],
         ['A dead backlight', 'The picture would be very dark.'],
       ]],
-      ['4.1', 'A host has 16 GB of memory. A student gives a VM 14 GB, and both become very slow. What went wrong?', 3, [
+      ['4.1 4.1', 'A host has 16 GB of memory. A student gives a VM 14 GB, and both become very slow. What went wrong?', 3, [
         ['The host has too many cores', 'More cores don’t cause this.'],
         ['The VM needs a public address', 'An address doesn’t slow a host.'],
         ['The VM’s disk is too large', 'Memory is what ran short.'],
@@ -270,25 +272,25 @@ const ITS12_EXAMS = {
         ['Location services', 'The app needs permission to use the phone’s position.'],
         ['The ringtone', 'It has no position in it.'],
       ]],
-      ['1.2', 'A user wants to move the pointer without lifting her hands from the laptop’s keys. Her model has a small stick between the G, H and B keys. What is it called?', 1, [
+      ['1.2 4.11', 'A user wants to move the pointer without lifting her hands from the laptop’s keys. Her model has a small stick between the G, H and B keys. What is it called?', 1, [
         ['A digitizer', 'That is the touch layer of a screen.'],
         ['A track point', 'A small push moves the pointer.'],
         ['A drawing pad', 'That is a separate flat device.'],
         ['A stylus', 'That is a pen.'],
       ]],
-      ['1.1', 'A repair guide says to move the two thin wires on a laptop’s wireless card to the new card, in the same places. What are those wires?', 3, [
+      ['1.1 4.11', 'A repair guide says to move the two thin wires on a laptop’s wireless card to the new card, in the same places. What are those wires?', 3, [
         ['The battery sensor leads', 'Those go to the battery connector.'],
         ['The speaker wires', 'Those go to the audio connector.'],
         ['The webcam cable', 'That goes to the screen assembly’s own connector.'],
         ['The Wi-Fi antennas', 'They run from the card up around the screen.'],
       ]],
-      ['3.2', 'An old projector has only a blue, 15-pin video socket. The laptop has only HDMI. What does the presenter need?', 3, [
+      ['3.2 9.1', 'An old projector has only a blue, 15-pin video socket. The laptop has only HDMI. What does the presenter need?', 3, [
         ['A longer HDMI cable', 'It still wouldn’t fit the socket.'],
         ['An RJ45 coupler', 'It joins two network cables.'],
         ['A USB flash drive', 'It holds files and carries no video signal.'],
         ['An HDMI-to-VGA adapter', 'The 15-pin socket is VGA, so the signal must be converted.'],
       ]],
-      ['4.1', 'A developer runs VirtualBox as a program on his Windows laptop. Which type of hypervisor is that?', 0, [
+      ['4.1 4.1', 'A developer runs VirtualBox as a program on his Windows laptop. Which type of hypervisor is that?', 0, [
         ['Type 2', 'It runs on top of a normal operating system.'],
         ['VDI', 'That delivers desktops from a server.'],
         ['A container', 'That packages one app.'],
@@ -324,13 +326,13 @@ const ITS12_EXAMS = {
         ['Private', 'That serves one organization.'],
         ['Community', 'It is shared by organizations with the same needs.'],
       ]],
-      ['3.6', 'The fan inside a PC’s power supply has stopped, and the case is hot. A coworker wants to open the supply and fit a new fan. What is right?', 2, [
+      ['3.6 4.10', 'The fan inside a PC’s power supply has stopped, and the case is hot. A coworker wants to open the supply and fit a new fan. What is right?', 2, [
         ['Open it, but unplug it first', 'The parts can still hold a charge.'],
         ['Lower the screen’s brightness', 'It hardly changes the load.'],
         ['Replace the whole power supply', 'Its parts can hold a dangerous charge even when unplugged.'],
         ['Point a desk fan at the case', 'The supply can still overheat and fail.'],
       ]],
-      ['3.2', 'A cable will run above a ceiling where the building’s air moves. The fire code asks for a jacket that gives off less smoke. Which cable is needed?', 1, [
+      ['3.2 9.1', 'A cable will run above a ceiling where the building’s air moves. The fire code asks for a jacket that gives off less smoke. Which cable is needed?', 1, [
         ['Coaxial with an F-type plug', 'The plug doesn’t meet a fire code.'],
         ['Plenum-rated', 'Its jacket is made for air spaces.'],
         ['Unshielded patch cable', 'It says nothing about smoke.'],
@@ -366,7 +368,7 @@ const ITS12_EXAMS = {
         ['A patch panel', 'It only ends the cables.'],
         ['A hub', 'It repeats traffic and has nothing to manage.'],
       ]],
-      ['1.2', 'An illustrator draws with a pen on a flat device on her desk while she watches her monitor. Which accessory is she using?', 2, [
+      ['1.2 4.11', 'An illustrator draws with a pen on a flat device on her desk while she watches her monitor. Which accessory is she using?', 2, [
         ['A webcam', 'That records video.'],
         ['A track point', 'That is a small stick in a keyboard.'],
         ['A drawing pad', 'It sends the pen’s movement to the computer.'],
@@ -450,7 +452,7 @@ const ITS12_EXAMS = {
         ['A swollen battery', 'A server’s drive speed doesn’t depend on one.'],
         ['Low IOPS', 'The drive can’t handle that many reads and writes each second.'],
       ]],
-      ['5.4', 'A user can’t install a work app on a five-year-old phone. The store says the app is not compatible with this version. What is the likely fix?', 0, [
+      ['5.4 4.11', 'A user can’t install a work app on a five-year-old phone. The store says the app is not compatible with this version. What is the likely fix?', 0, [
         ['Update the phone’s operating system', 'The app needs a newer version. A phone that can’t update must be replaced.'],
         ['Lower the screen’s brightness', 'It has no effect on apps.'],
         ['Clean the charging port', 'The message is about software.'],
@@ -462,7 +464,7 @@ const ITS12_EXAMS = {
         ['A new print head and ink', 'Those belong to an inkjet.'],
         ['A fuser and rollers', 'They wear out, and are changed at a set page count.'],
       ]],
-      ['4.1', 'A team packages one app with everything it needs, and shares the host’s operating system. It starts in seconds. What is it using?', 0, [
+      ['4.1 4.1', 'A team packages one app with everything it needs, and shares the host’s operating system. It starts in seconds. What is it using?', 0, [
         ['A container', 'It carries the app and not a whole operating system.'],
         ['A type 1 hypervisor', 'That runs virtual machines.'],
         ['A snapshot', 'That is a saved state.'],
@@ -480,7 +482,7 @@ const ITS12_EXAMS = {
         ['A full DHCP scope', 'That would not follow the microwave.'],
         ['External interference', 'Microwaves use the same 2.4 GHz range.'],
       ]],
-      ['2.1', 'Why does a video call usually send its picture over UDP and not TCP?', 0, [
+      ['2.1 9.3', 'Why does a video call usually send its picture over UDP and not TCP?', 0, [
         ['Speed matters more than resending', 'UDP skips the checks that would add delay.'],
         ['UDP encrypts every packet', 'UDP adds no encryption by itself.'],
         ['TCP can’t cross a router', 'TCP crosses routers all day.'],
@@ -492,7 +494,7 @@ const ITS12_EXAMS = {
         ['Bluetooth', 'It links devices across a short distance and stays connected.'],
         ['NFC', 'It works only within a few centimeters.'],
       ]],
-      ['2.6', 'Someone typed a printer’s address into a PC by hand. Now the printer and the PC keep dropping off the network in turn. What is wrong?', 0, [
+      ['2.6 12.1', 'Someone typed a printer’s address into a PC by hand. Now the printer and the PC keep dropping off the network in turn. What is wrong?', 0, [
         ['Two devices are using the same address', 'Each address must belong to one device.'],
         ['The PC needs a second network card', 'It needs its own address.'],
         ['The subnet mask is too short', 'That would not make them take turns.'],
@@ -543,7 +545,7 @@ const ITS12_EXAMS = {
       { tag: '1.5', q: 'Match each task to its command. One command is left over.', match: [['See this PC’s address and gateway', 'ipconfig /all'], ['Ask DNS for a site’s address', 'nslookup'], ['See which policies were applied', 'gpresult /r'], ['See which connections are open', 'netstat']], extra: 'diskpart' },
       { tag: '2.6', q: 'Malware has been verified on a home-office PC. Put the next steps in order.', order: ['Take the PC off the network', 'Turn off System Restore', 'Update the anti-malware software, then scan and remove', 'Schedule scans and run updates', 'Turn on System Restore and make a restore point', 'Teach the user how to avoid it'] },
       { tag: '2.5', q: 'Match each event to its name. One name is left over.', match: [['A fake Wi-Fi network uses the airport’s real name', 'Evil twin'], ['A text message holds a link to a fake delivery page', 'Smishing'], ['Someone reads a PIN over a user’s shoulder', 'Shoulder surfing'], ['An attack uses a flaw the maker doesn’t know about yet', 'Zero-day attack']], extra: 'Tailgating' },
-      { tag: '4.6', q: 'A PC at the center of an incident is still on. Put the evidence in the order it should be collected, the quickest to disappear first.', order: ['What is in memory', 'Temporary files on the drive', 'The rest of the drive', 'Backups kept in another building'] },
+      { tag: '4.6 11.9', q: 'A PC at the center of an incident is still on. Put the evidence in the order it should be collected, the quickest to disappear first.', order: ['What is in memory', 'Temporary files on the drive', 'The rest of the drive', 'Backups kept in another building'] },
     ],
     questions: [
       ['1.2', 'A laptop moves from Finance to a new hire in Sales. Nothing from the old user may remain. Which type of installation fits?', 2, [
@@ -570,7 +572,7 @@ const ITS12_EXAMS = {
         ['OS updates and app updates', 'Both bring fixes.'],
         ['Swipe unlock and developer mode', 'Both make it weaker.'],
       ]],
-      ['1.4', 'A script should run every Friday at 6 p.m. without anyone signed in. Which tool sets that up?', 2, [
+      ['1.4 5.6', 'A script should run every Friday at 6 p.m. without anyone signed in. Which tool sets that up?', 2, [
         ['Resource Monitor', 'It shows what is using the PC now.'],
         ['Performance Monitor', 'It draws graphs of counters.'],
         ['Task Scheduler', 'It runs a task at a set time.'],
@@ -630,13 +632,13 @@ const ITS12_EXAMS = {
         ['The app can’t run on that system', '64-bit apps need a 64-bit system.'],
         ['The app needs a second monitor', 'The number of bits is the problem.'],
       ]],
-      ['1.1', 'A designer wants to move from a Mac to a Windows PC. What should be checked first about her programs?', 1, [
+      ['1.1 6.4', 'A designer wants to move from a Mac to a Windows PC. What should be checked first about her programs?', 1, [
         ['Whether the PC is the same color', 'Color doesn’t matter.'],
         ['Whether each one has a Windows version', 'A program is made for one kind of system.'],
         ['Whether the PC has a DVD drive', 'Most programs are downloaded.'],
         ['Whether she still has the boxes and receipts', 'Those don’t decide whether they run.'],
       ]],
-      ['4.1', 'A server fails. Which record shows which apps and teams depend on it?', 0, [
+      ['4.1 2.5', 'A server fails. Which record shows which apps and teams depend on it?', 0, [
         ['The CMDB', 'It keeps items and how they are linked.'],
         ['The acceptable use policy', 'It says what staff may do.'],
         ['The splash screen', 'It shows a notice at sign-in.'],
@@ -648,7 +650,7 @@ const ITS12_EXAMS = {
         ['The default administrator password', 'Default passwords are printed online.'],
         ['The length of the power cord', 'It protects nothing.'],
       ]],
-      ['3.1', 'A user plugs a webcam, a dock and two drives into one USB hub. Windows warns that there are not enough USB controller resources. What helps?', 3, [
+      ['3.1 5.5', 'A user plugs a webcam, a dock and two drives into one USB hub. Windows warns that there are not enough USB controller resources. What helps?', 3, [
         ['Update the webcam’s video resolution', 'It doesn’t free the controller.'],
         ['Rename the devices', 'Names use no resources.'],
         ['Clear the browser’s cache', 'It has no link to USB.'],
@@ -786,7 +788,7 @@ const ITS12_EXAMS = {
         ['Keychain', 'It stores passwords and certificates.'],
         ['Spotlight', 'It searches the Mac.'],
       ]],
-      ['3.1', 'A printing service won’t start, and an error says a service it depends on is stopped. What do you do?', 1, [
+      ['3.1 5.5', 'A printing service won’t start, and an error says a service it depends on is stopped. What do you do?', 1, [
         ['Change the print quality', 'Printing hasn’t started.'],
         ['Start the other service first', 'One service can need another.'],
         ['Defragment the drive and restart', 'It doesn’t start the other service.'],
@@ -798,7 +800,7 @@ const ITS12_EXAMS = {
         ['/?', 'It prints the command’s help.'],
         ['/f', 'It means different things to different commands.'],
       ]],
-      ['3.1', 'A PC’s clock is five minutes ahead by noon each day, and secure sites start to refuse it. What should be checked in Windows?', 3, [
+      ['3.1 5.5', 'A PC’s clock is five minutes ahead by noon each day, and secure sites start to refuse it. What should be checked in Windows?', 3, [
         ['That its wallpaper is a small file', 'A picture doesn’t move the clock.'],
         ['That the Recycle Bin is empty', 'It doesn’t affect time.'],
         ['That Bluetooth is on', 'It doesn’t set the time.'],
@@ -822,7 +824,7 @@ const ITS12_EXAMS = {
         ['Home needs more memory first', 'Memory doesn’t add the feature.'],
         ['Home works only offline', 'Home uses networks normally.'],
       ]],
-      ['2.1', 'Server passwords are kept in a vault. An engineer checks one out, and the system records what she does with it. What is this called?', 2, [
+      ['2.1 11.7', 'Server passwords are kept in a vault. An engineer checks one out, and the system records what she does with it. What is this called?', 2, [
         ['Voice recognition', 'It identifies a person by voice.'],
         ['Directory services', 'It stores users, computers and groups.'],
         ['Privileged access management', 'It controls and records the use of powerful accounts.'],
@@ -864,7 +866,7 @@ const ITS12_EXAMS = {
         ['/etc/resolv.conf', 'It lists the DNS servers to use.'],
         ['/etc/fstab', 'It lists drives to mount.'],
       ]],
-      ['4.7', 'You are 15 minutes away from a customer’s office, and the visit starts in five. What do you do?', 3, [
+      ['4.7 3.4', 'You are 15 minutes away from a customer’s office, and the visit starts in five. What do you do?', 3, [
         ['Arrive and blame the traffic', 'The call should have come first.'],
         ['Cancel the visit by email tomorrow', 'The customer still has a problem today.'],
         ['Say nothing and hurry', 'The customer is left waiting.'],
@@ -882,7 +884,7 @@ const ITS12_EXAMS = {
         ['A copy of the data', 'The point was to destroy it.'],
         ['A new warranty', 'Destroyed drives have none.'],
       ]],
-      ['3.1', 'Several programs have crashed on one PC since last night’s Windows update. Other PCs haven’t had the update yet, and they are fine. What do you try first?', 1, [
+      ['3.1 12.2', 'Several programs have crashed on one PC since last night’s Windows update. Other PCs haven’t had the update yet, and they are fine. What do you try first?', 1, [
         ['Set up the PC again from zero', 'That is a last step.'],
         ['Uninstall that update', 'It is the thing that changed.'],
         ['Replace the memory', 'Nothing points at it yet.'],
@@ -954,7 +956,7 @@ const ITS12_EXAMS = {
         ['Wired', 'No cable is mentioned.'],
         ['VPN', 'That runs over a connection the PC already has.'],
       ]],
-      ['2.1', 'A payroll file can’t be emailed outside the company. The mail system blocks it by itself. Which tool does that?', 0, [
+      ['2.1 11.7', 'A payroll file can’t be emailed outside the company. The mail system blocks it by itself. Which tool does that?', 0, [
         ['DLP', 'It recognizes protected data and stops it from leaving.'],
         ['TOTP', 'It makes sign-in codes.'],
         ['NTP', 'It sets clocks.'],
@@ -984,13 +986,13 @@ const ITS12_EXAMS = {
         ['Rename the folder', 'The files keep their size.'],
         ['Turn syncing off and delete the cloud copy', 'That removes her backup.'],
       ]],
-      ['2.2', 'A standard user must run one tool that needs higher rights. A technician stays beside him. What is the safest way?', 2, [
+      ['2.2 7.7', 'A standard user must run one tool that needs higher rights. A technician stays beside him. What is the safest way?', 2, [
         ['Turn User Account Control off', 'That removes a warning for every program.'],
         ['Give him the technician’s password', 'A password is never shared.'],
         ['Run only that tool as administrator', 'The technician signs in to the prompt himself, and only that tool gets the rights.'],
         ['Add the user to the Administrators group', 'He would keep the rights for everything.'],
       ]],
-      ['3.1', 'A user’s sign-in takes eight minutes. Other people sign in to the same PC in seconds. What is the most likely cause?', 2, [
+      ['3.1 5.5', 'A user’s sign-in takes eight minutes. Other people sign in to the same PC in seconds. What is the most likely cause?', 2, [
         ['The keyboard is slow', 'It doesn’t load a profile.'],
         ['The PC’s memory has failed', 'Then everyone would suffer.'],
         ['Her profile is very large', 'It loads at each sign-in.'],
@@ -1008,7 +1010,7 @@ const ITS12_EXAMS = {
         ['MDM', 'Mobile device management sets the rules for enrolled phones.'],
         ['A locator application', 'It only shows where a phone is.'],
       ]],
-      ['3.1', 'Windows shows “Your computer is low on memory” when a user has 60 browser tabs open. What do you try first?', 2, [
+      ['3.1 5.5', 'Windows shows “Your computer is low on memory” when a user has 60 browser tabs open. What do you try first?', 2, [
         ['Reinstall Windows', 'The cause is already in sight.'],
         ['Turn the firewall off', 'It has no link to this.'],
         ['Close tabs she isn’t using', 'That frees memory at once.'],
@@ -1038,7 +1040,7 @@ const ITS12_EXAMS = {
         ['User preferences', 'Those are the user’s own settings.'],
         ['Drive format', 'That is how a drive stores files.'],
       ]],
-      ['1.4', 'A PC’s drive light never stops. You want to see which program is reading and writing which files right now. Which tool shows that?', 0, [
+      ['1.4 5.6', 'A PC’s drive light never stops. You want to see which program is reading and writing which files right now. Which tool shows that?', 0, [
         ['Resource Monitor', 'Its Disk tab lists programs and their files.'],
         ['Certificate Manager', 'It holds certificates.'],
         ['Local Users and Groups', 'It manages accounts.'],

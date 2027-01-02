@@ -26,8 +26,13 @@ const HdPracticeExam = (() => {
     if (built[id]) return built[id];
     const exam = ITS12_EXAMS[id];
     const topics = id === 'core1' ? ITS12_CORE1_TOPICS : ITS12_CORE2_TOPICS;
+    // A tag is an objective, then the lesson that teaches this question when it isn't the objective's usual one.
+    const topicOf = (tag) => {
+      const [objective, lesson] = tag.split(' ');
+      return [topics[objective][0], lesson || topics[objective][1]];
+    };
     const performance = exam.items.map((item) => {
-      const [topic, lesson] = topics[item.tag];
+      const [topic, lesson] = topicOf(item.tag);
       const ordered = !!item.order;
       return {
         tag: item.tag, q: item.q, topic, lesson, ordered,
@@ -35,7 +40,7 @@ const HdPracticeExam = (() => {
         options: ordered ? item.order.map((step, i) => String(i + 1)) : [...item.match.map((row) => row[1]), item.extra],
       };
     });
-    built[id] = [...performance, ...its12Check(exam.title, exam.questions, (tag) => topics[tag]).questions];
+    built[id] = [...performance, ...its12Check(exam.title, exam.questions, topicOf).questions];
     return built[id];
   }
 
@@ -273,7 +278,8 @@ ${moduleTopbar(current, program, { variant: 'hdesk-v2', moduleNumber: 12 })}
   function show(id) {
     open = id;
     warned = false;
-    if (typeof history !== 'undefined' && history.pushState) history.pushState({ its12exam: id, who: LabRuntime.anonymousStudentId(user) }, '');
+    // One history entry per exam screen: a second click while the page redraws replaces it.
+    if (typeof history !== 'undefined' && history.pushState) history[entryOf(history.state) ? 'replaceState' : 'pushState']({ its12exam: id, who: LabRuntime.anonymousStudentId(user) }, '');
     return redraw(id);
   }
 
@@ -296,10 +302,12 @@ ${moduleTopbar(current, program, { variant: 'hdesk-v2', moduleNumber: 12 })}
     if (!a || a.done) return;
     const items = itemsOf(open);
     const missing = () => a.order.findIndex((i) => !answered(items[i], a.answers[i]));
+    // Moving to another question drops the warning, so the next Submit warns again.
+    if (name === 'back' || name === 'next' || name === 'find') warned = false;
     if (name === 'clock') a.hidden = !a.hidden;
     else if (name === 'back') a.at = Math.max(0, a.at - 1);
     else if (name === 'next') a.at = Math.min(items.length - 1, a.at + 1);
-    else if (name === 'find') { a.at = Math.max(0, missing()); warned = false; }
+    else if (name === 'find') a.at = Math.max(0, missing());
     else if (name === 'submit' && missing() !== -1 && !warned) warned = true;
     else if (name === 'submit' || name === 'finish') a.done = true;
     keep(open);
