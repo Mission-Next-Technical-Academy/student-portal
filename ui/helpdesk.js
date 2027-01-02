@@ -1852,9 +1852,13 @@ function hdChatQuestionOpen(ticket, question) {
   const asked = hdConsoleState(ticket).chat.filter(entry => entry.id === question.id);
   if (!asked.length) return true;
   const last = asked[asked.length - 1];
-  // Module 9: with more than one waiting reply, it is offered again whenever
-  // the laptop now gives a different one.
-  if (Array.isArray(question.replyWhen) && question.replyWhen.length > 1) { const now = hdChatReplyWhen(ticket, question); return !!now && now.reply !== last.reply; }
+  // Module 9 (graded lab): with more than one waiting reply, it is offered again
+  // after any action, so its return never says whether the reply changed.
+  if (HD_PROVE && Array.isArray(question.replyWhen) && question.replyWhen.length > 1) {
+    const events = (hdState.prove && hdState.prove.events) || [];
+    const since = events.map(event => event.type === 'caller_question' && event.value === question.id).lastIndexOf(true);
+    return events.slice(since + 1).some(event => event.type === 'action_taken');
+  }
   return !question.asksPassword && last.whileLocked === true && !hdChatPending(ticket, question);
 }
 function hdChatAsk(id, questionId) {

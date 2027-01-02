@@ -129,15 +129,6 @@ function fill(tab) {
   Object.entries(WRITING).forEach(([field, text]) => tab.ctx.hdProveText(field, text));
   tab.run('hdProveSetCode(hdState.tickets[0].id, HD_PROVE_RESOLUTION_CODES[0]); hdProveClose(hdState.tickets[0].id)');
 }
-// The replyWhen condition's machine values, set on the laptop directly.
-function meetWhen(tab, question) {
-  const rules = question.replyWhen[0].when.all || [question.replyWhen[0].when];
-  rules.forEach(({ machine }) => {
-    const parts = machine.path.map((p) => `[${j(p)}]`).join('');
-    tab.run(`hdState.machines[${j(machine.computer)}]${parts} = ${j(machine.value)}`);
-  });
-}
-
 /* ------------------------------------------------------------------- tests */
 
 function testFreshShift() {
@@ -209,9 +200,10 @@ function testChat() {
   // replyWhen: the plain reply first, then offered again with the laptop's reply.
   ask(tab, WHEN_Q.id);
   assert.ok(chatCard(tab).includes(tab.run('hdEsc')(WHEN_Q.reply)), 'the plain reply before the laptop matches');
-  assert.ok(!chatCard(tab).includes(`hdChatAsk('${TID}','${WHEN_Q.id}')`), 'not offered again while the laptop is unchanged');
-  meetWhen(tab, WHEN_Q);
-  assert.ok(chatCard(tab).includes(`hdChatAsk('${TID}','${WHEN_Q.id}')`), 'offered again once the laptop matches');
+  assert.ok(!chatCard(tab).includes(`hdChatAsk('${TID}','${WHEN_Q.id}')`), 'not offered again before another action');
+  tab.automatic(PC, WIRED.name);
+  METERED(tab, false);
+  assert.ok(chatCard(tab).includes(`hdChatAsk('${TID}','${WHEN_Q.id}')`), 'offered again after an action');
   ask(tab, WHEN_Q.id);
   assert.ok(chatCard(tab).includes(tab.run('hdEsc')(WHEN_Q.replyWhen[0].reply)), 'the reply from the laptop');
   assert.equal(tab.events('caller_question').filter((e) => e.value === WHEN_Q.id).length, 2, 'each ask is recorded');
@@ -497,11 +489,17 @@ const METERED = (tab, on) => tab.run(`hdNetConnectionSet(${j(PC)}, ${j(WIRED.nam
 const PAGE = (tab) => tab.run(`hdNetPanel(${j(PC)}, 'page', ${j(WIRED.name)})`);
 const DRIVE = (tab) => { tab.run(`hdOpenMachineScreen(${j(PC)}, 'onedrive')`); return words(tab.view('helpdesk/onedrive')); };
 
-// The chat reply follows the laptop through each state, in either direction.
+// The chat reply follows the laptop through each state, and the question comes
+// back after any action, whether or not the reply changes.
 function testChatFollowsTheLaptop() {
   const tab = sim('its-04', 'stu-states');
   const offered = () => chatCard(tab).includes(`hdChatAsk('${TID}','${WHEN_Q.id}')`);
   const last = () => plain(tab.run('hdState.tickets[0].consoleState.chat')).slice(-1)[0].reply;
+  ask(tab, WHEN_Q.id);
+  assert.equal(last(), WHEN_Q.reply);
+  assert.ok(!offered());
+  tab.run(`hdNetForget(${j(PC)}, ${j(WIFI.name)}, ${j(WIFI.wifi.ssid)})`);
+  assert.ok(offered(), 'offered after an action that changes no reply');
   ask(tab, WHEN_Q.id);
   assert.equal(last(), WHEN_Q.reply);
   assert.ok(!offered());
