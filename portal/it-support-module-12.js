@@ -118,7 +118,8 @@ function its12Wrap(text, max) {
   return lines;
 }
 
-const ITS12_DG = { pad: 12, title: 15, text: 13, lh: 18, charW: 0.6 };
+// charW is wide enough for the phone drawing too, where the stylesheet uses larger text.
+const ITS12_DG = { pad: 12, title: 15, text: 13, lh: 18, charW: 0.66 };
 
 function its12BoxLines(box, w) {
   const inner = w - ITS12_DG.pad * 2;

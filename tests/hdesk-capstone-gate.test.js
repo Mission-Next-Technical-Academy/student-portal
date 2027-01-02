@@ -684,6 +684,19 @@ function testAlert() {
   try {
     run('showCapstoneGateAlert')(left);
     run('showCapstoneGateAlert')(failed);
+
+    // Closing it returns focus: to the card's button, or to "Your Modules" when that list is shut.
+    const focused = [];
+    run('window.removeEventListener = window.removeEventListener || (() => {})');
+    const control = (name, panel) => ({ isConnected: true, focus: () => focused.push(name), closest: () => panel });
+    let click;
+    ctx.document.createElement = () => ({ addEventListener: (type, fn) => { click = fn; }, remove() {}, querySelector: () => ({ focus() {} }) });
+    ctx.document.querySelector = (selector) => (selector === '[data-menu-toggle][aria-controls="its10-modlist"]' ? control('Your Modules') : null);
+    [control('card', null), control('list item', { id: 'its10-modlist' })].forEach((trigger) => {
+      run('showCapstoneGateAlert')(left, trigger);
+      click({ target: { closest: () => true } });
+    });
+    assert.deepEqual(focused, ['card', 'Your Modules']);
   } finally { ctx.document = realDocument; }
   assert.match(opened[0].innerHTML, /role="dialog" aria-modal="true"/);
   assert.match(text(opened[0].innerHTML), /Finish Modules 1 to 11 First/);
