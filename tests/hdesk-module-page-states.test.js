@@ -42,7 +42,8 @@ const DAY = new Date(SUBMITTED).toLocaleDateString(undefined, { month: 'short', 
 const waiting = () => ({ completedAt: SUBMITTED, reviewedAt: null, redoRequested: false, supersededAt: null });
 const approved = () => ({ ...waiting(), reviewedAt: REVIEWED });
 const returned = () => ({ ...waiting(), reviewedAt: REVIEWED, redoRequested: true });
-// A picked file as itswReadEvidenceFile returns it: tile metadata plus the File.
+// A picked file as itswReadEvidenceFile returns it (only .file is read), and
+// a lab state entry from before files were uploaded when picked (no path).
 const file = (name, uploadedAt) => ({ name, sizeLabel: '1.0 KB', uploadedAt, file: { name, size: 1024, type: 'image/png' } });
 
 function hdUser(attempts = {}) {
@@ -127,7 +128,7 @@ async function testModuleTwoClearedStorageShowsDatabaseStatus() {
 
   // A submitted evidence lab shows no empty upload boxes.
   for (const id of ['its02-lab-2-1', 'its02-lab-2-2']) {
-    assert.doesNotMatch(section(html, id), /Not uploaded yet|Choose file|data-itsw-evidence-input/, `${id}: no upload boxes once submitted`);
+    assert.doesNotMatch(section(html, id), /Not uploaded yet|Choose File|data-itsw-evidence-input/, `${id}: no upload boxes once submitted`);
   }
   assert.match(section(html, 'its02-lab-2-3'), /Review the walkthrough/);
 
@@ -149,11 +150,11 @@ async function testModuleTwoLocalFlagsAloneAreNotSubmitted() {
   });
   const html = moduleLab(2).view(user, HD);
   assert.doesNotMatch(html, /Lab 4\.18 complete|Lab 4\.19 complete|Labs 4\.20 &(amp;)? 4\.21 complete/);
-  // Picked files live only in the page that picked them: after a reload each
-  // tile asks for its file again, and nothing is ready to submit.
+  // These entries have no stored file on the account: each tile asks for
+  // its file again, and nothing is ready to submit.
   assert.equal(statusLine(html, LAB21), 'Finish Lab 4.18 in the simulator to complete this lab.');
   assert.equal(submitButton(html, LAB21), null, 'no Submit button until the files are chosen again');
-  assert.match(section(html, 'its02-lab-2-1'), /Choose this file again — “d\.png”/);
+  assert.match(section(html, 'its02-lab-2-1'), /Choose “d\.png” again\. It isn’t saved to your account for this submission\./);
   assert.equal(homeCounts(html), '0 0 0');
   assert.match(section(html, 'its02-lab-2-3'), /Start Lab 4\.20 walkthrough/);
   for (const id of ['its02-lab-2-1', 'its02-lab-2-2', 'its02-lab-2-3']) assert.equal(homeRow(html, id).ticked, false, `${id} not ticked`);
@@ -175,13 +176,13 @@ async function testEvidenceUploadNeverCompletes() {
   fresh(user);
   moduleLab(2).view(user, HD);
 
-  run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
+  await run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
   let html = moduleLab(2).view(user, HD);
   assert.equal(submitButton(html, LAB21), null, 'no Submit button until every file is added');
   assert.match(section(html, 'its02-lab-2-1'), /Added/, 'a picked file reads "Added"');
-  assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Uploaded/, 'never "Uploaded": the file stays on this device');
+  assert.doesNotMatch(section(html, 'its02-lab-2-1'), /Uploaded/, 'never "Uploaded" before Submit: the instructor doesn’t have it yet');
 
-  run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
+  await run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
   await settle();
   assert.equal(inserts().length, 0, 'adding every file does not submit by itself');
   html = moduleLab(2).view(user, HD);
@@ -213,8 +214,8 @@ async function testEvidenceSubmitFailure() {
   ctx.supabaseResponder = (call) => (call.table === 'lab_attempts' && call.op === 'insert'
     ? { data: null, error: { message: 'network down' } } : { data: null, error: null });
   moduleLab(2).view(user, HD);
-  run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
-  run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
+  await run('its02AddEvidence')('its02-ev-desktop', file('desktop.png', SUBMITTED));
+  await run('its02AddEvidence')('its02-ev-vmsettings', file('settings.png', SUBMITTED));
   await run('its02SubmitLab')(LAB21);
   const html = moduleLab(2).view(user, HD);
   assert.equal(statusLine(html, LAB21), 'Lab 4.18 wasn’t submitted. Check your connection, then press Submit Lab 4.18.');
