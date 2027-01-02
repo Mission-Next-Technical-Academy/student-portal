@@ -3702,7 +3702,7 @@ async function fetchStudentProgressBundle(userId, trackCode) {
     studentRow: studentRes.data || null,
     hourAwardRows: hourAwardRes.data || [],
     hourAwardError: hourAwardRes.error ? hourAwardRes.error.message : null,
-    hoursOwed: owedRes.data === true,
+    hoursOwed: !!owedRes.error || owedRes.data === true, // a failed check never reads as Completed
     m360ProgressRow: m360Res.data || null,
     m360ProgressError: m360Res.error ? m360Res.error.message : null,
   };

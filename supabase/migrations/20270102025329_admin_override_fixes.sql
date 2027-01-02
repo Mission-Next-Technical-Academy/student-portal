@@ -28,6 +28,7 @@
 --   5. drop table public.module_override_events (its records are lost) and
 --      public.module_override_events_append_only();
 --   6. alter table public.module_progress drop column admin_override_hours.
+--   Also re-run archive_expired_cohorts() from 20261005120000, before step 4.
 -- Deleted hour awards do not come back by rolling back.
 
 alter table public.module_progress
@@ -695,6 +696,209 @@ left join public.student_hour_reconciliation hr
   on hr.user_id = s.user_id and hr.track_code = s.track_code
 where public.is_admin();
 
+-- The archive snapshot does not say "completed" while hours are owed either.
+CREATE OR REPLACE FUNCTION public.archive_expired_cohorts()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_cohort            public.cohorts%rowtype;
+  v_student           public.students%rowtype;
+  v_has_activity      boolean;
+  -- Deliberately NOT public.admin_student_progress%rowtype — see the Case A
+  -- comment below for why this function computes these fields itself
+  -- instead of selecting from that view.
+  v_program_slug      text;
+  v_modules_total     int;
+  v_modules_complete  int;
+  v_percent_complete  numeric(5,1);
+  v_capstone_score    numeric(5,2);
+  v_status            text;
+begin
+  if not (public.is_admin() or session_user = 'postgres') then
+    raise exception 'Administrator role required';
+  end if;
+
+  for v_cohort in
+    select * from public.cohorts
+    where end_date < current_date and archived_at is null
+  loop
+    begin -- per-cohort guard: one bad cohort can't abort the whole sweep
+
+      for v_student in
+        select * from public.students where cohort_id = v_cohort.id
+      loop
+        begin -- per-student guard: one bad row can't abort the rest of the cohort
+
+          -- "Ever had real activity" per the sprint plan: any row in any of
+          -- the three activity tables for this user_id, OR is_enrolled is
+          -- currently true, OR enrollment_date was ever stamped (meaning
+          -- they were enrolled at some point, even if since withdrawn).
+          v_has_activity :=
+            v_student.is_enrolled
+            or v_student.enrollment_date is not null
+            or exists (
+                 select 1 from public.module_progress mp
+                 where mp.user_id = v_student.user_id
+               )
+            or exists (
+                 select 1 from public.lab_attempts la
+                 where la.user_id = v_student.user_id
+               )
+            or exists (
+                 select 1 from public.capstone_submissions cs
+                 where cs.user_id = v_student.user_id
+               );
+
+          if v_has_activity then
+            -- --------------------------------------------------- Case A ---
+            -- Snapshot first. This does NOT select from
+            -- public.admin_student_progress even though that view already
+            -- computes the same fields — that view's own definition ends in
+            -- `where public.is_admin()`, a defensive filter that calls
+            -- auth.uid() (backed by the request.jwt.claim.sub GUC PostgREST
+            -- sets per-request). Under the pg_cron call path there is no
+            -- PostgREST request in flight, so auth.uid() is null and that
+            -- filter would silently return zero rows — not an error, just an
+            -- empty snapshot for every single student, every single day,
+            -- forever, since this function's OWN admin gate (is_admin() OR
+            -- session_user = 'postgres') already ran above and would never
+            -- catch this: it's a second, independent is_admin() check inside
+            -- the view, evaluated with the same null auth.uid() either way.
+            -- SECURITY DEFINER only changes which role's table privileges
+            -- apply (this function's owner, which is why it can read
+            -- module_progress/students/etc. despite RLS) — it has no effect
+            -- on auth.uid(), so it can't fix this. Instead, this inlines the
+            -- exact same course_progress/capstone_scorecard joins and
+            -- program_slug/status derivation admin_student_progress itself
+            -- uses (20260829110000_enrollment_dates.sql), just without that
+            -- extra filter — this function already authorized itself once,
+            -- at the top, and doesn't need a second admin check per row.
+            select
+              case v_student.track_code
+                when 'SOCAN' then 'soc-analyst'
+                when 'HDESK' then 'it-support'
+                when 'AIENG' then 'ai-ml'
+                when 'ELECT' then 'electrical'
+                else null
+              end,
+              coalesce(cp.modules_total, 12),
+              coalesce(cp.modules_complete, 0),
+              coalesce(cp.percent_complete, 0),
+              cs.overall_score,
+              case
+                when coalesce(cp.percent_complete, 0) >= 100
+                  and not public.override_hours_owed(v_student.user_id, v_student.track_code) then 'completed'
+                when not v_student.is_enrolled and v_student.enrollment_date is not null then 'withdrawn'
+                when v_student.is_enrolled then 'active'
+                else 'not_yet_started'
+              end
+            into v_program_slug, v_modules_total, v_modules_complete,
+                 v_percent_complete, v_capstone_score, v_status
+            from (select 1) as _dummy
+            left join public.course_progress cp
+              on cp.user_id = v_student.user_id and cp.track_code = v_student.track_code
+            left join public.capstone_scorecard cs
+              on cs.user_id = v_student.user_id and cs.track_code = v_student.track_code;
+
+            insert into public.cohort_archive_snapshots (
+              user_id, student_id, cohort_id, cohort_name, track_code,
+              program_slug, modules_total, modules_complete, percent_complete,
+              capstone_overall_score, enrollment_date, withdrawal_date,
+              status_at_archive, archive_reason
+            ) values (
+              v_student.user_id, v_student.student_id, v_cohort.id, v_cohort.name,
+              v_student.track_code, v_program_slug, v_modules_total,
+              v_modules_complete, v_percent_complete,
+              v_capstone_score, v_student.enrollment_date,
+              v_student.withdrawal_date, v_status, 'cohort_expired'
+            );
+
+            -- Close their open enrollment episode for this track, if any.
+            -- Deliberately scoped to withdrawn_at is null: an already-closed
+            -- episode (e.g. a student who withdrew and was re-enrolled
+            -- before the cohort expired) is left exactly as it is — this
+            -- migration only ever touches the currently-open episode, never
+            -- rewrites history.
+            update public.enrollment_periods
+            set withdrawn_at = now(),
+                withdrawal_classification = 'cohort_expired',
+                closed_at = now()
+            where user_id = v_student.user_id
+              and track_code = v_student.track_code
+              and withdrawn_at is null;
+
+            -- Flip the flag and stamp the archival marker. withdrawal_date
+            -- is NOT set here on purpose: stamp_enrollment_dates()
+            -- (20260829110000_enrollment_dates.sql) is a BEFORE UPDATE
+            -- trigger on this same table that stamps it automatically
+            -- whenever is_enrolled flips true->false in this same
+            -- statement — setting it here too would just be a redundant
+            -- write racing a trigger that already owns this column.
+            update public.students
+            set is_enrolled = false,
+                cohort_archived_at = now()
+            where student_id = v_student.student_id;
+
+          else
+            -- --------------------------------------------------- Case B ---
+            -- Never enrolled (enrollment_date is null) AND currently
+            -- disenrolled (is_enrolled = false) AND zero rows anywhere in
+            -- module_progress/lab_attempts/capstone_submissions: a
+            -- placeholder account this cohort's batch-generation created
+            -- but that was never actually used. Per the sprint plan's
+            -- locked decision, there is no compliance data to protect for
+            -- an account like this, so it is deleted outright rather than
+            -- archived.
+            --
+            -- Deleting auth.users cascades to delete this student's
+            -- public.students row automatically (`user_id uuid ... not
+            -- null unique references auth.users(id) on delete cascade`,
+            -- 20260828120000_students_admin.sql) — no separate delete
+            -- needed here.
+            --
+            -- Why this can never hit a restrictive foreign key: every
+            -- table that references auth.users(id) with `on delete
+            -- restrict` (enrollment_periods, credential_awards,
+            -- completion_reporting_snapshots, student_geography_
+            -- classifications) only ever gets a row written for a given
+            -- user_id via a path that is gated on the exact same
+            -- condition this branch already excludes. Concretely:
+            -- enrollment_periods rows are created only by
+            -- record_enrollment_period_transition() firing on the same
+            -- is_enrolled false->true flip that stamp_enrollment_dates()
+            -- uses to set enrollment_date in the first place
+            -- (20260829125000_enrollment_reporting_history.sql,
+            -- 20260829110000_enrollment_dates.sql — both triggers key off
+            -- `when (old.is_enrolled is distinct from new.is_enrolled)`).
+            -- A student with enrollment_date is null by definition never
+            -- took that flip, so no enrollment_periods row — and therefore
+            -- no credential_awards or completion_reporting_snapshots row,
+            -- since those are only ever written against an
+            -- enrollment_periods episode — can exist for them either.
+            delete from auth.users where id = v_student.user_id;
+          end if;
+
+        exception when others then
+          raise warning
+            'archive_expired_cohorts: skipped student % (user_id %) in cohort % (%): %',
+            v_student.student_id, v_student.user_id, v_cohort.id, v_cohort.name, sqlerrm;
+        end;
+      end loop;
+
+      update public.cohorts set archived_at = now() where id = v_cohort.id;
+
+    exception when others then
+      raise warning
+        'archive_expired_cohorts: skipped cohort % (%): %',
+        v_cohort.id, v_cohort.name, sqlerrm;
+    end;
+  end loop;
+end;
+$function$;
+
 create or replace function public.guard_module_completion()
 returns trigger
 language plpgsql
@@ -767,7 +971,7 @@ begin
       raise exception 'This module already has an override. Reload the student record.';
     end if;
     insert into public.module_progress (user_id, track_code, module_key, admin_override, admin_override_by, admin_override_at, admin_override_note, admin_override_hours)
-    values (p_user_id, p_track_code, p_module_key, true, auth.uid(), now(), v_reason, p_add_hours)
+    values (p_user_id, p_track_code, p_module_key, true, auth.uid(), now(), null, p_add_hours)
     on conflict (user_id, module_key) do update
       set admin_override = true,
           admin_override_by = excluded.admin_override_by,

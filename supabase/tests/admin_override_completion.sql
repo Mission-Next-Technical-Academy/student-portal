@@ -254,6 +254,9 @@ begin
   perform pg_temp.refused(format(v_call, 'true', E'  short  \n\t\n\n\n\n\n ', 'true'), '%at least 10 characters%', p_track || ': a short reason padded with line breaks is refused');
   perform pg_temp.refused(format(v_call, 'true', 'A real reason here', 'null'), '%Choose whether%', p_track || ': no hours choice is refused');
   execute format(v_call, 'true', E'  A real reason here\n', 'false');
+  perform pg_temp.act_clear();
+  perform pg_temp.check((select admin_override_note is null from public.module_progress where user_id = pg_temp.uid(p_n) and module_key = p_module), p_track || ': the reason is not on the row students can read');
+  perform pg_temp.act_as(3);
   perform pg_temp.refused(format(v_call, 'true', 'A second reason here', 'true'), '%already has an override%', p_track || ': setting an override that is on is refused');
   perform pg_temp.refused(format(v_call, 'false', '   ', 'null'), '%at least 10 characters%', p_track || ': removal without a reason is refused');
   execute format(v_call, 'false', 'Removed after review', 'null');
