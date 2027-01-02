@@ -275,7 +275,7 @@ function testRemoteWalkAndEvents() {
   assert.ok(sources.includes(`event-log:${PC}:system`), 'the Event log opened');
   const commands = tab.events('command_run').map((e) => [e.command, e.computer]);
   same(commands, [['w32tm /query /status', PC], ['Test-ComputerSecureChannel', PC], ['ping NS-DC01', PC], ['w32tm /resync', PC]], 'every typed line, on the PC');
-  // The order the key reads: the verification and the message come before the request.
+  // Events keep the order they happened in.
   const order = tab.prove().events.map((e) => (e.type === 'caller_question' ? e.value : e.type === 'action_taken' ? e.value : ''));
   assert.ok(order.indexOf('v1') < order.indexOf('remote-request') && order.indexOf('t1') < order.indexOf('remote-request'));
   // The clock really changed, and the sign-in questions answered from it.
@@ -375,7 +375,7 @@ function testNoHintsInAProveIt() {
   const consoleHelp = tab.cmd('Get-Help');
   const shellHelp = tab.ps('Get-Help');
   [consoleHelp, shellHelp].forEach((text) => {
-    assert.doesNotMatch(text, /w32tm|Test-ComputerSecureChannel|Get-Date|Time and trust/i, 'no list of the answer commands');
+    assert.doesNotMatch(text, /w32tm|Test-ComputerSecureChannel|Get-Date|Time and trust/i, 'no list of commands');
   });
   assert.match(consoleHelp, /Supported: Get-ComputerInfo/);
   // The same screens answer in Practice with their hints (the shell, not the shift, decides).
