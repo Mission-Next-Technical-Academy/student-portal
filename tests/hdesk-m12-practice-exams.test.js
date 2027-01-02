@@ -131,6 +131,10 @@ function testAttempt() {
   run('HdeskLearn.random = () => 0.999999');
   page(user);
   Exam.show('core1');
+  // The second click of a double click on the exam button can land on a choice.
+  let stopped = false;
+  Exam.click({ preventDefault() { stopped = true; }, target: { closest: (selector) => (selector === '.px-choice' ? {} : null) } });
+  assert.equal(stopped, true);
   assert.ok(page(user).includes(Exam.INTRO));
   assert.match(text(page(user)), /Start Exam/);
   Exam.act('start');
