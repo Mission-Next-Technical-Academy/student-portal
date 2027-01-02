@@ -516,8 +516,7 @@ function testModuleTenMigration() {
 const M12_GATE = LATER.find(({ name }) => name.includes('_m12_aplus_'));
 const partRows = [...M12_GATE.sql.matchAll(/\('(its-\d\d)',\s*(\d+),\s*'(part|ticket)',\s*'([^']+)',\s*'([^']+)',\s*'([^']+)',\s*(\d+)\)/g)]
   .map((m) => ({ moduleKey: m[1], number: Number(m[2]), kind: m[3], labKey: m[4], id: m[5], name: m[6], pos: Number(m[7]) }));
-// What each lab's page saves as result.parts, as page code. Modules 7 to 11
-// save theirs once their own page and gate migration are on the branch.
+// What each lab's page saves as result.parts, as page code.
 const SAVED_PARTS = {
   'lab-its-10-priority-queue': '[ITS10_LAB1_LAST_TICKET, ITS10_LAB1_PART_B]',
   'lab-its-10-practice-tickets': 'ITS10_PRACTICE_TICKETS',
@@ -541,7 +540,6 @@ const SAVED_PARTS = {
   'lab-its-08-practice-tickets': 'ITS08_PRACTICE_TICKETS',
   'lab-its-09-practice-tickets': 'ITS09_PRACTICE_TICKETS',
 };
-const PAGES_STILL_COMING = ['its-05', 'its-06', 'its-04', 'its-08', 'its-09'];
 
 function testModuleTwelveMigration() {
   assert.equal(partRows.filter((row) => row.kind === 'part').length, 18);
@@ -559,14 +557,11 @@ function testModuleTwelveMigration() {
   // It changes the kind rule and the list function, and removes nothing.
   assert.deepEqual(M12_GATE.sql.match(/\bdrop\b[^;]*/gi), ['drop constraint if exists hdesk_capstone_gate_items_kind_check']);
   assert.doesNotMatch(M12_GATE.sql, /\b(truncate|commit|rollback)\b|\bdelete from\b|\bupdate public\./i);
-  // A module is checked once its own gate migration is here (its page with it);
-  // until then its rows are listed, and the gate must not reach production.
-  const waiting = PAGES_STILL_COMING.filter((key) => !LATER.some(({ name }) => name.includes(`_m${String(HD.modules[key].number).padStart(2, '0')}_aplus_`)));
-  partRows.filter((row) => !waiting.includes(row.moduleKey)).forEach((row) => {
+  // Every ID must be one its page saves, or a student could never finish it.
+  partRows.forEach((row) => {
     assert.ok(pageFile(row.moduleKey).includes(`'${row.labKey}'`), `${row.moduleKey}: the page saves ${row.labKey}`);
     assert.ok(run(SAVED_PARTS[row.labKey]).includes(row.id), `${row.labKey}: the page saves ${row.id}`);
   });
-  if (waiting.length) console.log(`     NOT CHECKED YET (their pages are in open pull requests): ${waiting.join(', ')}`);
 }
 
 function testReadingsOnEveryPage() {

@@ -80,7 +80,7 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `lock` | A module lock (see Lock). |
 | `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
-| `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2, whose reading 1b is not a capstone gate item). Students see `Lesson <step> · <heading>`. |
+| `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2, reading 1b; the capstone gate lists it since 2027-01-02). Students see `Lesson <step> · <heading>`. |
 | `onPart` | `(key, value, ui) => void` (2026-12-17). Called after a `data-hdl-set` or `data-hdl-add` click records its pick, so a module can act on it (Module 4 saves its finished cloud card sort). |
 | `flashcards` | The module's flashcard deck (2026-12-27, see Flashcards). |
 | `deckLabel` | Words for the module card in place of a deck count, for a module with no deck of its own (Module 12: `'Flashcards'`, 2026-12-30). |

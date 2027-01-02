@@ -1745,8 +1745,8 @@ const its02Learn = HdeskLearn.register({
   diagrams: { data: ITS02_DIAGRAMS, draw: ITS02_DIAGRAM_DRAW, words: its02DiagramWords },
   steps: ITS02_STEPS,
   objective: ITS02_OBJECTIVE,
-  // Lesson 4.2 has no "Reading N" heading (the capstone gate has no reading
-  // 1b): this heading starts its reading 1b.
+  // Lesson 4.2 has no "Reading N" heading: this heading starts its reading 1b,
+  // which the capstone gate lists.
   headingReadings: { '1b': 'Before You Build: Network Modes, Snapshots and Servers' },
   comingUpOnLast: true,
   flashcards: ITS02_CARDS,
