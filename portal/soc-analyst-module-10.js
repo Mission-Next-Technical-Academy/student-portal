@@ -1643,8 +1643,10 @@ function moduleTenFinalizeCase(root) {
     recordProveItAttempt(moduleTenUser, MODULE_TEN_ASSESSMENT_KEY, {
       state: 'complete',
       submittedAt: moduleTenAssessmentState.lastSubmittedAt,
+      rubricVersion: 'soc-m10-prove-v1',
       score: performance.score,
       result: {
+        kind: 'soc-prove',
         rubric_version: scored.rubricVersion,
         breakdown: performance.breakdown,
         feedback: performance.feedback,

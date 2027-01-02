@@ -582,8 +582,10 @@ function wireModuleTwelveLab() {
       recordProveItAttempt(moduleTwelveUser, MODULE_TWELVE_CATALOG_KEY, {
         state: 'complete',
         submittedAt: moduleTwelveState.lastSubmittedAt,
+        rubricVersion: 'soc-m12-prove-v3',
         score: result.score,
         result: {
+          kind: 'soc-prove',
           breakdown: result.breakdown,
           feedback: result.feedback,
           criticalErrors: result.criticalErrors,

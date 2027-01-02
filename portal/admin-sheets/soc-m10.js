@@ -173,6 +173,7 @@
   const tierTest = (kind, id) => { const tier = (caseOption(kind, id) || {}).tier; return tier === 'principal' ? true : tier === 'pivot' ? 'partial' : false; };
 
   AdminSubmissionSheet.register(['lab-attack-mapping'], {
+    serverRecommendation: true,
     title: 'Module 10 · PROVE IT — Evidence Collection & Preservation',
     fixture: data,
     caseId: () => [scenario().caseId, scenario().incidentId].filter(Boolean).join(' · ') || 'CASE-105510',

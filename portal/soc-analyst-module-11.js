@@ -1611,8 +1611,14 @@ function moduleElevenFinalizeCase(root) {
     recordProveItAttempt(moduleElevenUser, MODULE_ELEVEN_REPORT_CATALOG_KEY, {
       state: 'complete',
       submittedAt: moduleElevenReportState.lastSubmittedAt,
+      rubricVersion: 'soc-m11-prove-v2',
       score: scored.score,
-      result: { ...scored, action_history: moduleElevenOpsState.actionHistory },
+      result: {
+        ...scored,
+        kind: 'soc-prove',
+        work: JSON.parse(JSON.stringify(moduleElevenOpsState)),
+        action_history: moduleElevenOpsState.actionHistory,
+      },
     }, () => {
       if (openRedo) moduleElevenUser.openLabRedosByModuleKey['soc-11'] = openRedo;
       moduleElevenReopenUnsavedReport();

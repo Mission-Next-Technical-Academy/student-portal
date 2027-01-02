@@ -3,12 +3,12 @@
 // tested in supabase/tests/soc_prove_it_server_scoring.sql; this covers the
 // portal's side:
 //
-//   - Modules 1-4's Prove Its send their work package marked kind
-//     'soc-prove', with the raw ticket (case_record) and the rubric version
+//   - Modules 1-12's Prove Its send their work package marked kind
+//     'soc-prove', with their assessment inputs and the rubric version
 //     the key is loaded under; nothing the student sees changes (Module 3's
 //     and Module 4's payloads are checked in m03-incident-resolutions.test.js
 //     and soc-m04-assessment-submit.test.js, which drive those submits);
-//   - the instructor's Submission Sheets for Modules 1-4 have a "Server
+//   - the instructor's Submission Sheets for Modules 1-12 have a "Server
 //     recommendation" box; other sheets and the student's marked lab don't;
 //   - the box: competencies with their reasons, the recommended score, flag /
 //     cap / zero rules, the not-scored states, and "Score this attempt"
@@ -117,7 +117,7 @@ test('Module 2 sends kind soc-prove, the raw ticket and the key\'s rubric versio
   assert.ok(row.result.breakdown && Array.isArray(row.result.feedback) && row.result.access_review, 'the browser\'s own breakdown and review panel are still saved');
 });
 
-test('the Module 1-4 sheets have the box; other sheets and the student view do not', () => {
+test('the SOC submission sheets have the box; other sheets and the student view do not', () => {
   const sheet = run('AdminSubmissionSheet');
   const html = sheet.render(ROW, { item: { lead: ROW, rows: [ROW], ids: [ROW.id] } });
   assert.match(html, /data-sheet-server-rec="attempt-1" data-sheet-server-rec-decided="0"/);
@@ -127,13 +127,28 @@ test('the Module 1-4 sheets have the box; other sheets and the student view do n
   const student = sheet.renderStudent(ROW, { feedback: [] });
   assert.ok(student, 'the student view renders');
   assert.doesNotMatch(student, /data-sheet-server-rec|Server recommendation/);
-  ['lab-identity-investigation', 'lab-siem-triage', 'lab-detection-rule'].forEach((labKey, i) => {
-    const moved = { ...ROW, id: `attempt-m${i + 2}`, lab_key: labKey };
-    assert.match(sheet.render(moved, {}), new RegExp(`data-sheet-server-rec="attempt-m${i + 2}"`), `${labKey} has the box`);
+  [
+    'lab-identity-investigation',
+    'lab-siem-triage',
+    'lab-detection-rule',
+    'lab-endpoint-investigation',
+    'lab-threat-hunt-independent',
+    'lab-email-triage',
+    'lab-network-investigation',
+    'lab-network-email-independent',
+    'lab-vuln-prioritization',
+    'lab-vuln-queue',
+    'lab-active-incident',
+    'lab-attack-mapping',
+    'lab-exec-report',
+    'lab-capstone',
+  ].forEach((labKey) => {
+    const moved = { ...ROW, id: `attempt-${labKey}`, lab_key: labKey };
+    assert.match(sheet.render(moved, {}), new RegExp(`data-sheet-server-rec="attempt-${labKey}"`), `${labKey} has the box`);
     assert.doesNotMatch(sheet.renderStudent(moved, { feedback: [] }) || '', /data-sheet-server-rec|Server recommendation/, `${labKey}: not in the student view`);
   });
-  const other = { ...ROW, id: 'attempt-2', lab_key: 'lab-endpoint-investigation' };
-  assert.doesNotMatch(sheet.render(other, {}), /data-sheet-server-rec/, 'a module not moved yet has no box');
+  const other = { ...ROW, id: 'attempt-2', lab_key: 'lab-unregistered' };
+  assert.doesNotMatch(sheet.render(other, {}), /data-sheet-server-rec/, 'unregistered labs have no box');
 });
 
 test('a scored recommendation: competencies, reasons, total and flags', () => {
