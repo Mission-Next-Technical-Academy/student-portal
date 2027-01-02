@@ -488,7 +488,7 @@ const PLAYS = {
     w.chat('others', 'light', 'jack');
     w.act('new-cable');
     w.act('spare-jack');
-    assert.match(w.ps('ping -n 20 10.20.10.1'), /Lost = 0/);
+    assert.match(w.ps('ping -n 20 NS-FILE01'), /Lost = 0/);
     w.message('netops-2366');
     w.finish(['NS-WS-0320', '3', '1'], 'Network', 'Wired connectivity', 'KB-0108', 'loss starts at hop 1. Next action: Network Operations replaces the module tonight');
   },
@@ -533,6 +533,20 @@ function testWrongMovesAreCaught() {
   assert.ok(jack.result().areas.some((area) => area.area === 'Diagnosis' && !area.ok), 'the word Reported is not a port');
 }
 
+// Triage feedback says which field to change, and only 9-K's note asks for a next action.
+function testTriageFeedbackNamesTheField() {
+  const w = work('HD-2366', 'NS-WS-0320');
+  const triage = () => w.result().areas.find((area) => area.area === 'Triage').text;
+  const set = (...pairs) => pairs.forEach((pair) => w.run(`hdSetClassification('HD-2366', ...'${pair}'.split(':'))`));
+  set('category:Network', 'subcategory:Wired connectivity', 'ci:NS-SW-2F');
+  assert.match(triage(), /configuration item/);
+  assert.doesNotMatch(triage(), /category/);
+  set('subcategory:Website or intranet access', 'ci:NS-WS-0320');
+  assert.match(triage(), /category/);
+  assert.doesNotMatch(triage(), /configuration item/);
+  TICKETS.forEach((id) => assert.equal(/Next action/.test(w.run(`hdNoteNeedsCard(hdTicketById('${id}'))`)), id === 'HD-2366', id));
+}
+
 // parts=2 adds six tickets to the practice set; a plain launch is as before.
 function testOnlyAPartsLaunchHasTheTickets() {
   const on = sim(practiceUrl());
@@ -556,7 +570,7 @@ function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin', 'ci-check.sh'), 'utf8'), /node tests\/hdesk-m09-content\.test\.js/);
 }
 
-const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testStepNineUsesTheScreensOwnLabels, testStepEightHidesThePingCommand, testLaterTodayNamesStepsEightAndNine, testNoteNotYetAddedStillCountsAsRecorded, testTheUsersOwnWordsAloneDoNotPassDiagnosis, testNoOtherTicketUsesTheNewOptions,testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testWrongMovesAreCaught, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
+const tests = [testEveryStepPassesAndCheckMyWorkIsClean, testPlainLaunchHasNoneOfIt, testPartsArticles, testReloadStaysInLakeland, testLaterTodayWaitsForTheBench, testStepNineUsesTheScreensOwnLabels, testStepEightHidesThePingCommand, testLaterTodayNamesStepsEightAndNine, testNoteNotYetAddedStillCountsAsRecorded, testTheUsersOwnWordsAloneDoNotPassDiagnosis, testNoOtherTicketUsesTheNewOptions,testEachPracticeTicketCanBeSolvedCleanly, testSkippingTheQuestionIsCritical, testWrongMovesAreCaught, testTriageFeedbackNamesTheField, testOnlyAPartsLaunchHasTheTickets, testCiRunsThisFile];
 let failed = 0;
 for (const test of tests) {
   try { test(); console.log(`ok   ${test.name}`); } catch (error) { failed += 1; console.error(`FAIL ${test.name}\n${error.stack}`); }
