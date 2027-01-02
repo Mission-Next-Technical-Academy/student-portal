@@ -562,7 +562,7 @@ select pg_temp.check(not ('lab-its-10-practice-tickets' = any(pg_temp.left_keys(
 select pg_temp.build(pg_temp.uid(7), null, 'its-02');
 select pg_temp.check(cardinality(pg_temp.left_keys(pg_temp.uid(7))) = 35, 'Module 4 with nothing done lists its 12 readings, 5 checks, 4 labs, 13 parts and tickets and Prove It');
 select pg_temp.act_as(10);
-select public.admin_set_module_override(pg_temp.uid(7), 'HDESK', 'its-02', true, 'test');
+select public.admin_set_module_override(pg_temp.uid(7), 'HDESK', 'its-02', true, 'Synthetic test reason.', true);
 select pg_temp.act_clear();
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(7)) = array[]::text[], 'an admin override counts every item of that module as met');
 select pg_temp.check(pg_temp.left_keys(pg_temp.uid(2)) = array['its-10-reading-2'], 'and does not touch another student');

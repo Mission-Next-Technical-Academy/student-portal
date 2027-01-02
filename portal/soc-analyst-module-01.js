@@ -950,6 +950,8 @@ function moduleOneProveItPerformance() {
 // app.js sits above the fold once the student has scrolled to the ticket).
 function moduleOneProveItSaveFailedHtml() {
   if (!moduleOneProveItSaveFailed || moduleOneState?.lab2?.submitted) return '';
+  const refused = typeof labAttemptRefusals !== 'undefined' && moduleOneUser && labAttemptRefusals.get(`${moduleOneUser.userId}:lab-soc-escalation`);
+  if (refused) return `<p class="m01-help" role="alert"><strong>Your submission was not saved.</strong> ${esc(refused)}</p>`;
   return '<p class="m01-help" role="alert"><strong>Your submission did not reach your instructor.</strong> Nothing was lost: check your connection and press Submit Lab again. If it keeps happening, use Message Instructor.</p>';
 }
 

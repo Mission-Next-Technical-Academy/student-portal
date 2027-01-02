@@ -22,7 +22,8 @@ async function main() {
     : { data: [], error: null };
   assert.equal(await ctx.recordLabAttempt(user, 'lab-soc-escalation', { state: 'complete', score: 40 }), false);
   assert.equal(event.type, 'mnt:lab-attempt-save-failed');
-  assert.deepEqual({ ...event.detail }, { labKey: 'lab-soc-escalation', code: '23514', message: 'rejected' });
+  // A database refusal carries its own words, so nobody is told to check the connection (2027-01-01).
+  assert.deepEqual({ ...event.detail }, { labKey: 'lab-soc-escalation', code: '23514', message: 'rejected', refusal: 'The server did not accept this submission, so it was not saved. Message your instructor.' });
   ctx.supabaseResponder = (call) => {
     if (call.table === 'lab_attempts') throw Object.assign(new Error('offline'), { code: 'NETWORK' });
     return { data: [], error: null };

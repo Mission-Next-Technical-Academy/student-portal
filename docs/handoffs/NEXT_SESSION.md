@@ -1,3 +1,16 @@
+**2027-01-01 (Megan; branch `shared/see-all-labs-and-clear-feedback`, admin override fixes; shared `portal/app.js`, `supabase/`, `bin/ci-check.sh` — please review):**
+Three admin bugs that affect both courses are fixed.
+- **Completion guard:** a module can be marked complete only when its own approved work or a current override supports it. The old lab-count rule is gone.
+- **Removing an override:** a module with no approved work reopens, hours added by the override are removed, and the course completion date is cleared.
+- **Overriding:** the admin now chooses whether the module's hours are added.
+- **Reasons:** setting or removing an override needs a reason of 10 characters or more. It is kept in the new admin-only table `module_override_events`; `admin_override_note` stays empty.
+- **Later modules:** a module with its own submitted work stays open when an earlier override is removed.
+- **Completed (updated 2027-01-02):** the admin list, transcript, cohort archive and annual report (Completion Date column and period counts) show no Completed or completion date while hours are owed.
+- **Completion date and report:** they wait while an override without hours still owes its hours.
+- **Student Detail:** every enrolled student is listed.
+- **SOC:** `portal/soc-analyst-module-01.js` shows a database refusal instead of "check your connection".
+- **Migration:** `20270102025329_admin_override_fixes.sql`. Apply it before merging.
+
 **2027-01-01 (Megan; branch `shared/save-simulator-drafts-on-sign-out`, "Sign-out saves Help Desk simulator drafts to the account, and sign-in restores them"; shared `portal/app.js`, `bin/ci-check.sh` (one new test) — please review those):**
 Signing out still deletes the Help Desk simulator's drafts from the browser. They are now saved to the student's account first, and come back at the next sign-in on any device.
 - **`portal/app.js`:** `signOut()` saves the drafts before the purge, for up to 8 seconds. `requestSignOut()` saves first and opens the warning box only for work that could not be saved. `signIn()` and `buildUserFromSession()` both call the new `restoreSimulatorDrafts()`. `fetchUserDetails()` also returns `caseStateLoaded`.
