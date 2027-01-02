@@ -963,7 +963,7 @@ function showCapstoneGateAlert(user, trigger) {
   backdrop.id = 'capstone-gate-dialog';
   backdrop.className = 'mnt-marked-lab-backdrop';
   backdrop.innerHTML = `<div class="mnt-marked-lab-dialog bg-white rounded-2xl p-6" role="dialog" aria-modal="true" aria-labelledby="capstone-gate-title">
-      <div class="sticky -top-6 -mt-6 pt-6 bg-white rounded-t-2xl flex items-start justify-between gap-4 pb-2">
+      <div class="sticky -top-6 -mt-6 pt-6 bg-white flex items-start justify-between gap-4 pb-2">
         <h2 id="capstone-gate-title" class="text-xl font-bold text-[var(--mn-mission-blue-dark)]">Finish Modules 1 to 11 First</h2>
         <button type="button" class="mnt-marked-lab-close" style="position: static" data-close-capstone-gate>Close</button>
       </div>
