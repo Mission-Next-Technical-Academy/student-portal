@@ -201,7 +201,8 @@ const PINNED = {
   // prove:its-07 re-pinned 2026-12-29: Module 6's graded ticket, version 2.
   'prove:its-07': { tickets: '044722e539b7e0758a91f2d875eaf94dbeed10b4386a08095c0ea2764095b65c', screens: '1c7c836535b1efbf5ee0b47d58fa5cecd7d91116fea71000027198b50a4b23cd', commands: '9d2412ac3c31262ba339e9003457111d5035efa5d609c1a9f9844a2e088e50ec' },
   'prove:its-05': { tickets: '26e1317b1d7c526709aa743dcb40a985b5e0de97f2e05d09f3f3a54a748f2edd', screens: '02442a37b7b31ced12324b12195c40a9ed31b61f5b6a0557c15646237c25723a', commands: '1d02f85300908e7fb40f9eeeb5b7f4a1dc968f7520fe2a9a56d1d05ea678c5dc' }, // re-pinned 2026-12-30: Module 7's graded ticket, version 2
-  'prove:its-06': { tickets: '70a1cd95417a5dc7339817b0bd4de918e14e89a399d007a5a67dbb4b47a5e195', screens: '85a964af3d446784e3812de0e6fb09854f8dfb832f2af28c8223affec892637f', commands: 'b86f39f019d25aa7847f47bde5c55ca50db94b06c522859b71335f419da12509' },
+  // prove:its-06 re-pinned 2027-01-01: Module 8's graded ticket, version 2.
+  'prove:its-06': { tickets: 'b3900ce264fccad264db65e392ea955733119df9da7eec95c141561bd158a20a',screens: '85a964af3d446784e3812de0e6fb09854f8dfb832f2af28c8223affec892637f', commands: 'b86f39f019d25aa7847f47bde5c55ca50db94b06c522859b71335f419da12509' },
 };
 
 // Every older shift looks and answers exactly as on master, with no new key.
