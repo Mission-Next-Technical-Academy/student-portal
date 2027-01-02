@@ -312,6 +312,8 @@ async function fetchUserDetails(userId, trackCode) {
   let remoteModuleEvidence = {};
   let remoteModuleDetail = {};
   let remoteCaseState = {};
+  // False when the module_progress read failed: remoteCaseState is then unknown.
+  let caseStateLoaded = false;
   let openLabRedosByModuleKey = {};
   // Most recent attempt per lab, so a lab's submit control can tell
   // "under review" (reviewed_at null) from "graded" without another query.
@@ -331,7 +333,7 @@ async function fetchUserDetails(userId, trackCode) {
   // Help Desk only: what is left before Module 12 opens (see hasModuleAccess).
   let capstoneGate = { loaded: false, items: [] };
   if (!trackCode) {
-    return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
+    return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, caseStateLoaded, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
   }
 
   const [
@@ -386,6 +388,7 @@ async function fetchUserDetails(userId, trackCode) {
     remoteModuleProgress = Object.fromEntries((progressRows || []).map((r) => [r.module_key, r.state]));
     remoteModuleDetail = Object.fromEntries((progressRows || []).map((r) => [r.module_key, r.detail || {}]));
     remoteCaseState = Object.fromEntries((progressRows || []).map((r) => [r.module_key, r.case_state || {}]));
+    caseStateLoaded = true;
   }
   if (verifiedResult.error) {
     console.error('fetchUserDetails: verified module progress fetch failed', verifiedResult.error);
@@ -475,7 +478,7 @@ async function fetchUserDetails(userId, trackCode) {
     });
   }
 
-  return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
+  return { remoteModuleProgress, remoteVerifiedModuleProgress, remoteModuleEvidence, remoteModuleDetail, remoteCaseState, caseStateLoaded, openLabRedosByModuleKey, openLabRedoFeedbackByLabKey, latestLabAttemptByKey, labAttemptsLoaded, reviewedLabFeedbackByLabKey, requiredLabsByModuleKey, studentMessages, capstoneGate };
 }
 
 async function buildUserFromSession(session) {
@@ -487,7 +490,9 @@ async function buildUserFromSession(session) {
   // this test account since this browser last saw it.
   await applyPendingProgressReset(core);
   const details = await fetchUserDetails(core.userId, core.trackCode);
-  return { ...core, ...details };
+  const user = { ...core, ...details };
+  restoreSimulatorDrafts(user);
+  return user;
 }
 
 async function currentUser() {
@@ -570,8 +575,16 @@ async function signIn(identifier, password) {
     ? Promise.resolve({})
     : fetchUserDetails(core.userId, core.trackCode);
   const user = { ...core, ...(await detailsPromise) };
+  restoreSimulatorDrafts(user);
   _cachedUser = user;
   return user;
+}
+
+// Simulator drafts saved at the last sign-out come back to this browser, after
+// either way of signing in. A failure here must not fail the sign-in.
+function restoreSimulatorDrafts(user) {
+  if (user.trackCode !== 'HDESK' || user.isAdmin || user.isInstructor || typeof itsRestoreSimulatorDrafts !== 'function') return;
+  try { itsRestoreSimulatorDrafts(user); } catch (err) { console.error('restoring simulator drafts failed', err); }
 }
 
 /* Location enrichment for the event secure-login just inserted (supabase/
@@ -602,7 +615,7 @@ function recordLoginGeo(loginEventId) {
     .catch((err) => console.error('record-login-geo threw', err));
 }
 
-async function signOut(reason = 'user_signed_out') {
+async function signOut(reason = 'user_signed_out', draftsSaved = false) {
   // A tour card left open would keep #app inert (and Tab trapped) on the login page.
   if (typeof AcademyOrientation !== 'undefined') AcademyOrientation.close();
   // The same for the admin dialogs: a diploma preview or reset modal would keep the login page inert.
@@ -628,6 +641,9 @@ async function signOut(reason = 'user_signed_out') {
     await Promise.race([settlePendingCaseStateWrites(), new Promise((resolve) => { giveUp = setTimeout(resolve, 3000); })])
       .finally(() => clearTimeout(giveUp));
   } catch (err) { console.error('pending case_state flush before sign-out failed', err); }
+  // The purge below deletes the simulator's drafts: copy them to the account
+  // first, unless requestSignOut() just did. Bounded, and it never rejects.
+  if (!draftsSaved && signingOutUser && typeof itsSaveSimulatorDrafts === 'function') await itsSaveSimulatorDrafts(signingOutUser);
   // Shared PC: remove this student's server-synced cached lab answers (keeps
   // any lab whose unsynced marker is still set).
   if (signingOutUser) {
@@ -678,17 +694,40 @@ async function signOut(reason = 'user_signed_out') {
 }
 
 /* The Sign Out buttons. Signing out deletes the Help Desk simulator's drafts
- * (the defender-lab.* purge above), so a student who has some is asked first.
- * The idle timer calls signOut() directly: nobody is there to answer. A failed
- * check never blocks signing out. */
-async function requestSignOut(trigger) {
-  let drafts = [];
+ * (the defender-lab.* purge above), so they are saved to the account first and
+ * the student is asked only about what could not be saved. The idle timer
+ * calls signOut() directly: nobody is there to answer. A failed check never
+ * blocks signing out. */
+let signOutRequestRunning = false;
+
+// control: the button clicked, when focus returns elsewhere (the Menu).
+async function requestSignOut(trigger, control) {
+  if (signOutRequestRunning) return;
+  signOutRequestRunning = true;
+  // The save can take seconds: say so on the control.
+  const busy = [...new Set([trigger, control])].filter(Boolean).map((el) => {
+    const html = el.innerHTML;
+    el.setAttribute('aria-busy', 'true');
+    el.textContent = 'Signing Out…';
+    return () => { el.innerHTML = html; el.removeAttribute('aria-busy'); };
+  });
+  const done = () => { busy.forEach((restore) => restore()); signOutRequestRunning = false; };
   try {
-    const user = await currentUser();
-    if (user && typeof itsUnsubmittedSimulatorWork === 'function') drafts = itsUnsubmittedSimulatorWork(user);
-  } catch (err) { console.error('unsubmitted work check failed', err); }
-  if (!drafts.length) { await signOut(); return; }
-  openSignOutWarning(drafts, trigger);
+    let unsaved = [];
+    let user = null;
+    try {
+      user = await currentUser();
+      if (user && typeof itsSaveSimulatorDrafts === 'function') unsaved = await itsSaveSimulatorDrafts(user);
+    } catch (err) {
+      console.error('saving unsubmitted work failed', err);
+      try { if (user) unsaved = itsUnsubmittedSimulatorWork(user); } catch (listError) { console.error('unsubmitted work check failed', listError); }
+    }
+    if (!unsaved.length) { await signOut(undefined, true); return; }
+    done(); // before the box, which returns focus to the control
+    openSignOutWarning(unsaved, trigger);
+  } finally {
+    done();
+  }
 }
 
 function openSignOutWarning(drafts, trigger) {
@@ -704,9 +743,9 @@ function openSignOutWarning(drafts, trigger) {
       </div>
       <div class="space-y-4 px-6 py-5">
         <div id="signout-warning-text" class="space-y-3 text-sm leading-relaxed text-gray-800">
-          <p>This work is saved only in this browser. Signing out deletes it:</p>
+          <p>This work is not confirmed as saved to your account. Signing out removes it from this browser:</p>
           <ul class="list-disc pl-5 font-semibold">${drafts.map((label) => `<li>${esc(label)}</li>`).join('')}</ul>
-          <p>To keep it, stay signed in and finish it in the simulator.</p>
+          <p>To keep working on it, stay signed in.</p>
         </div>
         <div class="flex flex-wrap justify-end gap-3">
           <button type="button" data-signout-anyway class="min-h-[44px] rounded-lg border border-[var(--mn-mission-blue)] bg-white px-4 py-2 text-sm font-semibold text-[var(--mn-mission-blue)] hover:bg-gray-50">Sign Out Anyway</button>
@@ -722,7 +761,7 @@ function openSignOutWarning(drafts, trigger) {
   };
   const stay = pane.querySelector('[data-signout-stay]');
   stay.addEventListener('click', close);
-  pane.querySelector('[data-signout-anyway]').addEventListener('click', () => signOut()); // removes this pane first
+  pane.querySelector('[data-signout-anyway]').addEventListener('click', () => signOut(undefined, true)); // removes this pane first
   pane.addEventListener('click', (event) => { if (event.target === pane) close(); });
   document.body.appendChild(pane);
   if (typeof MntModal !== 'undefined') layer = MntModal.open(pane.querySelector('[role="alertdialog"]'), { onEscape: close, initialFocus: stay, restoreFocus: null });
@@ -9048,6 +9087,14 @@ async function render(options = {}) {
     startLiveRefreshForRoute(null, hash);
     return;
   }
+  // A link to sign out (M360's pages), with the same warning as the buttons.
+  // Replaced, so neither Back nor a re-render signs out again.
+  if (hash === '#/signout') {
+    history.replaceState(null, '', '#/portal');
+    hash = '#/portal';
+    await requestSignOut();
+    if (!isCurrentRouteRender(renderGeneration)) return;
+  }
   // Names beside account numbers: wait briefly (never fail) so the first
   // paint already carries them; an unavailable/slow directory just means none.
   await Promise.race([loadAccountNames(), new Promise((resolve) => setTimeout(resolve, 2500))]);
@@ -9640,7 +9687,7 @@ function wireCommon() {
     // From the Menu, focus goes back to its button: the panel is hidden by then.
     const panel = signout.closest('[data-menu-panel]');
     const menuToggle = panel ? document.querySelector(`[data-menu-toggle][aria-controls="${panel.id}"]`) : null;
-    signout.addEventListener('click', () => requestSignOut(menuToggle || signout));
+    signout.addEventListener('click', () => requestSignOut(menuToggle || signout, signout));
   });
   wireHeaderMenus();
 
