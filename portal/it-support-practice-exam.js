@@ -74,8 +74,8 @@ const HdPracticeExam = (() => {
     return !!saved && Array.isArray(saved.order) && saved.order.length === items.length
       && saved.order.every((i) => items[i]) && Array.isArray(saved.shown) && saved.shown.length === items.length
       && items.every((item, i) => (item.prompts
-        ? saved.shown[i].length === 2 && saved.shown[i][0].length === item.prompts.length && saved.shown[i][1].length === item.options.length
-        : saved.shown[i].length === item.choices.length))
+        ? saved.shown[i]?.length === 2 && saved.shown[i][0]?.length === item.prompts.length && saved.shown[i][1]?.length === item.options.length
+        : saved.shown[i]?.length === item.choices.length))
       && !!saved.answers && saved.at >= 0 && saved.at < items.length;
   }
 

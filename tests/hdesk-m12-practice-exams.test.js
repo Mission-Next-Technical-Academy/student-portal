@@ -186,6 +186,13 @@ function testAttempt() {
   assert.equal(Exam.score('core1', Exam.attempt('core1')).got, 0);
   assert.match(text(page(user)), /Not Answered/);
 
+  // A damaged saved attempt is dropped, not thrown.
+  const broken = student('broken');
+  LabRuntime.save('its12-exam-core1', broken, { labId: 'its12-exam-core1', anonymousStudentId: LabRuntime.anonymousStudentId(broken), order: Array.from({ length: 90 }, (_, i) => i), shown: Array(90).fill(null), answers: {}, at: 0 });
+  page(broken);
+  assert.equal(Exam.attempt('core1'), null);
+  page(user);
+
   // Sign Out removes it.
   LabRuntime.clearStudentLocalState(user);
   page(student('other'));
