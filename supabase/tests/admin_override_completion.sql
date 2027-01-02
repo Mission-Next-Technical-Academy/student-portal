@@ -199,6 +199,24 @@ begin
   return v;
 end $$;
 
+-- What archiving an expired cohort would record for this student, then undone.
+create function pg_temp.archived(p_n int) returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    insert into public.cohorts (id, name, start_date, end_date) values (pg_temp.uid(p_n), 'Synthetic expired ' || p_n, current_date - 30, current_date - 1);
+    update public.students set cohort_id = pg_temp.uid(p_n) where user_id = pg_temp.uid(p_n);
+    perform pg_temp.act_as(3);
+    perform public.archive_expired_cohorts();
+    perform pg_temp.act_clear();
+    select status_at_archive into v from public.cohort_archive_snapshots where user_id = pg_temp.uid(p_n);
+    raise exception 'undo';
+  exception when others then
+    if sqlerrm <> 'undo' then raise; end if;
+  end;
+  return v;
+end $$;
+
 create function pg_temp.last_without_hours(p_n int, p_instructor int, p_track text, p_last text) returns void language plpgsql as $$
 declare m text;
 begin
@@ -214,6 +232,7 @@ begin
   set local session_replication_role = origin;
   perform pg_temp.override(p_n, p_track, p_last, true, false);
   perform pg_temp.check(pg_temp.admin_list(p_n) = 'active,no date,not met' and pg_temp.owed(p_n, p_track), p_track || ': admin list does not say Completed while hours are owed');
+  perform pg_temp.check(pg_temp.archived(p_n) = 'active', p_track || ': the cohort archive does not record completed while hours are owed');
   perform pg_temp.check((select count(*) = 12 from public.module_progress where user_id = pg_temp.uid(p_n) and state = 'complete'), p_track || ': all 12 complete');
   perform pg_temp.check((select completion_date is null from public.students where user_id = pg_temp.uid(p_n))
     and not exists (select 1 from public.completion_reporting_snapshots where user_id = pg_temp.uid(p_n)), p_track || ': hours owed, no completion date or report');
@@ -221,6 +240,7 @@ begin
   perform pg_temp.approve(p_n, p_instructor, p_last);
   perform pg_temp.check((select completion_date is not null from public.students where user_id = pg_temp.uid(p_n)), p_track || ': approval sets the completion date');
   perform pg_temp.check(pg_temp.admin_list(p_n) like 'completed,date,%' and not pg_temp.owed(p_n, p_track), p_track || ': then the admin list says Completed');
+  perform pg_temp.check(pg_temp.archived(p_n) = 'completed', p_track || ': then the archive records completed');
   perform pg_temp.check((select s.credited_program_minutes = (select sum(a.credit_minutes) from public.student_course_hour_awards a where a.user_id = s.user_id)
       and pg_temp.awards(p_n, p_last) = 1
     from public.completion_reporting_snapshots s where s.user_id = pg_temp.uid(p_n)), p_track || ': the report has the full hours');

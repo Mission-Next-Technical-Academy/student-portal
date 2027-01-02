@@ -5,7 +5,7 @@ Three admin bugs that affect both courses are fixed.
 - **Overriding:** the admin now chooses whether the module's hours are added.
 - **Reasons:** setting or removing an override needs a reason of 10 characters or more. It is kept in the new admin-only table `module_override_events`; `admin_override_note` stays empty.
 - **Later modules:** a module with its own submitted work stays open when an earlier override is removed.
-- **Completed:** the admin list, transcript and cohort archive do not say Completed while hours are owed.
+- **Completed (updated 2027-01-02):** the admin list, transcript and cohort archive do not say Completed while hours are owed.
 - **Completion date and report:** they wait while an override without hours still owes its hours.
 - **Student Detail:** every enrolled student is listed.
 - **SOC:** `portal/soc-analyst-module-01.js` shows a database refusal instead of "check your connection".

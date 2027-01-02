@@ -11693,7 +11693,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
       ? await mntSupabase.from('module_override_events').select('module_key, action, add_hours, reason, admin_user_id, created_at').eq('user_id', row.user_id).eq('track_code', row.track_code).order('created_at', { ascending: true })
       : { data: [] };
     if (historyRes.error) console.error('module_override_events read failed', historyRes.error);
-    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, isAdminViewer, capstoneGate, historyRes.data || []);
+    panel.innerHTML = renderStudentDetail(row, moduleRes.data || [], labRes.data || [], capstoneRes.data || [], scorecardRes.data || null, artifactRes.data || [], reviewRes.data || [], cheatingFlagsByUserId.get(row.user_id) || [], canEditName, isAdminViewer, capstoneGate, historyRes.error ? null : historyRes.data || []);
   }
 
   const archivedSearch = document.getElementById('archived-student-search');
@@ -12254,7 +12254,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
     .map((key) => ({ module_key: key, state: 'not_started', percent: null, admin_override: false })));
   const moduleSection = allModuleRows.length === 0
     ? `<p class="text-sm text-gray-600">No module progress recorded.</p>`
-    : `<div class="overflow-x-auto">
+    : `${overrideEvents ? '' : '<p role="alert" class="text-sm text-red-800 mb-2">Override history could not be loaded.</p>'}<div class="overflow-x-auto">
          <table class="w-full border-collapse text-sm">
            <thead>
              <tr class="border-b border-gray-200">
@@ -12267,7 +12267,7 @@ function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRo
            <tbody>
              ${allModuleRows.slice().sort((a, b) => (adminModuleOrder(row.track_code, a.module_key) - adminModuleOrder(row.track_code, b.module_key)) || String(a.module_key).localeCompare(String(b.module_key))).map((m) => `
                <tr class="border-b border-gray-100">
-                 <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}${canOverrideModules ? overrideHistoryHtml(overrideEvents.filter((e) => e.module_key === m.module_key)) : ''}</td>
+                 <td class="px-4 py-2 text-gray-900">${esc(adminModuleLabel(row.track_code, m.module_key))}${canOverrideModules ? overrideHistoryHtml((overrideEvents || []).filter((e) => e.module_key === m.module_key)) : ''}</td>
                  <td class="px-4 py-2">${adminModuleStatusHtml(m, labRows)}${m.admin_override ? ' <span class="text-xs font-semibold text-amber-700">(admin override)</span>' : ''}</td>
                  <td class="px-4 py-2 text-gray-600">${m.percent === null || m.percent === undefined || m.percent === '' ? '—' : `${esc(m.percent)}%`}</td>
                  <td class="px-4 py-2">
