@@ -6,11 +6,14 @@ const { loadPortal } = require('./portal-vm');
 const portal = loadPortal();
 
 function article(boxes, ticked = false) {
-  const row = { hidden: true, querySelector: (s) => (s === '[data-prefill-confirm]' ? { checked: ticked } : text) };
+  const tick = { checked: ticked };
+  // A ticked row has already named its boxes.
+  const row = { hidden: true, dataset: ticked ? { names: boxes.map(([label]) => label).join('|') } : {}, querySelector: (s) => (s === '[data-prefill-confirm]' ? tick : text) };
   const text = { textContent: '' };
   return {
     row,
     text,
+    tick,
     querySelector: () => row,
     querySelectorAll: () => boxes.map(([label, defaultValue, value]) => ({
       defaultValue, value, closest: () => ({ querySelector: () => ({ value: label }) }),
@@ -23,6 +26,11 @@ assert.equal(portal.adminPrefillUnconfirmed(untouched), true);
 assert.equal(untouched.row.hidden, false);
 assert.equal(untouched.text.textContent, 'Send the suggested text as my feedback (Triage).');
 assert.equal(portal.adminPrefillUnconfirmed(article([['Triage', 'Suggested.', 'Suggested.']], true)), false);
+// A note added after the tick (the spelling check does this) needs a new one.
+const late = article([['Triage', 'Suggested.', 'Suggested.'], ['Notes', 'Added later.', 'Added later.']], true);
+late.row.dataset.names = 'Triage';
+assert.equal(portal.adminPrefillUnconfirmed(late), true);
+assert.equal(late.tick.checked, false);
 const own = article([['Triage', 'Suggested.', 'My own note.'], ['Overall', '', 'Typed.']]);
 assert.equal(portal.adminPrefillUnconfirmed(own), false);
 assert.equal(own.row.hidden, true);

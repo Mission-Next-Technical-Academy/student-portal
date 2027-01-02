@@ -2166,7 +2166,7 @@ function itsProveQueueReviewPanel(row, work) {
 // The scorer joins its feedback lines with spaces. The sheet pre-fills them
 // one sentence per line instead, each sentence once, in the scorer's order.
 function itsProveSentenceLines(texts) {
-  const sentences = texts.flatMap((text) => String(text || '').split(/(?<=[.!?]["”’)]?)\s+/)).map((line) => line.trim()).filter(Boolean);
+  const sentences = texts.flatMap((text) => String(text || '').replace(/([.!?]["”’)]?)\s+/g, '$1\n').split('\n')).map((line) => line.trim()).filter(Boolean);
   return [...new Set(sentences)].join('\n');
 }
 
@@ -2526,15 +2526,22 @@ function itsProveSheetRecommendation(sheet) {
 
 function itsProveRefreshSheet(sheet) {
   const rubric = HDESK_PROVE_RUBRICS[sheet.dataset.labKey];
-  const state = itsProveGradeState(rubric, sheet.dataset.passMark, itsProveReadSheet(sheet), itsProveSheetRecommendation(sheet));
+  let state = itsProveGradeState(rubric, sheet.dataset.passMark, itsProveReadSheet(sheet), itsProveSheetRecommendation(sheet));
+  const confirmRow = sheet.querySelector('[data-its-prove-confirm-row]');
+  // A tick only covers the boxes it named: a box that joins the list clears it.
+  const tick = sheet.querySelector('[data-its-prove-confirm]');
+  if (confirmRow && tick?.checked && state.untouched.some((name) => !(confirmRow.dataset.names || '').split('|').includes(name))) {
+    tick.checked = false;
+    state = itsProveGradeState(rubric, sheet.dataset.passMark, itsProveReadSheet(sheet), itsProveSheetRecommendation(sheet));
+  }
   sheet.querySelector('[data-its-prove-critical-reason-row]').hidden = !state.critical;
   sheet.querySelector('[data-its-prove-total]').textContent = state.totalLine;
   sheet.querySelector('[data-its-prove-decide="approved"]').disabled = !state.canApprove;
   const returnButton = sheet.querySelector('[data-its-prove-decide="returned"]');
   if (returnButton) returnButton.disabled = !state.canReturn;
   sheet.querySelector('[data-its-prove-blocked]').textContent = state.blocked;
-  const confirmRow = sheet.querySelector('[data-its-prove-confirm-row]');
   if (confirmRow) {
+    confirmRow.dataset.names = state.untouched.join('|');
     confirmRow.hidden = !state.untouched.length;
     sheet.querySelector('[data-its-prove-confirm-text]').textContent = `Send the suggested text as my feedback (${state.untouched.join(', ')}).`;
   }

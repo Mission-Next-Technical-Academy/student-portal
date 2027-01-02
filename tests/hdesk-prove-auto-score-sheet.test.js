@@ -174,7 +174,8 @@ function sheetStub(values) {
     '[data-its-prove-note]': { value: '' },
     '[data-its-prove-writing-ack]': { checked: values.acknowledged === true },
     '[data-its-prove-confirm]': { checked: values.confirmed === true },
-    '[data-its-prove-confirm-row]': { hidden: true },
+    // A ticked sheet has already named its boxes.
+    '[data-its-prove-confirm-row]': { hidden: true, dataset: { names: values.confirmed ? 'Investigation|Action and decision|Documentation and communication|Critical error reason' : '' } },
     '[data-its-prove-confirm-text]': { textContent: '' },
   };
   const groups = { 'data-its-prove-points': values.points, 'data-its-prove-why': values.why, 'data-its-prove-part': values.parts };
@@ -441,6 +442,15 @@ function testSuggestedTextNeedsATick() {
   assert.deepEqual(copy(run('itsProveGradeState')(RUBRIC, 70, { points: {}, why: unchanged.why })).untouched, []);
 }
 
+function testLateBoxClearsTheTick() {
+  run('itsProveRecommendations').set('attempt-1', REC);
+  const sheet = sheetStub({ ...unchanged, parts: { note: '14', reply: '8' }, acknowledged: true, confirmed: true });
+  sheet.single['[data-its-prove-confirm-row]'].dataset.names = 'Investigation';
+  run('itsProveRefreshSheet')(sheet);
+  assert.equal(sheet.single['[data-its-prove-confirm]'].checked, false);
+  assert.equal(sheet.single['[data-its-prove-decide="returned"]'].disabled, true);
+}
+
 function testMarkedLabKeepsLines() {
   const html = run('itsProveMarkedLabHtml')(ROW, { decision: 'returned', official_score: 60, competency_scores: [], created_at: '2026-11-10T16:00:00Z' },
     [{ item_label: 'Triage', comment: 'First <b>.\nSecond.', created_at: '2026-11-10T16:00:00Z' }]);
@@ -448,7 +458,7 @@ function testMarkedLabKeepsLines() {
 }
 
 (async () => {
-  const tests = [testSystemRubricBox, testPrefillAndWritingParts, testDecisionGates, testWhatIsSent, testNoRecommendation, testRescoreAndLoading, testTablesNotThereYet, testDecisionHistory, testCriticalZeroOnTheCard, testCriticalZeroIsSent, testCappedScoreOnTheCard, testStudentSeesNothingNew, testPrefilledFeedbackLines, testSuggestedTextNeedsATick, testMarkedLabKeepsLines];
+  const tests = [testSystemRubricBox, testPrefillAndWritingParts, testDecisionGates, testWhatIsSent, testNoRecommendation, testRescoreAndLoading, testTablesNotThereYet, testDecisionHistory, testCriticalZeroOnTheCard, testCriticalZeroIsSent, testCappedScoreOnTheCard, testStudentSeesNothingNew, testPrefilledFeedbackLines, testSuggestedTextNeedsATick, testMarkedLabKeepsLines, testLateBoxClearsTheTick];
   for (const test of tests) await test();
   console.log(`hdesk-prove-auto-score-sheet: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });

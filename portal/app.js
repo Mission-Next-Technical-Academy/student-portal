@@ -1354,9 +1354,13 @@ function adminPrefillUnconfirmed(article) {
     .map((box) => box.closest('.feedback-item')?.querySelector('[data-feedback-label]')?.value.trim() || 'Teacher note');
   const row = article.querySelector('[data-prefill-confirm-row]');
   if (!row) return false;
+  const tick = row.querySelector('[data-prefill-confirm]');
+  // A tick only covers the notes it named: one added later clears it.
+  if (names.some((name) => !(row.dataset.names || '').split('|').includes(name))) tick.checked = false;
+  row.dataset.names = names.join('|');
   row.hidden = !names.length;
   row.querySelector('[data-prefill-confirm-text]').textContent = `Send the suggested text as my feedback (${names.join(', ')}).`;
-  return names.length > 0 && !row.querySelector('[data-prefill-confirm]').checked;
+  return names.length > 0 && !tick.checked;
 }
 
 // Overall note + Approve / Send back for the sheet card. The per-section
