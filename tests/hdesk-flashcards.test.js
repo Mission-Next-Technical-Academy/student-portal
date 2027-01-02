@@ -229,6 +229,28 @@ function testModuleThreeDeck() {
   assert.equal(run("HdeskLearn.get('its-11').config.flashcards"), run('ITS11_CARDS'), 'registered');
 }
 
-const tests = [testDeck, testModuleTwoDeck, testModuleThreeDeck, testLockedUntilStartHere, testPicker, testRunASet, testSwapExamAndShuffle, testMixedReview, testMarksPerStudentAndSignOut, testClickAndArrowKeys];
+// Module 10's deck (2026-12-30): 140 cards in 19 sets, on its six lessons.
+function testModuleTenDeck() {
+  const ten = JSON.parse(JSON.stringify(run('ITS08_CARDS')));
+  assert.equal(ten.sets.length, 19);
+  assert.equal(ten.cards.length, 140);
+  assert.equal(new Set(ten.cards.map((c) => c.id)).size, 140, 'ids are unique');
+  assert.deepEqual(ten.sets.map((s) => ten.cards.filter((c) => c.set === s.id).length), [9, 6, 6, 7, 5, 7, 8, 5, 9, 7, 10, 8, 8, 10, 6, 7, 8, 8, 6]);
+  const lessons = JSON.parse(JSON.stringify(run('ITS08_STEPS'))).filter((s) => s.reading !== undefined).map((s) => s.num);
+  assert.deepEqual(lessons, ['10.1', '10.2', '10.3', '10.4', '10.5', '10.6']);
+  ten.cards.forEach((c) => {
+    assert.ok(c.front && c.back, c.id);
+    assert.match(c.id, new RegExp(`^${c.set}-\\d+$`));
+    assert.equal(c.lesson, ten.sets.find((s) => s.id === c.set).lesson, `${c.id}: its set's lesson`);
+    assert.ok(lessons.includes(c.lesson), `${c.id}: a Module 10 lesson`);
+  });
+  assert.deepEqual(ten.cards.filter((c) => c.exam).map((c) => c.id), ['n07-1', 'n07-4', 'n07-6', 'n08-3', 'n12-4', 'n14-1', 'n15-3', 'n16-1', 'n16-6']);
+  assert.equal(run("HdeskLearn.get('its-08').config.flashcards"), run('ITS08_CARDS'), 'registered');
+  // Module Home counts one deck.
+  const facts = JSON.parse(JSON.stringify(run("HdeskLearn.homeFacts('its-08', PROGRAMS.find((p) => p.slug === 'it-support').modules['its-08'])")));
+  assert.deepEqual([facts.lessons, facts.labs, facts.decks], [9, 3, 1]);
+}
+
+const tests = [testDeck, testModuleTwoDeck, testModuleThreeDeck, testModuleTenDeck,testLockedUntilStartHere, testPicker, testRunASet, testSwapExamAndShuffle, testMixedReview, testMarksPerStudentAndSignOut, testClickAndArrowKeys];
 tests.forEach((test) => test());
 console.log(`hdesk-flashcards: all ${tests.length} passed`);
