@@ -3741,9 +3741,10 @@ function computeFixedCreditHours(program, moduleScores, awardRows, awardError) {
     modules: moduleScores.map((m) => ({
       moduleKey: m.moduleKey,
       attemptedHours: (m.state === 'in_progress' || m.completed) ? toHours(m.creditMinutes) : 0,
-      // An override can complete a module without adding its hours.
-      creditedHours: (hasDurableAwards ? (awardRows || []).some((award) => award.course_key === m.moduleKey) : m.completed)
-        ? toHours(m.creditMinutes) : 0,
+      // The awards, as in the total: an override can complete a module without adding hours.
+      creditedHours: toHours(hasDurableAwards
+        ? (awardRows || []).filter((award) => award.course_key === m.moduleKey).reduce((sum, award) => sum + Number(award.credit_minutes || 0), 0)
+        : (m.completed ? m.creditMinutes : 0)),
     })),
     reconciliation: {
       technicalRequiredHours: toHours(technicalRequiredMinutes),

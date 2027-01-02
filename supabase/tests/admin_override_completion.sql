@@ -135,8 +135,18 @@ begin
   -- An override removed before this fix: complete, override off, no work.
   alter table public.module_progress disable trigger module_progress_guard_completion;
   insert into public.module_progress (user_id, track_code, module_key, state, percent, completed_at)
-    values (pg_temp.uid(p_n), p_track, 'old-' || p_track, 'complete', 100, now());
+    select pg_temp.uid(p_n), p_track, 'old-' || p_track || '-' || n, 'complete', 100, now() from generate_series(1, 5) n;
   alter table public.module_progress enable trigger module_progress_guard_completion;
+  -- A submission on a currently overridden module, by the student.
+  perform pg_temp.override(p_n, p_track, m3, true, false);
+  select lab_key into v_lab from public.course_module_labs where track_code = p_track and module_key = m3 and gates_completion limit 1;
+  perform pg_temp.act_as(p_n);
+  insert into public.lab_attempts (user_id, track_code, lab_key, state, result, started_at, completed_at)
+    values (auth.uid(), p_track, v_lab, 'complete', '{"case_record":{}}'::jsonb, now(), now());
+  perform pg_temp.act_clear();
+  raise notice 'ok   %: submits with removed and current overrides', p_track;
+  delete from public.lab_attempts where user_id = pg_temp.uid(p_n) and lab_key = v_lab;
+  perform pg_temp.override(p_n, p_track, m3, false);
   perform pg_temp.submit(p_n, p_track, m3);
   perform pg_temp.approve(p_n, p_instructor, m3);
   perform pg_temp.check(pg_temp.state_of(p_n, m3) = 'complete', p_track || ': approval works after removed overrides');
