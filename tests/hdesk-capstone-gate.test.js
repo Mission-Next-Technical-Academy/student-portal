@@ -166,7 +166,7 @@ function testLockedCard() {
     item({ module_number: 11, kind: 'prove', item_key: 'lab-its-09-prove-it', label: 'Prove It', action: null, link: '#/program/it-support/module/11', sort: 11300, status: 'returned' }),
     item({ module_number: 2, kind: 'prove', item_key: 'lab-its-10-prove-it', label: 'Prove It', action: null, link: '#/program/it-support/module/2', sort: 2300, status: 'missing' }),
   ];
-  const html = cardFor(hdUser({ loaded: true, items }));
+  const html = cardFor(hdUser({ loaded: true, items }, { remoteVerifiedModuleProgress: everyHdModuleVerified() }));
   const shown = text(html);
   assert.match(shown, /Locked/);
   assert.match(shown, /The capstone opens when every part of Modules 1 to 11 is complete\./);
@@ -644,7 +644,7 @@ function testLockPages() {
 // "Your Modules", and the same list on the lock page.
 function testAlert() {
   const items = [item()];
-  const left = hdUser({ loaded: true, items });
+  const left = hdUser({ loaded: true, items }, { remoteVerifiedModuleProgress: everyHdModuleVerified() });
   const failed = hdUser({ loaded: false, items: [] });
   const open = hdUser({ loaded: true, items: [] });
   const staff = [hdUser({ loaded: true, items }, { isAdmin: true }), hdUser({ loaded: true, items }, { isInstructor: true })];
@@ -665,6 +665,14 @@ function testAlert() {
   assert.doesNotMatch(list(open), /data-capstone-alert/);
   assert.match(list(open), /<a class="hdl-mod[^"]*" href="#\/program\/it-support\/module\/12"/);
   staff.forEach((user) => assert.doesNotMatch(list(user), /data-capstone-alert/));
+
+  // A module the student can't open yet is listed without a link, and the list says why.
+  const early = run('capstoneGateLeftHtml')(hdUser({ loaded: true, items: [item(), item({ module_number: 1, item_key: 'its-01-reading-1', link: '#/program/it-support/module/1' })] }));
+  assert.match(early, /<a href="#\/program\/it-support\/module\/1"/);
+  assert.doesNotMatch(early, /module\/4"/);
+  assert.match(text(early), /Module 4 · Lesson/);
+  assert.match(text(early), /A module without links is still locked/);
+  assert.doesNotMatch(run('capstoneGateLeftHtml')(left), /without links/);
 
   // A direct link or the breadcrumb lands on the lock page, which lists the same items.
   const lockPage = (user) => run('viewNoAccess')(user, HD, 'module_locked', 'its-12');

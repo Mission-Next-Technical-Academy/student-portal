@@ -23,6 +23,8 @@
 
 const HdeskLearn = (() => {
   const modules = {};
+  // The lesson a "Review Lesson" link to another module asked for ('9.6'), until that module's page opens it.
+  let lessonToOpen = null;
 
   const SECTIONS = [
     { id: 'learn', title: 'Learn It', icon: 'ri-book-open-line', verb: 'Done' },
@@ -152,7 +154,10 @@ const HdeskLearn = (() => {
       window.addEventListener('popstate', m.screenPop);
       // Leaving the module closes the lesson or screen, so coming back starts on Home.
       window.addEventListener('hashchange', () => {
-        if (window.location.hash !== m.hash) { m.player = null; m.screen = null; }
+        if (window.location.hash === m.hash) return;
+        m.player = null;
+        m.screen = null;
+        if (lessonToOpen && lessonToOpen.split('.')[0] === String(config.moduleNumber)) lessonToOpen = null;
       });
       // A reload or tab close cancels a save in flight. That is not a failed
       // save: the pass stays in this browser, marked unsynced, and the next
@@ -1449,9 +1454,12 @@ const HdeskLearn = (() => {
 
     function checkIntro(id) {
       const c = m.checks[id];
+      const total = questionsOf(id).length;
+      const tenths = checkConfig(id).passTenths;
       // A pass being sent again with no answers to show: its save status here.
       const status = c.resend && (c.saving || c.failed) ? checkSaveLine(id) : '';
       return `<div class="hdl-ai-box"><i class="ri-robot-2-line" aria-hidden="true"></i><p>Answer without the assistance of AI. No AI tools for knowledge checks.</p></div>
+    <p>${total} questions. To pass, get ${Math.ceil((total * tenths) / 10)} right (${tenths * 10}%). You can retake it.</p>
     ${status}${c.saving ? '' : '<div class="hdl-quiz-actions"><button type="button" class="hdl-continue" data-hdl-quiz="start" data-k="start">Start</button></div>'}`;
     }
 
@@ -1497,7 +1505,7 @@ const HdeskLearn = (() => {
     function reviewLesson(lesson, q) {
       return steps.some((step) => step.num === lesson)
         ? `<button type="button" class="hdl-result-lesson" data-hdl-lesson="${lesson}" data-k="lesson:${q}">Review Lesson ${lesson}</button>`
-        : `<a class="hdl-result-lesson" href="#/program/${cfg.program}/module/${lesson.split('.')[0]}" data-k="lesson:${q}">Review Lesson ${lesson}</a>`;
+        : `<a class="hdl-result-lesson" href="#/program/${cfg.program}/module/${lesson.split('.')[0]}" data-hdl-other-lesson="${lesson}" data-k="lesson:${q}">Review Lesson ${lesson}</a>`;
     }
 
     function checkResults(id) {
@@ -2089,7 +2097,15 @@ ${options.after ? options.after() : ''}
     function wire(onClick) {
       const shell = document.querySelector(SHELL);
       if (!shell || !state()) return;
+      if (lessonToOpen) {
+        const step = steps.find((item) => item.num === lessonToOpen);
+        lessonToOpen = null;
+        if (step && step.reading !== undefined && !locked(step)) show(step.reading);
+      }
       shell.addEventListener('click', (event) => {
+        // The link itself opens the other module; its page then opens the lesson.
+        const other = event.target.closest('[data-hdl-other-lesson]');
+        if (other && !event.metaKey && !event.ctrlKey && !event.shiftKey) lessonToOpen = other.dataset.hdlOtherLesson;
         const jump = event.target.closest('[data-hdl-jump]');
         if (jump) {
           event.preventDefault();

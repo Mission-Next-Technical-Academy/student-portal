@@ -968,6 +968,8 @@ function testCapstoneOptions() {
 
   // A result names its topic and links to its lesson; a question without one draws as before.
   C.screen = 'one';
+  C.checks.one.at = null; // the start screen, not the saved pass's results
+  assert.match(C.view(u, prog), /<p>2 questions\. To pass, get 2 right \(70%\)\. You can retake it\.<\/p>/, 'the start screen says how long it is and what passes');
   C.checkAction('start');
   C.checkChoose(0); C.checkAction('next'); C.checkChoose(0); C.checkAction('submit');
   html = C.view(u, prog);
@@ -975,7 +977,7 @@ function testCapstoneOptions() {
   assert.match(html, /Colors of the sky · <button type="button" class="hdl-result-lesson" data-hdl-lesson="6\.1" data-k="lesson:0">Review Lesson 6\.1<\/button>/);
   // A lesson from another module is a link to that module's page.
   C.config.checks.one.data.questions[0].lesson = '4.4';
-  assert.match(C.view(u, prog), /Colors of the sky · <a class="hdl-result-lesson" href="#\/program\/it-support\/module\/4" data-k="lesson:0">Review Lesson 4\.4<\/a>/);
+  assert.match(C.view(u, prog), /Colors of the sky · <a class="hdl-result-lesson" href="#\/program\/it-support\/module\/4" data-hdl-other-lesson="4\.4" data-k="lesson:0">Review Lesson 4\.4<\/a>/);
   C.screen = null;
 
   assert.match(C.kit.blocks([{ quote: ['First **line**.', 'Second line.'] }]), /^<blockquote class="hdl-quote"><p>First <strong>line<\/strong>\.<\/p><p>Second line\.<\/p><\/blockquote>$/);
@@ -1064,8 +1066,31 @@ async function testFlipCardAnnouncements() {
   }
 }
 
+// "Review Lesson 9.2" in another module opens Module 9 at that lesson, once.
+async function testReviewLinkOpensTheLesson() {
+  const u = user('review-link');
+  fresh(u, { startDone: true });
+  const realDocument = ctx.document;
+  const realShow = M.show;
+  const realHash = ctx.window.location.hash;
+  let click;
+  ctx.document = Object.create(realDocument, { querySelector: { value: () => ({ addEventListener: (type, fn) => { if (type === 'click' && !click) click = fn; }, querySelector: () => null, querySelectorAll: () => [] }) } });
+  try {
+    M.wire(() => {});
+    const link = { dataset: { hdlOtherLesson: M.stepsOf(u).find((step) => step.reading !== undefined && !M.locked(step)).num } };
+    click({ target: { closest: (selector) => (selector === '[data-hdl-other-lesson]' ? link : null) } });
+    M.player = null;
+    M.wire(() => {});
+    assert.ok(M.player, 'the lesson opens when its module draws');
+    M.player = null;
+    M.wire(() => {});
+    assert.equal(M.player, null, 'and only once');
+  } finally { ctx.document = realDocument; M.show = realShow; ctx.window.location.hash = realHash; M.player = null; }
+}
+
 (async () => {
   testModuleFourKeys();
+  await testReviewLinkOpensTheLesson();
   testLessonsAndStringIds();
   testShuffles();
   await testStringIdSaves();

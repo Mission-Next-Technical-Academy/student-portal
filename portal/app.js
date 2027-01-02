@@ -919,7 +919,7 @@ function capstoneGateLine(item) {
 }
 
 // "What's left (n)": one line per item, in module order, each a link when asked.
-function capstoneGateListHtml(items, { links = true } = {}) {
+function capstoneGateListHtml(items, { links = true, canOpen = () => true } = {}) {
   // Two items can share a sort (Readings 1 and 1b): the item key settles it.
   const rows = (items || []).slice().sort((a, b) => (a.sort - b.sort) || String(a.item_key).localeCompare(String(b.item_key)));
   return `<p class="text-[var(--mn-mission-blue-dark)] font-semibold text-sm mt-3 mb-1" data-capstone-gate-count>What's left (${rows.length})</p>
@@ -927,7 +927,7 @@ function capstoneGateListHtml(items, { links = true } = {}) {
       ${rows.map((item, index) => {
         const first = index === 0 || rows[index - 1].module_number !== item.module_number;
         const line = esc(capstoneGateLine(item));
-        const body = links && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
+        const body = links && canOpen(item.module_number) && /^#\/program\/[a-z0-9-]+\/module\/\d+$/.test(String(item.link || ''))
           ? `<a href="${esc(item.link)}" class="text-[var(--mn-mission-blue-dark)] underline hover:text-[var(--mn-mission-blue)]">${line}</a>`
           : line;
         return `<li class="${first && index > 0 ? 'pt-2 ' : ''}text-[var(--mn-muted)]" data-capstone-gate-item="${esc(item.item_key)}">${body}</li>`;
@@ -937,9 +937,14 @@ function capstoneGateListHtml(items, { links = true } = {}) {
 
 // What a student has left before the capstone opens: the database's list, or
 // that it could not be read. Used by the program card, the lock page and the alert.
+// An item in a module that is still locked has no link: it would open a lock page.
 function capstoneGateLeftHtml(user) {
-  return user.capstoneGate && user.capstoneGate.loaded
-    ? capstoneGateListHtml(user.capstoneGate.items)
+  const program = PROGRAMS.find((p) => p.slug === 'it-support');
+  const canOpen = (number) => Object.values(program.modules).some((module) => module.number === number && hasModuleAccess(user, program.slug, module.key));
+  const loaded = !!user.capstoneGate && user.capstoneGate.loaded;
+  const locked = loaded && user.capstoneGate.items.some((item) => !canOpen(item.module_number));
+  return loaded
+    ? `${locked ? '<p class="text-[var(--mn-muted)] text-base mt-2">A module without links is still locked. To open it, submit the Prove It in each module before it.</p>' : ''}${capstoneGateListHtml(user.capstoneGate.items, { canOpen })}`
     : '<p class="text-[var(--mn-muted)] text-base" data-capstone-gate-unavailable>We could not check what is left. Reload the page to try again.</p>';
 }
 

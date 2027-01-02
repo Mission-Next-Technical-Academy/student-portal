@@ -300,7 +300,7 @@ function testResultsNameTopicAndLesson() {
   const html = M.view(user, HD);
   const questions = questionsOf(CHECKS[0]);
   assert.equal((html.match(/hdl-result-topic/g) || []).length, 27);
-  assert.match(html, /Network server roles · <a class="hdl-result-lesson" href="#\/program\/it-support\/module\/7" data-k="lesson:0">Review Lesson 7\.1<\/a>/);
+  assert.match(html, /Network server roles · <a class="hdl-result-lesson" href="#\/program\/it-support\/module\/7" data-hdl-other-lesson="7\.1" data-k="lesson:0">Review Lesson 7\.1<\/a>/);
   questions.forEach((q) => assert.ok(!words(html).includes(`(${q.tag})`) && !words(html).includes(`[${q.tag}]`), `${q.tag} is not shown`));
   assert.ok(words(html).includes(questions[0].ifWrong[(questions[0].answer + 1) % 4]), 'a wrong answer says why it is wrong');
   assert.ok(!words(html).includes(questions[0].why), 'and not why the right one is right');
