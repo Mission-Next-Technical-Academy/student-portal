@@ -530,7 +530,7 @@ const ITS06_LESSONS = [
           } },
           { h5: 'Three Things to Read on an App’s Page' },
           { ol: [
-            '**Source:** where was it installed from?',
+            '**Source:** where was it installed from? For a company phone, Intune Admin Center › Devices › the phone › **Installed apps** lists each app’s source and publisher.',
             '**Publisher:** who made it? A copy can fake the name and the picture. The publisher usually gives it away.',
             '**Permissions:** does a flashlight need your contacts?',
           ] },

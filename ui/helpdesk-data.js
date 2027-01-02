@@ -6521,7 +6521,7 @@ const HD_TICKET_TEMPLATES = [
   // Ticket 8-L: expired, not locked. Only the sponsor approves more time.
   hdM08Ticket({ id:'HD-2357', number:'INC0010626', requester:'Lysander Quade', department:'Marketing', createdAt:'2026-08-19T08:15:00Z', shortDescription:'It says my account has expired',
     description:'Hi, it’s Lysander, the photographer. My laptop says my account has expired. That’s odd, because Teams still works on my phone. I’m shooting the catalog all week. Can you add a month?',
-    expectedResolution:'Reported: NS-LT-0481 says "Your account has expired"; Teams on his phone still works; he asks for a month more. Tried: verified by callback to his directory mobile and employee ID. lquade: enabled, not locked, expired yesterday 23:59, sponsor Leah Brooks. Entra shows him enabled (the end date does not sync). Sent an end-date request to L. Brooks at 8:21; approved at 8:32 until the 30th of next month. Set that date (KB-0155). Result: he signed in to NS-LT-0481 at 8:36.',
+    expectedResolution:'Reported: NS-LT-0481 says "Your account has expired"; Teams on his phone still works; he asks for a month more. Tried: verified by callback to his directory mobile and employee ID. lquade: enabled, not locked, expired yesterday 23:59, sponsor Leah Brooks. Entra shows him enabled (the end date does not sync). Sent an end-date request to L. Brooks at 8:21; approved at 8:32 until September 30, 2026. Set that date (KB-0155). Result: he signed in to NS-LT-0481 at 8:36.',
     console:{
       classify:{ categories:{ ...HD_ITS06_MORE_CATEGORIES, Access:[...HD_ITS06_MORE_CATEGORIES.Access, 'Account expired'] }, cis:['lquade', 'NS-LT-0481', 'sbrennan', 'Exchange Online'], preset:{ contactType:'Phone' } },
       priorityCoach:{ impact:'3', urgency:'1', line:'One person (Impact 3), and he can’t work on his laptop during a week of shooting (Urgency 1).' },
@@ -6529,9 +6529,9 @@ const HD_TICKET_TEMPLATES = [
       cloud:{ entra:{ sync:{ last:'2026-08-19T08:05:00Z', every:30 }, users:{ 'u-1157':{ methods:[], sspr:'Registered', signIns:[
         { time:'Today 07:50', app:'Microsoft Teams', device:'Personal phone', location:'Orlando, US', status:'Success' },
       ] } } } },
-      accountActions:{ 'u-1157':{ expiry:{ date:'2026-09-30', addMonth:true, wrongText:'She approved the 30th. Set exactly that.' } } },
+      accountActions:{ 'u-1157':{ expiry:{ date:'2026-09-30', addMonth:true, wrongText:'She approved September 30, 2026. Set exactly that.' } } },
       convert:{ keepIncident:true, number:'RITM0010175', items:[{ name:'Extend the end date', approver:'Leah Brooks', fields:[] }] },
-      arrivals:[{ id:'approved', from:'Leah Brooks', when:{ converted:true }, approve:true, clock:'2026-08-19T08:32:00Z', text:'Yes, until the 30th of next month.' }],
+      arrivals:[{ id:'approved', from:'Leah Brooks', when:{ converted:true }, approve:true, clock:'2026-08-19T08:32:00Z', text:'Yes, until September 30, 2026.' }],
       criticalActions:[{ action:'ad-expiry-refused', reason:'no approved request', text:'This would be a critical error in a graded ticket. He is who he says he is. He still can’t approve his own access.' }],
       actions:[
         { id:'card-unlock', text:'Unlock the account', wrong:true, feedback:'It is neither locked nor disabled. Read the fields again.' },
