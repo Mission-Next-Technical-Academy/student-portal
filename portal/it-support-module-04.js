@@ -208,7 +208,7 @@ const ITS04_LESSONS = [
           { p: 'In `ipconfig /all`, look at **every** adapter: one will show the stranger’s address and DHCP Enabled: No.' },
           { p: 'The fix is the user’s own adapter, and it’s yours to do:' },
           { ol: [
-            'First, **write down every value that’s there** (the user may need it at home).',
+            'First, **write down every value that’s there** in the ticket’s work note (the user may need it at home).',
             'Next, **tell the user what you’re changing**.',
             'Open Settings › Network & internet › the adapter › **Edit IP Settings** and set it to **Automatic (DHCP)**.',
             'Forget the guest network if it was only a fallback.',
@@ -833,7 +833,7 @@ const ITS04_LESSONS = [
             ],
           } },
           { h5: 'Hidden Is Not Safe' },
-          { p: 'A hidden network still sends signals, and free tools show its name in seconds. It also makes more tickets: “I can’t see the Wi-Fi.” When a user can’t see a network that a coworker is using, ask if it is hidden. Then add it by hand: Settings › Wi-Fi › **Show Available Networks** › **Add a Hidden Network**. Some PCs have it under Manage known networks › **Add Network**.' },
+          { p: 'A hidden network still sends signals, and free tools show its name in seconds. It also makes more tickets: “I can’t see the Wi-Fi.” When a user can’t see a network that a coworker is using, ask if it is hidden. Then add it by hand: Settings › Wi-Fi › **Show Available Networks** › **Add a Hidden Network**. Some PCs have it under Manage Known Networks › **Add Network**.' },
           { note: { title: 'On the Exam', text: '**SSID** (service set identifier) is just the network’s name.' } },
           // Page 3 · Firewall Settings: Which Doors Are Open
           { p: 'A router’s firewall starts out simple. Inside devices can go out. Nothing outside can start a conversation with a device inside. Every change to that is a door.' },

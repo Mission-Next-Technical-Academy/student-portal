@@ -414,6 +414,7 @@ function testTypedStepsAnyCaseAndOptionalLines() {
 function testFileServerByItsOwnName() {
   const tab = startLab();
   partA(tab, { ...LINES_A, pingFiles: 'ping NS-FILE01', port445: 'Test-NetConnection NS-FILE01 -Port 445' });
+  tab.feedback(A).areas.forEach((area) => assert.ok(area.ok, `${area.area}: ${area.text}`));
 }
 
 // A typed step on another computer, or before the cable is moved, does not count.

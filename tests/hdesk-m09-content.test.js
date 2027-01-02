@@ -488,7 +488,7 @@ const PLAYS = {
     w.chat('others', 'light', 'jack');
     w.act('new-cable');
     w.act('spare-jack');
-    assert.match(w.ps('ping -n 20 10.20.10.1'), /Lost = 0/);
+    assert.match(w.ps('ping -n 20 NS-FILE01'), /Lost = 0/);
     w.message('netops-2366');
     w.finish(['NS-WS-0320', '3', '1'], 'Network', 'Wired connectivity', 'KB-0108', 'loss starts at hop 1. Next action: Network Operations replaces the module tonight');
   },
