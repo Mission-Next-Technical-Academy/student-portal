@@ -1,3 +1,12 @@
+**2027-01-01 (Megan; branch `shared/warn-before-losing-lab-work`, PR #402 "Sign Out warns about unfinished simulator work, and simulator activity keeps students signed in"; shared `portal/app.js`, `bin/ci-check.sh` (one new test) — please review those):**
+Signing out deletes the Help Desk simulator's drafts from the browser. The Sign Out buttons now ask first when the student has some. Using the simulator now also counts as activity for the 60-minute idle sign-out.
+- **`portal/app.js`:** the Sign Out buttons call the new `requestSignOut()`, which calls `signOut()` when there is nothing to lose or the student picks Sign Out Anyway. `signOut()` itself never asks, so the idle timer still signs out without a question.
+- **Idle timer:** the simulator writes the time of the last action to `defender-lab.activity` in browser storage, at most once a minute. Every open portal tab then restarts its timer and updates `site_sessions.last_seen_at`.
+- **SOC:** SOC work never triggers the warning. Activity in any screen of the `ui/` simulator counts, SOC screens included.
+- **Megan's files:** `portal/it-support-shared.js` (finds the drafts), `ui/helpdesk.js` (writes the activity time), `tests/signout-simulator-work.test.js` (new).
+- **If you add a Sign Out control:** call `requestSignOut(button)`, not `signOut()`.
+- **No migration.**
+
 **2026-12-30 (Megan; branch `shared/instructor-guidance-on-grading-page`, PR #391 "Grading page: show instructor guidance beside each section"; shared `portal/admin-submission-sheet.js`, `tests/admin-submission-sheet.test.js` — please review):**
 Sections of a grading sheet that set `instructorPrompt` now show the "Instructor guidance" box. The box was never appearing, because `evaluateSection()` dropped the field.
 - **SOC sheets:** no change. No SOC sheet sets `instructorPrompt`. If you add one, it shows to instructors beside that section.
