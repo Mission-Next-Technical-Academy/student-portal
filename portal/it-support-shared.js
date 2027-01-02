@@ -354,6 +354,40 @@ function itsLabTitle(labKey) {
   return lab ? lab.title : labKey;
 }
 
+/* This student's simulator work that exists only in this browser, as labels
+ * for the Sign Out warning (requestSignOut in app.js). The keys and flags are
+ * the simulator's own: prove.editedAt (hdProveEdited, removed once the server
+ * has the attempt), practiceSaved (hdPracticeReport) and the virtual machines'
+ * .unsynced mark, all in ui/helpdesk.js, and the guided lab's in-progress
+ * record (RESUME_KEY in ui/coach.js). An opened, untouched practice set counts:
+ * an extra question is better than lost work. */
+function itsUnsubmittedSimulatorWork(user) {
+  const own = itsOwnStudentIds(user);
+  const read = (key) => {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  };
+  const program = PROGRAMS.find((item) => item.slug === 'it-support');
+  const found = [];
+  Object.keys(localStorage).forEach((key) => {
+    const match = /^defender-lab\.helpdesk\.(prove|practice|vm)\.v1\.([^.]+)\.([^.]+)(\.unsynced)?$/.exec(key);
+    if (!match || !own.includes(match[3])) return;
+    const [, kind, moduleKey, , unsynced] = match;
+    if (kind === 'vm' ? !unsynced : unsynced) return;
+    const draft = kind === 'vm' ? null : read(key);
+    if (kind === 'prove' && !(draft && draft.prove && draft.prove.editedAt)) return;
+    if (kind === 'practice' && (!draft || draft.practiceSaved === true)) return;
+    const number = program.modules[moduleKey]?.number || 0;
+    const name = { prove: 'Prove It', practice: 'Practice Tickets', vm: 'Virtual Machine Lab' }[kind];
+    found.push({ number, label: number ? `Module ${number} ${name}` : name });
+  });
+  const labels = found.sort((a, b) => a.number - b.number).map((item) => item.label);
+  // The in-progress record outlives a sign-out; the work itself (state.v1)
+  // doesn't. An older launch's record names no student.
+  const resume = read('mnt.coach.resume');
+  if (resume && (!resume.student || own.includes(resume.student)) && localStorage.getItem('defender-lab.helpdesk.state.v1')) labels.push('Guided Lab');
+  return labels;
+}
+
 const itsLabSubmissionsInFlight = new Set();
 
 /* Back from the simulator: once a lab's save has worked, scroll the module

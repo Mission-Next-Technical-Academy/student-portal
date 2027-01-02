@@ -20922,6 +20922,23 @@ const HD_LAUNCH_STUDENT = (() => {
   } catch (_) { return ''; }
 })();
 
+// The course page signs a student out after 60 minutes with no activity, and
+// it can't see this tab. The time of the last action here goes to browser
+// storage, at most once a minute, and the course page (SIMULATOR_ACTIVITY_KEY
+// in portal/app.js) counts it as activity.
+const HD_ACTIVITY_MS = 60000;
+let hdActivityAt = 0;
+function hdActivityMark() {
+  const now = Date.now();
+  if (Math.abs(now - hdActivityAt) < HD_ACTIVITY_MS) return;
+  hdActivityAt = now;
+  try { localStorage.setItem('defender-lab.activity', String(now)); } catch (_) { /* storage blocked */ }
+}
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  // wheel, not scroll: the simulator scrolls panels itself, with nobody there.
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(type => document.addEventListener(type, hdActivityMark, { passive:true, capture:true }));
+}
+
 /* ------------------------------------------------------------------ student's name on screen
  * The simulator's technician is stored as 'Riley Morgan' (assignedTechnician, note and
  * comment authors, the Prove It assignedTo). That value never changes. This block only
