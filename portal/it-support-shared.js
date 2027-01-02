@@ -2163,6 +2163,33 @@ function itsProveQueueReviewPanel(row, work) {
  * what the instructor still has to do. The pass mark comes from the attempt's
  * pass_threshold, which the database sets on every student insert. */
 
+// The scorer joins its feedback lines with spaces. The sheet pre-fills them
+// one sentence per line instead, each sentence once, in the scorer's order.
+function itsProveSentenceLines(texts) {
+  const sentences = texts.flatMap((text) => String(text || '').split(/(?<=[.!?]["”’)]?)\s+/)).map((line) => line.trim()).filter(Boolean);
+  return [...new Set(sentences)].join('\n');
+}
+
+// One competency's pre-filled feedback, from each criterion's own line (a
+// rollup keeps its criteria inside its parts). Under a critical error the
+// scorer drops the "met" lines, so they stay out here too.
+function itsProveFeedbackText(comp, critical) {
+  if (!comp || !comp.student_feedback) return '';
+  const criteria = (comp.criteria || []).length ? comp.criteria : (comp.parts || []).flatMap((part) => part.criteria || []);
+  const own = criteria.filter((item) => !critical || item.met !== 'met').map((item) => item.student_feedback).filter(Boolean);
+  return itsProveSentenceLines(own.length ? own : [comp.student_feedback]);
+}
+
+function itsProveCriticalText(rec) {
+  return rec && rec.critical_error ? itsProveSentenceLines((rec.critical_reasons || []).map((item) => item.feedback)) : '';
+}
+
+// Re-wrapping or re-spacing pre-filled text isn't writing your own.
+function itsProveSameText(a, b) {
+  const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+  return flat(a) === flat(b);
+}
+
 // Reads what the instructor has typed so far. Pure, so it can be tested:
 // values = { points: { id: text }, why: { id: text }, critical: boolean, criticalReason: text,
 //   parts: { partId: text }, acknowledged: boolean }.
@@ -2202,10 +2229,10 @@ function itsProveGradeState(rubric, passMark, values, rec = null) {
     const recComp = writingIds.has(item.id) ? null : recFor(item.id);
     const recommended = recComp && Number.isInteger(found(recComp, 'earned')) ? found(recComp, 'earned') : null;
     return { ...item, raw, valid, earned: valid ? Number(raw) : null, why: String((values.why || {})[item.id] ?? '').trim(),
-      recommended, prefilled: recComp ? String(recComp.student_feedback || '').trim() : '' };
+      recommended, prefilled: itsProveFeedbackText(recFor(item.id), !!rec?.critical_error) };
   });
   const changed = critical ? [] : rows.filter((row) => row.recommended !== null && row.valid && row.earned !== row.recommended);
-  const missingChange = changed.filter((row) => !row.why || row.why === row.prefilled).map((row) => row.label);
+  const missingChange = changed.filter((row) => !row.why || itsProveSameText(row.why, row.prefilled)).map((row) => row.label);
   const writingMissing = critical ? [] : writing.filter((comp) => !comp.complete).map((comp) => comp.label);
   const writingInvalid = writing.some((comp) => comp.parts.some((part) => part.raw !== '' && !part.valid));
   const acknowledged = values.acknowledged === true;
@@ -2225,13 +2252,20 @@ function itsProveGradeState(rubric, passMark, values, rec = null) {
     : missingChange.length ? `Say why you changed: ${missingChange.join(', ')}.`
     : '';
   const reasonGate = critical && !criticalReason ? 'Give the reason for the critical error.' : '';
+  // Pre-filled text that would be sent untouched needs the instructor's tick:
+  // the student reads it as the instructor's own feedback.
+  const untouched = allScored ? rows.filter((row) => row.prefilled && itsProveSameText(row.why, row.prefilled)).map((row) => row.label) : [];
+  const criticalPrefill = itsProveCriticalText(rec);
+  if (critical && criticalPrefill && itsProveSameText(criticalReason, criticalPrefill)) untouched.push('Critical error reason');
+  const confirmGate = untouched.length && values.confirmed !== true ? 'Tick to send the suggested text, or rewrite it.' : '';
   const blocked = gate || reasonGate || (invalid ? 'Points must be whole numbers from 0 to each competency’s maximum.'
     : !allScored ? 'Score every competency to approve.'
     : missingWhy.length ? `Justify the points for: ${missingWhy.join(', ')}.`
+    : confirmGate ? confirmGate
     : critical ? 'A critical error can’t pass. Use Return.'
     : !(score >= mark) ? `Below ${mark}%. A failing attempt is returned, never approved: use Return.`
     : '');
-  const canReturn = !reasonGate && (!fromRecommendation || (!gate && !invalid && allScored));
+  const canReturn = !reasonGate && !confirmGate && (!fromRecommendation || (!gate && !invalid && allScored));
   const zero = 'Critical error: automatic zero · Final 0';
   // Cleared on a recommendation the system zeroed: the points its criteria found.
   const sumFound = (judgment) => recComps.filter((comp) => !!comp.judgment === judgment)
@@ -2242,7 +2276,7 @@ function itsProveGradeState(rubric, passMark, values, rec = null) {
       `Writing: suggested ${critical ? rec.writing_suggested : sumFound(true)} of ${rec.writing_points}`,
       critical ? zero : total === null ? '' : `Final ${total}`].filter(Boolean).join(' · ');
   return { rows, entered, invalid, allScored, missingWhy, critical, criticalReason, total, score, canApprove: !blocked,
-    blocked, canReturn, changed, missingChange, writing, acknowledged, fromRecommendation, totalLine };
+    blocked, canReturn, changed, missingChange, untouched, writing, acknowledged, fromRecommendation, totalLine };
 }
 
 /* ---------- The system's recommendation on the grading card ----------
@@ -2389,7 +2423,9 @@ function itsProveGradingCard(item, olderAttempt) {
   const suggestion = (part) => (zeroed ? `Suggested 0 of ${part.points} while the critical error stands (${found(part, 'suggested')} without it)` : `Suggested ${part.suggested} of ${part.points}`);
   const competencyBox = (competency) => {
     const comp = recComp(competency.id);
-    const why = comp && comp.student_feedback ? esc(String(comp.student_feedback)) : '';
+    const text = itsProveFeedbackText(comp, zeroed);
+    const why = esc(text);
+    const whyRows = Math.max(2, text.split('\n').length);
     if (comp && comp.judgment) {
       // The writing: entered by hand, part by part, never pre-filled.
       return `<div class="rounded-lg border border-amber-200 bg-white p-3" data-its-prove-writing="${esc(competency.id)}">
@@ -2398,7 +2434,7 @@ function itsProveGradingCard(item, olderAttempt) {
           <span class="font-normal text-gray-600"><input type="number" inputmode="numeric" min="0" max="${esc(String(part.points))}" step="1" data-its-prove-part="${esc(part.id)}" aria-label="${esc(part.label)} points" class="w-20 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right" /> / ${esc(String(part.points))} <span class="ml-2 text-xs text-amber-800" data-its-prove-suggested="${esc(part.id)}">${esc(suggestion(part))}</span></span>
         </label>`).join('')}
         <label class="mt-2 block ${label}">Justification (required below full points)
-          <textarea rows="2" data-its-prove-why="${esc(competency.id)}" ${box}>${why}</textarea>
+          <textarea rows="${whyRows}" data-its-prove-why="${esc(competency.id)}" ${box}>${why}</textarea>
         </label>
       </div>`;
     }
@@ -2409,7 +2445,7 @@ function itsProveGradingCard(item, olderAttempt) {
         </label>
         ${comp ? `<p class="mt-1 text-xs font-semibold text-amber-800" data-its-prove-changed="${esc(competency.id)}" hidden></p>` : ''}
         <label class="mt-2 block ${label}">Justification (required below full points${comp ? '; a changed score needs your own reason' : ''})
-          <textarea rows="2" data-its-prove-why="${esc(competency.id)}" ${box}>${why}</textarea>
+          <textarea rows="${whyRows}" data-its-prove-why="${esc(competency.id)}" ${box}>${why}</textarea>
         </label>
       </div>`;
   };
@@ -2434,7 +2470,7 @@ function itsProveGradingCard(item, olderAttempt) {
         <label class="flex items-center gap-2 text-sm font-semibold text-gray-900"><input type="checkbox" data-its-prove-critical${scored && scored.critical_error ? ' checked' : ''} /> Critical error</label>
         <p class="mt-1 text-xs text-gray-600">${esc(rubric.criticalErrorRule)}</p>
         <div class="mt-2" data-its-prove-critical-reason-row hidden><label class="block ${label}">Reason (required)
-          <textarea rows="2" data-its-prove-critical-reason ${box}>${scored && scored.critical_error ? esc((scored.critical_reasons || []).map((c) => c.feedback).filter(Boolean).join(' ')) : ''}</textarea>
+          <textarea rows="2" data-its-prove-critical-reason ${box}>${esc(itsProveCriticalText(scored))}</textarea>
         </label></div>
       </div>
       <p class="mt-3 text-base font-bold text-[var(--mn-mission-blue)]" data-its-prove-total aria-live="polite">Total: not scored yet</p>
@@ -2442,6 +2478,9 @@ function itsProveGradingCard(item, olderAttempt) {
       <label class="mt-3 block ${label}">Notes to the student (a return needs at least one note)
         <textarea rows="3" data-its-prove-note ${box}></textarea>
       </label>
+      <div class="mt-3" data-its-prove-confirm-row hidden>
+        <label class="flex items-start gap-2 min-h-[44px] sm:min-h-[24px] text-sm font-semibold text-gray-900"><input type="checkbox" class="mt-1" data-its-prove-confirm /> <span data-its-prove-confirm-text></span></label>
+      </div>
     </section>
     <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
       <button type="button" data-its-prove-decide="approved" disabled class="bg-green-700 hover:bg-green-800 text-white font-semibold text-sm px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Approve</button>
@@ -2466,6 +2505,7 @@ function itsProveReadSheet(sheet) {
     criticalReason: sheet.querySelector('[data-its-prove-critical-reason]')?.value || '',
     parts: fromRecommendation ? pick('data-its-prove-part') : {},
     acknowledged: fromRecommendation && !!sheet.querySelector('[data-its-prove-writing-ack]')?.checked,
+    confirmed: !!sheet.querySelector('[data-its-prove-confirm]')?.checked,
   };
 }
 
@@ -2493,6 +2533,11 @@ function itsProveRefreshSheet(sheet) {
   const returnButton = sheet.querySelector('[data-its-prove-decide="returned"]');
   if (returnButton) returnButton.disabled = !state.canReturn;
   sheet.querySelector('[data-its-prove-blocked]').textContent = state.blocked;
+  const confirmRow = sheet.querySelector('[data-its-prove-confirm-row]');
+  if (confirmRow) {
+    confirmRow.hidden = !state.untouched.length;
+    sheet.querySelector('[data-its-prove-confirm-text]').textContent = `Send the suggested text as my feedback (${state.untouched.join(', ')}).`;
+  }
   // A critical error is an automatic zero: the points aren't used.
   sheet.querySelectorAll('[data-its-prove-points], [data-its-prove-part]').forEach((input) => { input.disabled = state.critical; });
   const changedIds = new Set(state.changed.map((row) => row.id));
@@ -2522,7 +2567,8 @@ async function itsProveSubmitDecision(sheet, button, onSaved) {
     p_decision: decision,
     p_competencies: state.allScored ? state.rows.map((row) => ({ id: row.id, label: row.label, points: row.points, earned: row.earned, justification: row.why })) : [],
     p_critical_error: state.critical,
-    p_critical_reason: state.criticalReason,
+    // A hidden, unticked reason box is never sent.
+    p_critical_reason: state.critical ? state.criticalReason : '',
     p_efficiency: sheet.querySelector('[data-its-prove-efficiency]')?.value || '',
     p_note: sheet.querySelector('[data-its-prove-note]')?.value || '',
     p_rubric_version: rubric.version,
@@ -2607,11 +2653,11 @@ function itsProveGradeSummaryHtml(grade) {
   const scores = Array.isArray(grade.competency_scores) ? grade.competency_scores : [];
   return `<div class="mt-4 rounded-lg border border-gray-200 bg-white p-3" data-its-prove-grade-summary>
     <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Official grade: ${grade.critical_error ? 'Critical error: automatic zero' : grade.official_score === null || grade.official_score === undefined ? 'no score entered' : `${esc(String(grade.official_score))}%`} · ${grade.decision === 'approved' ? 'Approved' : 'Returned'}</h3>
-    ${scores.length ? `<ul class="mt-2 space-y-1 text-sm text-gray-900">${scores.map((item) => `<li><strong>${esc(String(item.label || item.id))}:</strong> ${esc(String(item.earned))} / ${esc(String(item.points))}${item.justification ? ` <span class="text-gray-600">· ${esc(String(item.justification))}</span>` : ''}</li>`).join('')}</ul>` : ''}
-    ${grade.critical_error ? `<p class="mt-2 text-sm text-red-800"><strong>Critical error:</strong> ${esc(String(grade.critical_error_reason || ''))}</p>` : ''}
+    ${scores.length ? `<ul class="mt-2 space-y-1 text-sm text-gray-900">${scores.map((item) => `<li><strong>${esc(String(item.label || item.id))}:</strong> ${esc(String(item.earned))} / ${esc(String(item.points))}${item.justification ? ` <span class="text-gray-600 whitespace-pre-line">· ${esc(String(item.justification))}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    ${grade.critical_error ? `<p class="mt-2 text-sm text-red-800 whitespace-pre-line"><strong>Critical error:</strong> ${esc(String(grade.critical_error_reason || ''))}</p>` : ''}
     ${grade.efficiency_feedback ? `<p class="mt-2 text-sm text-gray-800"><strong>Efficiency:</strong> ${esc(String(grade.efficiency_feedback))}</p>` : ''}
     ${grade.correction_reason ? `<p class="mt-2 text-sm text-gray-800"><strong>Correction:</strong> ${esc(String(grade.correction_reason))}</p>` : ''}
-    ${itsProveDecisionNotes(grade).length ? `<h4 class="mt-2 text-xs font-semibold text-gray-600">Notes sent to the student</h4><ul class="mt-1 space-y-1 text-sm text-gray-900">${itsProveDecisionNotes(grade).map((note) => `<li>${note.item_label ? `<strong>${esc(String(note.item_label))}:</strong> ` : ''}${esc(String(note.comment))}</li>`).join('')}</ul>` : ''}
+    ${itsProveDecisionNotes(grade).length ? `<h4 class="mt-2 text-xs font-semibold text-gray-600">Notes sent to the student</h4><ul class="mt-1 space-y-1 text-sm text-gray-900">${itsProveDecisionNotes(grade).map((note) => `<li class="whitespace-pre-line">${note.item_label ? `<strong>${esc(String(note.item_label))}:</strong> ` : ''}${esc(String(note.comment))}</li>`).join('')}</ul>` : ''}
     ${grade.created_at ? `<p class="mt-2 text-xs text-gray-500">Decided ${esc(new Date(grade.created_at).toLocaleString())}</p>` : ''}
   </div>`;
 }
@@ -2720,7 +2766,7 @@ function itsProveMarkedLabHtml(row, grade, feedback) {
     ${critical ? '<p class="mt-1 text-gray-800">Your instructor has returned it for another attempt.</p>' : ''}
     ${hasScore ? `<p class="mt-1 text-gray-800">${passed ? 'Your score' : 'Your instructor’s score'}: <strong>${esc(String(grade.official_score))}%</strong></p>` : ''}
     ${scores.length ? `<ul class="mt-2 space-y-1">${scores.map((item) => `<li>${esc(String(item.label || item.id))}: ${esc(String(item.earned))} / ${esc(String(item.points))}</li>`).join('')}</ul>` : ''}
-    ${notes.length ? `<h3 class="mt-3 font-semibold text-[var(--mn-mission-blue)]">Your instructor’s feedback</h3><ul class="mt-1 list-disc pl-5 space-y-1">${notes.map((item) => `<li>${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment)}</li>`).join('')}</ul>` : '<p class="mt-2 text-gray-600">Your instructor did not leave written notes.</p>'}
+    ${notes.length ? `<h3 class="mt-3 font-semibold text-[var(--mn-mission-blue)]">Your instructor’s feedback</h3><ul class="mt-1 list-disc pl-5 space-y-1">${notes.map((item) => `<li class="whitespace-pre-line">${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment)}</li>`).join('')}</ul>` : '<p class="mt-2 text-gray-600">Your instructor did not leave written notes.</p>'}
   </div>`;
 }
 
@@ -2947,7 +2993,7 @@ function itsRedoNoticeHtml(user, labs) {
     // The marked-lab view (portal/app.js) shows each note beside its section.
     const marked = typeof markedLabLinkHtml === 'function' ? `<p>${markedLabLinkHtml(lab.key)}</p>` : '';
     return `<div class="m01-redo-feedback" role="note" data-its-redo-notice="${esc(lab.key)}"><strong><i class="ri-feedback-line" aria-hidden="true"></i> ${itsLabCritical(user, lab.key) ? `${esc(itsLabTitle(lab.key))}: ${ITS_CRITICAL_RESULT}. Returned for revision` : `Returned for revision: ${esc(itsLabTitle(lab.key))}`}</strong>${items.length
-      ? `<ul>${items.map((item) => `<li>${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment || '')}</li>`).join('')}</ul>${marked}`
+      ? `<ul>${items.map((item) => `<li class="whitespace-pre-line">${item.item_label ? `<strong>${esc(item.item_label)}:</strong> ` : ''}${esc(item.comment || '')}</li>`).join('')}</ul>${marked}`
       : '<p>Your instructor returned this lab without written notes.</p>'}<p>${esc(lab.action)}</p></div>`;
   }).join('');
 }
