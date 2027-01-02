@@ -357,7 +357,7 @@ function testPortalKeepsTheWork(work) {
   assert.ok(QUESTIONS.every((q) => saved.events.some((e) => e.type === 'caller_question' && e.value === q.id)), 'every line said');
   assert.ok(saved.events.some((e) => e.type === 'evidence_opened' && e.source === `card:${SPEC.evidence[0].id}`), 'the card');
   assert.equal(clean({ ...work, keyFinding: '' }, 'its-09', LAB).reason, 'invalid', 'the key finding is required');
-  assert.equal(clean({ ...work, labKey: 'lab-its-08-prove-it', rubricVersion: 'hdesk-its-08-prove-v1' }, 'its-09', LAB).reason, 'invalid', 'refused under another lab key');
+  assert.equal(clean({ ...work, labKey: 'lab-its-08-prove-it', rubricVersion: 'hdesk-its-08-prove-v2' }, 'its-09', LAB).reason, 'invalid', 'refused under another lab key');
   return saved;
 }
 

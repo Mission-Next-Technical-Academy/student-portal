@@ -693,7 +693,7 @@ function testCallerSignsInAfterClockFix() {
   tab.run("hdRemoteTab('console')");
   assert.match(cmd(tab, 'w32tm /resync'), /completed successfully/);
   tab.run(`hdChatAsk(${id}, 'q5')`);
-  assert.equal(tab.run('hdConsoleState(hdCurrentTicket()).chat.slice(-1)[0].reply'), 'I’m in!');
+  assert.match(tab.run('hdConsoleState(hdCurrentTicket()).chat.slice(-1)[0].reply'), /^I’m in!/);
   assert.equal(signedIn(), true);
   assert.equal(tab.run('hdRemoteActive(hdRemoteState(hdCurrentTicket())).screen'), 'desktop');
   assert.equal(tab.run(`hdProveRemoteSummary('${pc}').remote.signedIn`), true, 'the package');

@@ -1525,7 +1525,9 @@ function hdConsole(ticket) {
           const seen = item.afterSeen && typeof item.afterSeen.computer === 'string' && keys.length ? { computer:item.afterSeen.computer, keys } : null;
           // Module 4: a question offered once an earlier reply has arrived.
           const arrived = typeof item.afterArrival === 'string' ? { afterArrival:item.afterArrival } : {};
-          return { id:item.id, text:item.text, reply:item.reply, ...(replyWhen.length ? { replyWhen } : {}), ...(seen ? { afterSeen:seen } : {}), ...arrived };
+          // Module 10: a question offered once another one has had its waited reply.
+          const answered = typeof item.afterReply === 'string' ? { afterReply:item.afterReply } : {};
+          return { id:item.id, text:item.text, reply:item.reply, ...(replyWhen.length ? { replyWhen } : {}), ...(seen ? { afterSeen:seen } : {}), ...arrived, ...answered };
         }),
       ...(Number.isInteger(config.caller.limit) && config.caller.limit > 0 ? { limit:config.caller.limit } : {}),
     } : null;
@@ -1841,6 +1843,8 @@ function hdChatQuestionOpen(ticket, question) {
   if (hdChatLimitReached(ticket)) return false;
   if (question.afterSeen && !hdChatSeen(question.afterSeen)) return false;
   if (question.afterArrival && !hdArrived(ticket, question.afterArrival)) return false;
+  // afterReply: asking too early (the reply still waiting) does not open it.
+  if (question.afterReply && !hdConsoleState(ticket).chat.some(entry => entry.id === question.afterReply && !entry.refused && entry.whileLocked === false)) return false;
   const asked = hdConsoleState(ticket).chat.filter(entry => entry.id === question.id);
   if (!asked.length) return true;
   const last = asked[asked.length - 1];

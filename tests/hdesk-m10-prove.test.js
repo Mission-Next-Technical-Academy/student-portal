@@ -36,6 +36,7 @@ const UI = path.join(ROOT, 'ui');
 const SOURCES = ['coach-data.js', 'helpdesk-data.js', 'helpdesk.js', 'coach.js', 'helpdesk-coaches.js']
   .map((name) => [name, fs.readFileSync(path.join(UI, name), 'utf8')]);
 const LAB = 'lab-its-08-prove-it';
+const LATER = ['b1', 'b2', 'b3', 'b4'];
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const same = (actual, expected, message) => assert.deepEqual(plain(actual), plain(expected), message);
 const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -164,7 +165,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-08-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-08-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 25, 'the coaching time box (decision 1)');
   assert.equal(SHIFT.remoteSummary, true);
   same(tab.prove().fields, { ticketClass: '', category: '', impact: '', urgency: '', priority: '', group: '' }, 'every field starts empty');
@@ -195,27 +196,59 @@ function testFreshShift() {
 
 function testChat() {
   const ids = QUESTIONS.map((q) => q.id);
-  same(ids, ['v1', 'q1', 'q2', 'q3', 'q4', 't1', 'q5', 'q6'], 'the questions, with neutral ids');
+  same(ids.slice(0, 8), ['v1', 'q1', 'q2', 'q3', 'q4', 't1', 'q5', 'q6'], 'the questions, with neutral ids');
+  same(ids.slice(8).sort(), LATER, 'and the four that wait for a reply');
   assert.equal(SPEC.console.caller.limit, undefined, 'no question limit');
   assert.equal(QUESTIONS.filter((q) => Array.isArray(q.replyWhen)).length, 2, 'two replies wait for the PC');
+  assert.ok(LATER.every((id) => QUESTIONS.find((q) => q.id === id).afterReply === 'q5'), 'all four wait for the same reply');
   const tab = sim('its-08', 'stu-chat');
   const card = chatCard(tab);
-  ids.forEach((id) => assert.ok(card.includes(`hdChatAsk('${TID}','${id}')`), `${id} offered`));
+  ids.slice(0, 8).forEach((id) => assert.ok(card.includes(`hdChatAsk('${TID}','${id}')`), `${id} offered`));
+  LATER.forEach((id) => assert.ok(!card.includes(`hdChatAsk('${TID}','${id}')`), `${id} not offered yet`));
   // The sign-in questions answer from the PC's clock, and are offered again.
   ask(tab, 'q5');
   assert.ok(chatCard(tab).includes(tab.run('hdEsc')(QUESTIONS.find((q) => q.id === 'q5').reply)), 'the plain reply before the fix');
   assert.ok(!chatCard(tab).includes(`hdChatAsk('${TID}','q5')`), 'not offered again while the clock is wrong');
+  ask(tab, LATER[0]);
+  same(asked(tab), ['q5'], 'asking before the fix opens nothing, and a closed one cannot be asked');
   connect(tab);
   tab.run("hdRemoteTab('console')");
   tab.cmd('w32tm /resync');
   assert.ok(chatCard(tab).includes(`hdChatAsk('${TID}','q5')`), 'offered again once the clock is right');
+  LATER.forEach((id) => assert.ok(!chatCard(tab).includes(`hdChatAsk('${TID}','${id}')`), `${id} waits for the reply, not only the clock`));
   ask(tab, 'q5'); ask(tab, 'q6');
-  assert.ok(chatCard(tab).includes(tab.run('hdEsc')("I’m in!")), 'after the resync she is in');
+  assert.ok(chatCard(tab).includes(tab.run('hdEsc')("I’m in! Oh, and the old battery is still on my desk, in a little bag. Can I throw it in the trash?")), 'after the resync she is in, and asks');
+  LATER.forEach((id) => assert.ok(chatCard(tab).includes(`hdChatAsk('${TID}','${id}')`), `${id} offered after her question`));
+  // No hint, mark or score before submit, and one choice leaves the rest.
+  LATER.forEach((id) => {
+    ask(tab, id);
+    assert.ok(!chatCard(tab).includes(`hdChatAsk('${TID}','${id}')`), `${id} is asked once`);
+  });
+  assert.doesNotMatch(chatCard(tab), /correct|wrong answer|score|points/i, 'no feedback or score');
   const events = tab.events('caller_question');
-  same(events.map((e) => e.value), ['q5', 'q5', 'q6'], 'each ask is recorded, by id');
+  same(events.map((e) => e.value), ['q5', 'q5', 'q6', ...LATER], 'each ask is recorded, by id');
   assert.ok(events.every((e) => typeof e.at === 'string' && e.at && e.label), 'with its time and text');
   tab.run("hdProveServer.status = 'waiting'");
   assert.doesNotMatch(chatCard(tab), /hdChatAsk\(/, 'nothing offered after submit');
+}
+
+// The later four in a per-attempt order, kept across a reload.
+function testLaterQuestions() {
+  const local = store(), session = store();
+  const order = (tab) => [...chatCard(tab).matchAll(/hdChatAsk\('[^']+','(b\d)'\)/g)].map((match) => match[1]);
+  const fixed = (student, keep, keepSession) => {
+    const tab = sim('its-08', student, keep, keepSession);
+    connect(tab);
+    tab.run("hdRemoteTab('console')");
+    tab.cmd('w32tm /resync');
+    ask(tab, 'q5');
+    return tab;
+  };
+  const first = order(fixed('stu-later', local, session));
+  assert.equal(first.length, 4);
+  same(order(sim('its-08', 'stu-later', local, session)), first, 'a reload keeps them, in the same order');
+  const orders = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((name) => order(fixed(`stu-${name}`)).join()));
+  assert.ok(orders.size > 1, 'the order differs between students');
 }
 
 function testRemoteWalkAndEvents() {
@@ -450,7 +483,9 @@ function testReturnedAttemptStartsClean() {
   assert.ok(tab.run('hdState.powershell.length') > 1, 'the shell shows the typed lines');
   assert.ok(remoteState(tab).sessions.length === 1 && remoteState(tab).say.length === 3);
   const left = plain(tab.run('hdProvePackage()')).machine;
+  LATER.forEach((id) => assert.ok(chatCard(tab).includes(`hdChatAsk('${TID}','${id}')`), `${id} open before the return`));
   tab.run(`hdProveFreshLog(${j(new Date().toISOString())})`);
+  LATER.forEach((id) => assert.ok(!chatCard(tab).includes(`hdChatAsk('${TID}','${id}')`), `${id} closed again on the retry`));
   same(tab.prove().events, [], 'the log is empty');
   assert.equal(tab.run('hdState.powershell.length'), 1, 'the shell screen starts again too, with only its banner');
   assert.match(tab.run('hdState.powershell[0].text'), /Northstar Enterprise Support Shell/);
@@ -508,7 +543,13 @@ function testOlderShiftsUnchanged() {
     Object.values(shift.machines || {}).forEach((machine) => assert.ok(!machine.remote && (!machine.clock || moduleKey === 'its-03') && !machine.signInMessage, `${moduleKey}: no remote state`));
     const tab = sim(moduleKey, `probe-old-view-${moduleKey}`);
     assert.equal(tab.run('hdRemoteOn()'), false, `${moduleKey}: the placeholder Remote Support screen`);
+    // Module 10's "after another question" field is off everywhere else.
+    assert.ok(!shift.tickets || !j(shift.tickets).includes('afterReply'), `${moduleKey}: no question waits for another`);
   });
+  // No practice or coached ticket uses it: this shift's block is its only user.
+  const data = fs.readFileSync(path.join(UI, 'helpdesk-data.js'), 'utf8');
+  const block = data.slice(data.indexOf('// BEGIN Module 10 Prove It shift'), data.indexOf('// END Module 10 Prove It shift'));
+  assert.equal(data.split('afterReply:').length, block.split('afterReply:').length, 'no other ticket sets the field');
 }
 
 function testPackage() {
@@ -618,7 +659,7 @@ function testReviewPanel(saved) {
   const critical = clean(plain(tab.run('hdProvePackage()')), 'its-08', LAB).work;
   assert.match(prun('itsProveReviewPanel')({ ...row, result: critical }), /Remote Support \(unattended, full control\) · nobody was asked/);
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-08-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-08-prove-v2');
   assert.equal(rubric.moduleKey, 'its-08');
   same(rubric.competencies.map((c) => c.points), [11, 28, 17, 16, 28], 'the approved weights');
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
@@ -740,7 +781,7 @@ function testCiRunsThisFile() {
   const report = (name, error) => {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
-  for (const test of [testFreshShift, testChat, testRemoteWalkAndEvents, testTypedChecks, testConnectingWithoutAsking, testQuickAssistRefused, testNoToolAdviceInAProveIt, testNoHintsInAProveIt,
+  for (const test of [testFreshShift, testChat, testLaterQuestions, testRemoteWalkAndEvents, testTypedChecks, testConnectingWithoutAsking, testQuickAssistRefused, testNoToolAdviceInAProveIt, testNoHintsInAProveIt,
     testViewOnlySession, testViewOnlyInPractice, testViewOnlyHintStaysInPractice, testPasswordsNeverKept, testReturnedAttemptStartsClean, testClockComesBackInAnotherBrowser,
     testOlderShiftsUnchanged, testPackage, testSayLinesAreNeverCut, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
