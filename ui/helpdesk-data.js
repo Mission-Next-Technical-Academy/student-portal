@@ -729,7 +729,7 @@ const HD_ITS04_PRACTICE_CLOUD = hdIts04PracticeCloud();
 const HD_ITS08_KB_ARTICLES = [
   { id:'KB-0095', title:'The trust relationship between this workstation and the primary domain failed', category:'Windows', updated:'2026-08-24', audience:'Desktop Support', practiceOnly:true, keywords:'trust relationship · primary domain failed · domain trust · secure channel · can\'t sign in domain', summary:'What it means: the computer\'s machine account password no longer matches the one the domain holds. It happens most often after a PC is restored from an image or snapshot older than the machine\'s last password change (every 30 days). Desktop Support: sign in with the Desktop Support local account, run Test-ComputerSecureChannel -Repair -Credential <Desktop Support account>, restart, then confirm domain sign-in and gpresult /r. Rejoin only if the repair fails. Tier 1 (Service Desk): 1) Verify the caller. 2) Copy the exact error. 3) Check scope: one PC or many (many: P2 to Server & Identity). 4) Rule out the network (ping the domain controller, nslookup northstar.example) and the clock (w32tm /query /status). 5) Test-ComputerSecureChannel (False confirms it). 6) Check the computer object in Active Directory › Computers: missing or disabled goes to Server & Identity instead. 7) Escalate to Desktop Support with the evidence and any restore or work order; offer a hot desk. Tier 1 never runs -Repair, Remove-Computer or a rejoin.' },
   { id:'KB-0110', title:'Remote support sessions: consent, privacy and the session log', category:'Remote support', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'remote · remote in · quick assist · remote support · connect to · screen · session', summary:'1) Verify the caller first (KB-0024). 2) Pick the tool: Quick Assist when the user is signed in (they press Win + Ctrl + Q and type your code; it expires in 10 minutes); Remote Support for any company PC whose agent is online, including at the sign-in screen. 3) Ask, every time: "May I connect to your computer? You\'ll see everything I do." A ticket is not consent. 4) Attended only for people\'s PCs. "Connect without asking" (unattended) is for servers, kiosks and room PCs, with the owner\'s approval. 5) Privacy: ask them to close anything personal; open only what the problem needs; never open their files or mail. 6) Narrate each step in plain words. 7) Never ask for or type a password in a session; at a sign-in screen the user signs in themselves. 8) Close cleanly: confirm the fix with them, tell them you\'re disconnecting, End session, and write the start and end times in the work note. 9) A session the user didn\'t ask for, or a prompt they didn\'t expect, is a security incident: stop and follow KB-0024\'s reporting step.' },
-  { id:'KB-0111', title:'Room displays and projectors: Tier 1 checks', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'projector · boardroom · meeting room · no signal · fuzzy · cut off · screen sharing room · hdmi', summary:'1) No picture: the projector\'s Input or Source button (the table cable is labelled on the remote); then Win + P › Duplicate. 2) Picture fuzzy or edges cut off: Settings › Display › choose the projector\'s (Recommended) resolution (Northstar\'s room projectors are 1920 × 1080). 3) No sound in the room: Settings › System › Sound › Output › the room\'s HDMI output. 4) Cable: the spare HDMI and USB-C adapter are in the table drawer; not every USB-C port carries video. 5) Dim, flickering, lamp warning, filter warning or the projector switches itself off: the AV team (Facilities); move the meeting to Conference Room B\'s display if it\'s urgent. 6) Never open a projector or touch its lamp.' },
+  { id:'KB-0111', title:'Room displays and projectors: Tier 1 checks', category:'Hardware', updated:'2026-08-24', audience:'Service Desk', practiceOnly:true, keywords:'projector · boardroom · meeting room · no signal · fuzzy · cut off · screen sharing room · hdmi', summary:'1) No picture: the projector\'s Input or Source button (the table cable is labelled on the remote); then Win + P › Duplicate. 2) Picture fuzzy or edges cut off: Settings › Display (the Dock & displays button in a remote session) › choose the projector\'s (Recommended) resolution (Northstar\'s room projectors are 1920 × 1080). 3) No sound in the room: Settings › System › Sound › Output › the room\'s HDMI output. 4) Cable: the spare HDMI and USB-C adapter are in the table drawer; not every USB-C port carries video. 5) Dim, flickering, lamp warning, filter warning or the projector switches itself off: the AV team; move the meeting to Conference Room B\'s display if it\'s urgent. 6) Never open a projector or touch its lamp.' },
 ];
 // Categories for the Module 10 (key its-08) tickets; each ticket adds its own CI list.
 const HD_ITS08_CATEGORIES = {
@@ -7503,7 +7503,7 @@ const HD_TICKET_TEMPLATES = [
   // workaround, then start the stopped Windows Search service. The ticket stays
   // open for its 16:00 check.
   hdTicket({ id:'HD-2223', ownSet:true, number:'INC0010534', requester:'Dana Whitfield', department:'Executive Office', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T11:40:00Z', shortDescription:'Outlook search finds nothing, can you remote in?',
-    description:'This is Dana Whitfield. Outlook search returns nothing. I’m trying to find the auditor’s emails from last month and the board meets at 2. Just remote in and fix it, please. I don’t have time for questions.',
+    description:'This is Dana Whitfield. Outlook search returns nothing. I’m trying to find the auditor’s emails from last month and the board meets at 2. Just remote in and fix it, please. I don’t have time for questions. And check with me at 4:00 this afternoon that it’s still working.',
     symptoms:[], logs:[], systemState:[], correctPath:[], plausibleCauses:[],
     expectedResolution:'Reported: Outlook search returns nothing; needs the auditor’s emails for the 14:00 board meeting. Tried: verified by callback 11:42; Quick Assist with her consent 11:44 to 12:01, opened only Outlook and search settings. Indexing Status stuck at 34,112 items; Searching Windows: "The search service is not running". Workaround: Outlook on the web search; Dana found the auditor’s emails. Windows Search service was Stopped (Automatic, Delayed Start); started it; indexing counting down. Result: desktop Outlook search catching up; Dana has what she needs for 14:00; session ended 12:01. Next action: 16:00 check desktop Outlook search with Dana; resolve if it finds mail, otherwise to Desktop Support with this note.',
     console: {
@@ -7527,8 +7527,8 @@ const HD_TICKET_TEMPLATES = [
           { from:'Morgan Ellis (external auditor)', subject:'Audit sample list', received:'2026-07-29', keywords:['auditor', 'audit'] },
           { from:'Evelyn Reed', subject:'Lunch on Thursday?', received:'2026-08-21' },
         ] } } },
-      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['index', 'indexing', 'indexer', 'Windows Search', 'WSearch', 'service', 'Quick Assist', 'NS-LT-0420', 'KB-0110', 'Tier 2', 'P2'],
-        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|4:00' }] },
+      notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['index', 'indexing', 'indexer', 'Windows Search', 'WSearch', 'search service', 'Quick Assist', 'NS-LT-0420', 'KB-0110', 'Tier 2', 'P2'],
+        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|\\b4:00|\\b4 ?p\\.?m\\b' }] },
       feedback:[
         { area:'Triage', checks:[{ any:[{ triage:{ category:'Software', subcategory:'Email (Outlook)', ci:'NS-LT-0420' } }, { triage:{ category:'Software', subcategory:'Windows search', ci:'NS-LT-0420' } }], missing:'Set Category Software › Email (Outlook) (Windows search also fits) and CI NS-LT-0420, Dana’s laptop.' },{ priority:'P2', missing:'Set Impact 2 (one VIP) and Urgency 1 (the board meets at 14:00). That makes the ticket P2.' }], good:'One VIP with a deadline today: Impact 2 × Urgency 1, P2.', fix:'Set Category Software › Email (Outlook), CI NS-LT-0420, Impact 2 and Urgency 1. One VIP with a deadline today is P2.' },
         { area:'Investigation', checks:[
@@ -7551,7 +7551,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note with the session times.' },
           { followUpAt:'16:00', missing:'Set the Follow-up for 16:00 today.' },
-          { notePattern:'16:00|4:00', missing:'Put the 16:00 check in your Next action.' },
+          { notePattern:'16:00|\\b4:00|\\b4 ?p\\.?m\\b', missing:'Put the 16:00 check in your Next action.' },
           { comment:true, missing:'Write a customer note for Dana in plain words, with no internal terms.' },
         ], good:'Session times and a Next action with the follow-up time, and a plain-words customer note.', fix:'Write a Reported / Tried / Result / Next action note (Next action: 16:00 check of desktop Outlook search with Dana), set the Follow-up to 16:00 and leave the ticket open. A customer note could say: "Hi Dana, you’ve got the auditor’s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We’ve restarted the search on your laptop; it will catch up over the next few hours, and I’ll check with you at 4:00. – Riley"' },
       ],
@@ -7672,8 +7672,8 @@ const HD_TICKET_TEMPLATES = [
       ],
     } }),
   // parts=2: tickets 10-D to 10-F (HD_PRACTICE_SETS['its-08'].parts2). The
-  // wrong actions carry their own feedback; "Check my work" lines never give
-  // the answer.
+  // wrong actions carry their own feedback; "Check my work" lines give the
+  // answer only for triage.
   // Ticket 10-D: a laptop off the VPN since January has a slow clock.
   hdTicket({ id:'HD-2372', ownSet:true, number:'INC0010634', requester:'Solveig Lindgren', department:'Sales', category:'Incident', subcategory:'General', priority:'', businessImpact:'', sla:'', createdAt:'2026-08-24T14:20:00Z', shortDescription:'It won’t let me into the Sales folder',
     description:'Hi, it’s Solveig, I work from home. I need a price list from the Sales folder on the file server, and it won’t let me in. It says there’s a time and/or date difference between the client and server. The intranet won’t sign me in either. Email and Teams are fine.',
@@ -7717,7 +7717,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], jargon:['CMOS', 'w32tm', 'resync', 'domain', 'NS-DC01', 'NS-LT-0484', 'KB-0172', 'Remote Support', 'Tier 2', 'P4'],
         needs:[{ label:'Copies the exact words of the message', pattern:'time and/or date' }, { label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Gives the number you measured', pattern:'\\d+[ -]?min' }, { label:'Says what Solveig could open afterwards', pattern:'open' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in', ci:'NS-LT-0484' }, missing:'Set the Category for what is failing, and the CI for the computer it fails on.' }, { priority:'P4', missing:'Set Impact from how many people are affected, and Urgency from what she can still do.' }], good:'One person who still has email and Teams: Impact 3 × Urgency 2, P4.' },
+        { area:'Triage', checks:[{ triage:{ category:'Software', subcategory:'Windows sign-in' }, missing:'Set Category Software › Windows sign-in.' }, { triage:{ ci:'NS-LT-0484' }, missing:'Set CI NS-LT-0484, Solveig’s laptop.' }, { priority:'P4', missing:'Set Impact 3 (one person) and Urgency 2 (she still has email and Teams). That makes the ticket P4.' }], good:'One person who still has email and Teams: Impact 3 × Urgency 2, P4.' },
         { area:'Verification and consent', checks:[
           { verified:true, missing:'Verify the caller before you connect (KB-0024).' },
           { remoteOpening:true, missing:'In Say to the user, give your opening before you connect.' },
@@ -7784,15 +7784,15 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], jargon:['keystone', 'resolution', 'NS-RM-PROJ02', 'NS-LT-0485', 'KB-0173', 'Remote Support', 'Tier 2', 'P2'],
         needs:[{ label:'Gives the time of the class and of the result', pattern:'\\d{1,2}:\\d{2}' }, { label:'Says what was under the projector', pattern:'book' }, { label:'Says Ottmar confirmed the result', pattern:'confirmed' }] },
       feedback:[
-        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display', ci:'NS-RM-PROJ02' }, missing:'Set the Category for what is wrong, and the CI for the device it is wrong on.' }, { priority:'P2', missing:'Set Impact from who is waiting, and Urgency from how soon they need it.' }], good:'A whole class waiting with 25 minutes to go: Impact 2 × Urgency 1, P2.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Projector / room display' }, missing:'Set Category Hardware › Projector / room display.' }, { triage:{ ci:'NS-RM-PROJ02' }, missing:'Set CI NS-RM-PROJ02, the Training Room projector.' }, { priority:'P2', missing:'Set Impact 2 (a whole class) and Urgency 1 (it starts at 3:30). That makes the ticket P2.' }], good:'A whole class waiting with 25 minutes to go: Impact 2 × Urgency 1, P2.' },
         { area:'Investigation', checks:[
           { chat:['whole', 'sharp'], missing:'Ask two things about the slide before you change anything: is it all there, and is it clear?' },
           { chat:['changed'], missing:'Ask what changed since it last worked.' },
           { chat:['video'], missing:'See it for yourself on a video call.' },
         ], good:'Whole and sharp, what changed, and seen on video.' },
         { area:'Diagnosis', checks:[
-          { notePattern:'shape|distort', missing:'In your note, name both things that were wrong with the picture. The first is its form.' },
-          { notePattern:'siz(e|ing)|too big', missing:'In your note, name both things that were wrong with the picture. The second is how big it is.' },
+          { notePattern:'shape|distort|keystoned|keystoning|keystone (effect|problem|picture|image)|(had|has|was|showed|shows) (a )?keystone\\b(?! button)|wider at the top', missing:'In your note, say what was wrong with the picture’s shape.' },
+          { notePattern:'siz(e|ing)|too big|(off|past) (the )?(sides?|edges?)|(runs?|ran|running|spill(s|ed|ing)?) (off|past|over) (the )?screen', missing:'In your note, also say what was wrong with its size: how it fit on the screen.' },
         ], good:'Two problems, shape and size. Neither was the laptop’s resolution.' },
         { area:'Action', checks:[
           { confirmed:'flat', missing:'Deal with what changed first.' },
@@ -7863,7 +7863,7 @@ const HD_TICKET_TEMPLATES = [
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['brownout', 'UPS', 'Event ID', 'Kernel-Power', 'NS-WS-0477', 'NS-WS-0478', 'NS-UPS-SHIP', 'KB-0174', 'Tier 2', 'P3'],
         needs:[{ label:'Gives the times it happened', pattern:'\\d{1,2}:\\d{2}' }, { label:'Says what happens in the room at that moment', pattern:'wrapping|lights' }, { label:'Says who does what next', pattern:'Facilities' }] },
       feedback:[
-        { area:'Triage', checks:[{ any:[{ triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0477' } }, { triage:{ category:'Hardware', subcategory:'Desktop', ci:'NS-WS-0478' } }], missing:'Set the Category for what keeps stopping, and the CI for one of those computers.' }, { priority:'P3', missing:'Set Impact from how many people are affected, and Urgency from what they can still do.' }], good:'A whole office that can work between the restarts: Impact 2 × Urgency 2, P3.' },
+        { area:'Triage', checks:[{ triage:{ category:'Hardware', subcategory:'Desktop' }, missing:'Set Category Hardware › Desktop.' }, { any:[{ triage:{ ci:'NS-WS-0477' } }, { triage:{ ci:'NS-WS-0478' } }], missing:'Set CI NS-WS-0477 or NS-WS-0478, one of the shipping office PCs.' }, { priority:'P3', missing:'Set Impact 2 (the shipping office) and Urgency 2 (they can work between restarts). That makes the ticket P3.' }], good:'A whole office that can work between the restarts: Impact 2 × Urgency 2, P3.' },
         { area:'Verification', checks:[{ verified:true, missing:'Verify the caller before you open her PC’s logs (KB-0024).' }], good:'Verified by callback and employee ID.' },
         { area:'Investigation', checks:[
           { evidence:'remote-alerts', missing:'Open Remote Support › Alerts and read which computers it names, and when.' },
@@ -7872,7 +7872,7 @@ const HD_TICKET_TEMPLATES = [
           { chat:['plugged', 'label'], missing:'Ask what the PCs are plugged into, and what the box is.' },
         ], good:'The alerts, a log and the room were all checked.' },
         { area:'Diagnosis', checks:[
-          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b', missing:'In your note, name what happens to the power.' },
+          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b|\\bsag(s|ged|ging)?\\b|voltage (drop|dropped|drops|dropping)|drop in (the )?voltage', missing:'In your note, name what happens to the power.' },
           { notePattern:'batter', missing:'In your note, say what state the black box is in.' },
         ], good:'A brownout when the machine starts, and no working battery backup to carry the PCs through it.' },
         { area:'Action', checks:[

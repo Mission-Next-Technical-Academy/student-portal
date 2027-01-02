@@ -511,7 +511,7 @@ const ITS08_PLAYER = {
           options: [
             ['“Add a second cover.”', 'That would trap more heat.'],
             ['“Move your desk.”', 'The desk isn’t what blocks the air.'],
-            ['“Take the cover off while it’s on.”', 'The heat has to get out.'],
+            ['“Take the dust cover off while the PC is on.”', 'The heat has to get out.'],
           ],
         },
       ],

@@ -135,7 +135,7 @@ const ITS08_LESSONS = [
         rows: [
           ['VPN (virtual private network)', 'An encrypted tunnel over the internet to the company network', '“I work from home and need the shared drive”', 'It opens the way to everything inside. It does not control a PC'],
           ['SSH (Secure Shell)', 'An encrypted command line on another computer or device', 'Switches, routers, Linux servers. Also moves files: `scp`', 'TCP 22. It can sign in with a **key pair** instead of a password'],
-          ['WinRM (Windows Remote Management)', 'Lets PowerShell run commands on other Windows computers', '“The server team ran one command on 200 PCs”', 'TCP 5985, or 5986 with HTTPS. `Enter-PSSession` uses it'],
+          ['WinRM (Windows Remote Management)', 'Lets PowerShell run commands on other Windows computers', '“The server team ran one command on 200 PCs”', 'TCP 5985, or 5986 with HTTPS. `Test-WSMan <computer>` checks that it answers. `Enter-PSSession` opens a session; `Exit-PSSession` leaves it'],
         ],
       } },
       { h5: 'The First Time You Connect With SSH' },
@@ -225,7 +225,7 @@ const ITS08_LESSONS = [
       { p: '**One hypothesis at a time.** Pick the most likely theory, test it with one check or one change, and write the result down before you move on.' },
       { p: 'If you change three things and it works, nobody knows which one mattered, and the other two may cause the next problem.' },
       { p: 'Your work note’s **Tried** line is that list: each check and what it showed, in the order you did them (diagram 3).' },
-      { p: 'When Outlook search comes up empty, check Outlook’s Indexing Status and Windows Settings > Searching Windows. Then search the same mailbox in Outlook on the web: if the web search works, the problem is the PC’s search index, not the mailbox.' },
+      { p: 'When Outlook search comes up empty, check Outlook’s Indexing Status and **Settings › Privacy & security › Searching Windows**. Then search the same mailbox in Outlook on the web: if the web search works, the problem is the PC’s search index, not the mailbox. If Searching Windows says the search service isn’t running, start the **Windows Search** service. Don’t rebuild the index for that: a rebuild empties search for hours.' },
       { diagram: 'loop' },
       { table: {
         caption: 'Table 3 · When to stop and escalate',
@@ -275,7 +275,7 @@ const ITS08_LESSONS = [
           ['`w32tm /resync`', 'Asks the time source for the time now'],
           ['`Test-ComputerSecureChannel`', 'True: the PC’s trust with the domain is fine. False: it’s broken (a Desktop Support repair)'],
           ['Back from earlier modules', '`ping` and `nslookup` (Module 9) · `Test-NetConnection <host> -Port <n>` (Modules 4, 7, 9) · `Get-ADUser <user> -Properties …` (Module 8)'],
-          ['On a screen (the command is optional and earns the same credit)', '`Get-Date` (System info) · `Get-WinEvent -LogName System -MaxEvents 20` (Event log) · `Get-Service WSearch`, `Start-Service WSearch` (Services) · Sound and Display settings'],
+          ['On a screen (the command is optional and earns the same credit)', '`Get-Date` (System info) · `Get-WinEvent -LogName System -MaxEvents 20` (Event log) · `Get-Service WSearch`, `Start-Service WSearch` (Services: if Windows Search is stopped, start it; don’t rebuild the index) · Sound and Display settings'],
           ['**Never at Tier 1**', '`Remove-Computer`, `Add-Computer` to rejoin, `Test-ComputerSecureChannel -Repair`, `Reset-ComputerMachinePassword`: Desktop Support’s (KB-0095)'],
         ],
       } },
@@ -337,7 +337,7 @@ const ITS08_LESSONS = [
         rows: [
           ['**No signal** (incorrect data source)', 'The display is looking at another input', 'The Input or Source button; Win + P (Module 4)'],
           ['**Physical cabling issues**', 'A loose cable, the wrong port (not every USB-C port carries video), a bent pin', 'Reseat both ends; the spare cable; another port'],
-          ['**Fuzzy image**, edges cut off', 'The laptop sends a resolution the display doesn’t use natively', 'Settings › Display › resolution: choose the display’s **(Recommended)** one (a projector is usually 1920 × 1080)'],
+          ['**Fuzzy image**, edges cut off', 'The laptop sends a resolution the display doesn’t use natively', 'Settings › Display (the **Dock & displays** button in a remote session) › resolution: choose the display’s **(Recommended)** one (a projector is usually 1920 × 1080)'],
           ['**Incorrect color display**', 'A loose or damaged cable, or a color setting', 'Reseat or swap the cable; then the display’s own color reset'],
           ['**Audio issues** (no sound from the room or the headset)', 'Windows sends sound to another output', 'Settings › System › Sound › Output'],
           ['**Flashing screen** (flicker)', 'A loose cable, a refresh rate the display doesn’t like, or failing hardware', 'The cable; the refresh rate in Advanced display; an external display test'],
@@ -427,7 +427,7 @@ const ITS08_LESSONS = [
           ['No power', '“Nothing happens. No light, no fan”', 'Does anything else work in that outlet?', 'No: it’s the outlet or the strip. Yes: the cable, then the power supply'],
           ['POST beeps', '“It beeps at me”', 'How many, and long or short?', '**One short beep and a normal start is good news.** A pattern names the failed part'],
           ['Blank screen', '“The screen is black, but it’s humming”', 'Is the monitor’s own light on?', 'No signal: cable, input, or the PC never got that far'],
-          ['Proprietary crash screens', '“It shows the maker’s logo and a code”', 'What is the exact code?', 'The PC tested itself. A photo saves an hour'],
+          ['Proprietary crash screens', '“It stopped on a blue screen, or the maker’s test screen, with a code”', 'What is the exact code?', 'Hardware or a driver has a fault. A photo saves an hour'],
           ['Capacitor swelling', 'The user can’t see this', '(Desktop Support looks)', 'Domed tops, or a brown crust, on small metal cans on the board. The board is replaced. **Nobody touches the crust**'],
           ['Inaccurate system date/time', '“It thinks it’s three years ago”', 'Does it come back after you fix it?', 'Yes: the small battery on the board. No: it only needed a sync'],
         ],
@@ -444,7 +444,7 @@ const ITS08_LESSONS = [
           ['Overheating', 'Dust, a dead fan, a bad place', 'Is it worse when it works hard?', 'Yes: heat. It cools down, and then it works again'],
           ['Sluggish performance', 'A full drive, little memory, heat', 'Is it slow all the time, or after a while?', 'After a while: heat makes a processor slow itself down'],
           ['Application crashes', 'One bad app, or bad memory', 'Is it one app, or many?', 'One: that app. Many, with a different error each time: memory'],
-          ['Unusual noise', 'Anything that **moves**: fans and spinning drives', 'Where does it come from?', 'A PC with an SSD can only make fan noise'],
+          ['Unusual noise', 'Anything that **moves**: fans and spinning drives', 'Where does it come from?', 'With only an SSD, suspect a fan. A hard drive can click or grind too'],
           ['Burning smell', 'Power supply, board', 'Is there smoke?', 'A safety call first. Then a ticket'],
         ],
       } },
@@ -1081,13 +1081,13 @@ function its08PracticeTickets() {
   const user = its08Learn.user;
   return `<section class="its01-section its01-lab-section" id="its08-lab-10-2" aria-labelledby="its08-lab-10-2-title">
     <div class="its01-section-heading"><span>2</span><div><p class="its01-kicker">Practice It · on your own</p><h2 id="its08-lab-10-2-title">${esc(itsLabTitle(ITS08_PRACTICE_KEY))}</h2></div></div>
-    <p class="its01-instruction">Six tickets on your own in the IT Service Desk simulator, in the same queue: 10-A, Outlook search finds nothing for a VIP before a meeting; 10-B, a fuzzy, cropped projector picture in a meeting room; 10-C, a PC that beeps and stays black; 10-D, a user at home can’t open the Sales folder; 10-E, a projector picture that is wider at the top; 10-F, two PCs that go off at the same moment. Work each to Resolved (or handed to the right team), with “Check my work” feedback and no score.</p>
-    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all six tickets: work each one to Resolved, or hand it to the right team, and give it your work note. Check my work shows what is still missing. The simulator then tells this page, and your account records that you completed Lab 10.11.</p>
+    <p class="its01-instruction">Six tickets on your own in the IT Service Desk simulator, in the same queue: 10-A, Outlook search finds nothing for a VIP before a meeting; 10-B, a fuzzy, cropped projector picture in a meeting room; 10-C, a PC that beeps and stays black; 10-D, a user at home can’t open the Sales folder; 10-E, a projector picture that is wider at the top; 10-F, two PCs that go off at the same moment. Work each to Resolved (or handed to the right team); one ticket stays open for a later check. Each has “Check my work” feedback and no score.</p>
+    <p class="its01-instruction">Practice: not graded. Your answers aren’t sent. Finish all six tickets: work each one to Resolved, or hand it to the right team, and give it your work note. One ticket stays open for a later check: set its Follow-up. Check my work shows what is still missing. The simulator then tells this page, and your account records that you completed Lab 10.11.</p>
     <p class="its01-instruction" data-its08-lab-minutes>Time: ${formatInstructionalMinutes(its08LabMinutes(ITS08_PRACTICE_KEY))}</p>
     <a class="itsw-evidence-button" data-its08-practice-launch href="${esc(its08PracticeTicketsHref(user))}" target="_blank" rel="opener">
       <i class="ri-play-list-line" aria-hidden="true"></i> Open the practice tickets
     </a>
-    ${itsLabStatusHtml(user, ITS08_PRACTICE_KEY, { label: 'Lab 10.11', prefix: 'its01', pendingText: 'Finish all six tickets: work each to Resolved, or hand it to the right team, and give it your work note.' })}
+    ${itsLabStatusHtml(user, ITS08_PRACTICE_KEY, { label: 'Lab 10.11', prefix: 'its01', pendingText: 'Finish all six tickets: work each to Resolved, or hand it to the right team, and give it your work note. One ticket stays open for a later check.' })}
   </section>`;
 }
 

@@ -324,6 +324,7 @@ function testLabCards() {
   assert.match(practice, /\?practice=its-08&amp;student=[^"&#]*&amp;parts=2#/, 'Lab 10.11 opens all six tickets');
   assert.doesNotMatch(practice, /done=/);
   assert.match(practice, /Practice: not graded/);
+  assert.match(practice, /One ticket stays open for a later check: set its Follow-up/);
   assert.match(statusLine(html, PRACTICE), /Finish all six tickets/);
   assert.doesNotMatch(html, /Your progress:|Guided labs|Lab progress/);
   // Lab 10.10 is Practice It: a saved attempt reads Complete at once, with no instructor review.
