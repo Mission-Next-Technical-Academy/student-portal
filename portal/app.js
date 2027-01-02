@@ -1168,6 +1168,12 @@ function isActiveStudent(row, activityMap = null) {
       || (activityMap.get(row.student_id)?.capstone_submissions_count || 0) > 0));
 }
 
+// The Student Detail list: every enrolled student, so an admin can reach the
+// override buttons of one with no progress, plus anyone with recorded progress.
+function adminDetailStudents(rows, activityMap = null) {
+  return sortStudentsById(rows.filter((row) => row.enrolled !== false || isActiveStudent(row, activityMap)));
+}
+
 function sortStudentsById(rows) {
   return [...rows].sort((a, b) => a.student_id.localeCompare(b.student_id));
 }
@@ -3735,7 +3741,9 @@ function computeFixedCreditHours(program, moduleScores, awardRows, awardError) {
     modules: moduleScores.map((m) => ({
       moduleKey: m.moduleKey,
       attemptedHours: (m.state === 'in_progress' || m.completed) ? toHours(m.creditMinutes) : 0,
-      creditedHours: m.completed ? toHours(m.creditMinutes) : 0,
+      // An override can complete a module without adding its hours.
+      creditedHours: (hasDurableAwards ? (awardRows || []).some((award) => award.course_key === m.moduleKey) : m.completed)
+        ? toHours(m.creditMinutes) : 0,
     })),
     reconciliation: {
       technicalRequiredHours: toHours(technicalRequiredMinutes),
@@ -5110,7 +5118,8 @@ function markModuleLabComplete(user, programSlug, moduleKey, labKey, completed =
 // reopens a case whose attempt is on its way or already landed.
 const labAttemptSaves = new Map();
 // `${userId}:${labKey}` -> the database's own words for the one refusal a student
-// can act on, Help Desk's Prove It lock (20261227182503).
+// can act on, Help Desk's Prove It lock (20261227182503), or a plain "not
+// accepted" for any other refusal, so nobody is told to check the connection.
 const labAttemptRefusals = new Map();
 
 function recordLabAttempt(user, labKey, {
@@ -5124,9 +5133,13 @@ function recordLabAttempt(user, labKey, {
   const savedState = state === 'complete' && typeof score === 'number' && score < passThreshold ? 'submitted' : state;
   const saveKey = `${user.userId}:${labKey}`;
   if (labAttemptSaves.get(saveKey) !== 'saved') labAttemptSaves.set(saveKey, 'pending');
+  labAttemptRefusals.delete(saveKey);
   const notifySaveFailure = (error) => {
     if (labAttemptSaves.get(saveKey) === 'pending') labAttemptSaves.delete(saveKey);
-    const refusal = error && error.hint === 'prove_labs_left' ? error.message : '';
+    // A database error code (P0001, 23xxx, 42501) means the server answered and
+    // said no. A failed connection has no such code.
+    const refusal = error && error.hint === 'prove_labs_left' ? error.message
+      : /^(P0|23|42)/.test((error && error.code) || '') ? 'The server did not accept this submission, so it was not saved. Message your instructor.' : '';
     if (refusal) labAttemptRefusals.set(saveKey, refusal);
     window.dispatchEvent(new CustomEvent('mnt:lab-attempt-save-failed', {
       detail: { labKey, code: error && error.code || '', message: error && error.message || '', ...(refusal ? { refusal } : {}) },
@@ -8456,12 +8469,12 @@ ${showInstructorGuide ? `<button type="button" role="tab" aria-selected="${tabIs
                  <div class="mb-6">
                    <h2 class="text-2xl font-bold text-[var(--mn-mission-blue-dark)] mb-2">Student Detail</h2>
                    <div class="w-10 h-1 bg-[#f97316] rounded-full mb-3"></div>
-                   <p class="text-gray-600 text-sm">Drill into one student's technical and M360 course record. Students with recorded technical or M360 progress appear below.</p>
+                   <p class="text-gray-600 text-sm">Drill into one student's technical and M360 course record. Every enrolled student appears below.</p>
                  </div>
                  ${
                    detailStudents.length === 0
                      ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
-                          <p class="text-gray-600 text-sm">No students have recorded progress yet.</p>
+                          <p class="text-gray-600 text-sm">No students are enrolled yet.</p>
                         </div>`
                      : `<div class="mb-6">
                           <label for="student-detail-select" class="block text-xs font-semibold uppercase tracking-widest text-gray-600 mb-1.5">Select a Student</label>
@@ -9262,14 +9275,14 @@ async function render(options = {}) {
       // selected. The roster view already exposes module/M360 progress, which
       // is sufficient to preserve the default Student Detail chooser; the
       // activity tab enriches that list with lab-only records when opened.
-      activeStudents = sortStudentsById(dashboardRows.filter((row) => isActiveStudent(row)));
+      activeStudents = adminDetailStudents(dashboardRows);
 
       // The user can select another track while these reads are pending.  The
       // newer render owns the screen; discard this now-stale result.
       if (!completeRouteLoading(renderGeneration)) return;
       if (adminLazyTabData.activity) {
         const activityMap = new Map((adminLazyTabData.activity.activityRows || []).map((row) => [row.student_id, row]));
-        activeStudents = sortStudentsById(dashboardRows.filter((row) => isActiveStudent(row, activityMap)));
+        activeStudents = adminDetailStudents(dashboardRows, activityMap);
         cheatingFlagsByUserId = buildCheatingReviewFlags(dashboardRows, adminLazyTabData.activity.completedRows || []);
       }
       normalizedTrackData = normalizeAdminTrackData({ rows: dashboardRows, activeTrackCode, activeStudents, gradingQueueRows, openLabRedoRows, gradedRows, supersededRows, facultyMessageRows });
@@ -11746,10 +11759,11 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
           const studentId = overrideBtn.getAttribute('data-student-id');
           const moduleKey = overrideBtn.getAttribute('data-module-key');
           const label = adminModuleLabel(overrideBtn.getAttribute('data-track-code'), moduleKey);
-          const confirmed = confirm(overrideValue
-            ? `Mark ${label} complete for ${accountLabelText(studentId)} regardless of lab/quiz status? This shows green everywhere for this student immediately and survives future grading-rule changes.`
-            : `Remove the admin override on ${label} for ${accountLabelText(studentId)}? The module's status will go back to whatever the real lab/quiz records support.`);
-          if (!confirmed) return;
+          let addHours = null;
+          if (overrideValue) {
+            addHours = await askOverrideHours(label, accountLabelText(studentId));
+            if (addHours === null) return;
+          } else if (!confirm(`Remove the admin override on ${label} for ${accountLabelText(studentId)}? Unless approved work completes the module, it reopens and its hours are removed.`)) return;
           overrideBtn.disabled = true;
           const originalText = overrideBtn.textContent;
           overrideBtn.textContent = 'Saving…';
@@ -11758,6 +11772,7 @@ Track:      ${esc(account.track_code)}${instructor ? `\nDashboard:  ${esc(trackS
             p_track_code: overrideBtn.getAttribute('data-track-code'),
             p_module_key: moduleKey,
             p_override: overrideValue,
+            ...(overrideValue ? { p_add_hours: addHours } : {}),
           });
           if (error) {
             console.error('admin_set_module_override failed', moduleKey, error);
@@ -12071,6 +12086,29 @@ function adminScore(value) {
 
 function adminDate(value) {
   return value ? new Date(value).toLocaleDateString() : '—';
+}
+
+// Resolves true (add the hours), false (without) or null (cancel). Neither
+// choice is a default: focus starts on Cancel.
+function askOverrideHours(label, who) {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'rounded-xl border border-gray-200 p-6 max-w-md shadow-xl';
+    dialog.setAttribute('aria-labelledby', 'override-hours-title');
+    const choice = (value, title, note) => `<button value="${value}" class="block w-full text-left rounded-lg border border-gray-300 p-3 mt-3 cursor-pointer hover:border-[var(--mn-mission-blue)]"><span class="block text-sm font-semibold text-[var(--mn-mission-blue-dark)]">${title}</span><span class="block text-xs text-gray-600 mt-1">${note}</span></button>`;
+    dialog.innerHTML = `<form method="dialog">
+      <h2 id="override-hours-title" class="text-base font-semibold text-[var(--mn-mission-blue-dark)]">Mark ${esc(label)} complete for ${esc(who)}?</h2>
+      ${choice('add', 'Complete and add hours', 'The module’s hours are added to the student’s total now.')}
+      ${choice('none', 'Complete without hours', 'The student gets the hours only after their work for this module is approved.')}
+      <button value="" autofocus class="mt-4 text-sm font-semibold text-gray-600 cursor-pointer">Cancel</button>
+    </form>`;
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'add' ? true : dialog.returnValue === 'none' ? false : null);
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  });
 }
 
 function renderStudentDetail(row, moduleRows, labRows, capstoneRows, scorecardRow, artifactRows = [], reviewRows = [], reviewFlagReasons = [], canEditName = false, canOverrideModules = false, capstoneGate = null) {

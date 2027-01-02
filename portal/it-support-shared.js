@@ -2548,7 +2548,7 @@ function itsLabStatusHtml(user, labKey, { label, prefix, pendingText, ready = fa
     : status === 'returned' && itsLabCritical(user, labKey) ? { icon: 'ri-error-warning-line', text: `${label}: ${ITS_CRITICAL_RESULT} — returned for revision, see your instructor’s notes below.` }
     : status === 'returned' ? { icon: 'ri-error-warning-line', text: `${label} returned for revision — see your instructor’s notes below.` }
     : itsLabSubmitting(user, labKey) ? { icon: 'ri-loader-4-line', text: `Submitting ${label}…` }
-    : user && itsLabSubmitFailures.has(`${user.userId}|${labKey}`) ? { icon: 'ri-error-warning-line', text: `${label} wasn’t submitted. Check your connection, then press Submit ${label}.` }
+    : user && itsLabSubmitFailures.has(`${user.userId}|${labKey}`) ? { icon: 'ri-error-warning-line', text: typeof labAttemptRefusals !== 'undefined' && labAttemptRefusals.has(`${user.userId}:${labKey}`) ? `${label} wasn’t submitted. ${labAttemptRefusals.get(`${user.userId}:${labKey}`)}` : `${label} wasn’t submitted. Check your connection, then press Submit ${label}.` }
     : ready ? { icon: 'ri-upload-2-line', text: `Ready to submit ${label}` }
     : { icon: 'ri-time-line', text: pendingText };
   return `<div class="${prefix}-lab-status ${prefix}-status-${line.pass ? 'pass' : 'pending'}" data-its-lab-status="${esc(labKey)}" data-status="${status}"><i class="${line.icon}" aria-hidden="true"></i><span>${esc(line.text)}</span></div>`;
