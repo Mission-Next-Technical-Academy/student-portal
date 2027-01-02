@@ -512,14 +512,14 @@ function testTaughtWordingIsAccepted() {
     const rule = rules(id).find((r) => find.test(r.label || r.missing));
     return new RegExp(rule.pattern || rule.notePattern, 'i').test(text);
   };
-  assert.ok(hit(T10A, /16:00 check/, 'Next action: check again at 4 PM.'));
+  for (const text of ['check again at 4 PM.', 'check at 04:00 PM.']) assert.ok(hit(T10A, /16:00 check/, text), text);
   assert.ok(!hit(T10A, /16:00 check/, 'Next action: check again at 14:00.'));
   assert.deepEqual(plain(tab.run(`hdJargonFound('Riley, Northstar Service Desk', HD_TICKET_TEMPLATES.find((t) => t.id === '${T10A}').console.notes.jargon)`)), []);
   for (const text of ['Keystone distortion.', 'The picture had keystone.', 'It was wider at the top.']) assert.ok(hit(T10E, /shape/, text), text);
-  for (const text of ['It ran off the sides.', 'It spills past the edges.']) assert.ok(hit(T10E, /size/, text), text);
+  for (const text of ['It ran off the sides.', 'It spills past the edges.', 'It was too large.', 'It didn’t fit the screen.']) assert.ok(hit(T10E, /size/, text), text);
   for (const text of ['Keystone was not needed.', 'Keystone wasn’t needed.', 'Didn’t use Keystone.', 'No keystone needed.', 'Pressed Keystone.']) assert.ok(!hit(T10E, /shape/, text), text);
   assert.ok(!hit(T10E, /size/, 'Set it flat on the table.'));
-  for (const text of ['A power sag.', 'A voltage drop.']) assert.ok(hit(T10F, /happens to the power/, text), text);
+  for (const text of ['A power sag.', 'A voltage drop.', 'The power dropped.']) assert.ok(hit(T10F, /happens to the power/, text), text);
   assert.ok(!hit(T10F, /happens to the power/, 'Both PCs restarted.'));
 }
 

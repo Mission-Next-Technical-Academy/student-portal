@@ -7528,7 +7528,7 @@ const HD_TICKET_TEMPLATES = [
           { from:'Evelyn Reed', subject:'Lunch on Thursday?', received:'2026-08-21' },
         ] } } },
       notes:{ parts:['reported', 'tried', 'result'], nextAction:true, jargon:['index', 'indexing', 'indexer', 'Windows Search', 'WSearch', 'search service', 'Quick Assist', 'NS-LT-0420', 'KB-0110', 'Tier 2', 'P2'],
-        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|\\b4:00|\\b4 ?p\\.?m\\b' }] },
+        needs:[{ label:'Gives the session times (start and end)', pattern:'\\d{1,2}:\\d{2}' }, { label:'Names the workaround (Outlook on the web)', pattern:'Outlook on the web|web' }, { label:'Says the Windows Search service was stopped and started', pattern:'Windows Search|service' }, { label:'Gives the 16:00 follow-up as the Next action', pattern:'16:00|\\b0?4:00|\\b4 ?p\\.?m\\b' }] },
       feedback:[
         { area:'Triage', checks:[{ any:[{ triage:{ category:'Software', subcategory:'Email (Outlook)', ci:'NS-LT-0420' } }, { triage:{ category:'Software', subcategory:'Windows search', ci:'NS-LT-0420' } }], missing:'Set Category Software › Email (Outlook) (Windows search also fits) and CI NS-LT-0420, Dana’s laptop.' },{ priority:'P2', missing:'Set Impact 2 (one VIP) and Urgency 1 (the board meets at 14:00). That makes the ticket P2.' }], good:'One VIP with a deadline today: Impact 2 × Urgency 1, P2.', fix:'Set Category Software › Email (Outlook), CI NS-LT-0420, Impact 2 and Urgency 1. One VIP with a deadline today is P2.' },
         { area:'Investigation', checks:[
@@ -7551,7 +7551,7 @@ const HD_TICKET_TEMPLATES = [
         { area:'Documentation', checks:[
           { note:true, missing:'Write a Reported / Tried / Result / Next action note with the session times.' },
           { followUpAt:'16:00', missing:'Set the Follow-up for 16:00 today.' },
-          { notePattern:'16:00|\\b4:00|\\b4 ?p\\.?m\\b', missing:'Put the 16:00 check in your Next action.' },
+          { notePattern:'16:00|\\b0?4:00|\\b4 ?p\\.?m\\b', missing:'Put the 16:00 check in your Next action.' },
           { comment:true, missing:'Write a customer note for Dana in plain words, with no internal terms.' },
         ], good:'Session times and a Next action with the follow-up time, and a plain-words customer note.', fix:'Write a Reported / Tried / Result / Next action note (Next action: 16:00 check of desktop Outlook search with Dana), set the Follow-up to 16:00 and leave the ticket open. A customer note could say: "Hi Dana, you’ve got the auditor’s emails for the board meeting. The search on your laptop had stopped updating, so we used Outlook on the web, which searches your mailbox directly. We’ve restarted the search on your laptop; it will catch up over the next few hours, and I’ll check with you at 4:00. – Riley"' },
       ],
@@ -7792,7 +7792,7 @@ const HD_TICKET_TEMPLATES = [
         ], good:'Whole and sharp, what changed, and seen on video.' },
         { area:'Diagnosis', checks:[
           { notePattern:'shape|distort|keystoned|keystoning|keystone (effect|problem|picture|image)|(had|has|was|showed|shows) (a )?keystone\\b(?! button)|wider at the top', missing:'In your note, say what was wrong with the picture’s shape.' },
-          { notePattern:'siz(e|ing)|too big|(off|past) (the )?(sides?|edges?)|(runs?|ran|running|spill(s|ed|ing)?) (off|past|over) (the )?screen', missing:'In your note, also say what was wrong with its size: how it fit on the screen.' },
+          { notePattern:'siz(e|ing)|too (big|large|wide)|bigger than|overflow|(not|n.t) fit|(off|past|over) (the )?(sides?|edges?)|(runs?|ran|running|spill(s|ed|ing)?) (off|past|over) (the )?screen', missing:'In your note, also say what was wrong with its size: how it fit on the screen.' },
         ], good:'Two problems, shape and size. Neither was the laptop’s resolution.' },
         { area:'Action', checks:[
           { confirmed:'flat', missing:'Deal with what changed first.' },
@@ -7872,7 +7872,7 @@ const HD_TICKET_TEMPLATES = [
           { chat:['plugged', 'label'], missing:'Ask what the PCs are plugged into, and what the box is.' },
         ], good:'The alerts, a log and the room were all checked.' },
         { area:'Diagnosis', checks:[
-          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b|\\bsag(s|ged|ging)?\\b|voltage (drop|dropped|drops|dropping)|drop in (the )?voltage', missing:'In your note, name what happens to the power.' },
+          { notePattern:'brown[ -]?out|power dip|\\bdips?\\b|\\bsag(s|ged|ging)?\\b|(power|voltage) (drop|dropped|drops|dropping)|drop in (the )?voltage', missing:'In your note, name what happens to the power.' },
           { notePattern:'batter', missing:'In your note, say what state the black box is in.' },
         ], good:'A brownout when the machine starts, and no working battery backup to carry the PCs through it.' },
         { area:'Action', checks:[
