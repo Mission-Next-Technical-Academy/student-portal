@@ -9438,16 +9438,19 @@ const HD_PROVE_SHIFTS = {
    * (ui/helpdesk.js hdProveNetworkSummary), not the whole laptop.
    * console.caller: afterSeen keeps a message hidden until the student has
    * opened that screen; replyWhen gives a reply that depends on the laptop.
+   * reopenLog: a screen opened again after the laptop changed is logged again
+   * (2027-01-01, ui/helpdesk.js hdProveOpened).
    * Only what the student sees lives here: no expected values. */
   'its-04': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-04-prove-it',
-    rubricVersion: 'hdesk-its-04-prove-v1',
+    rubricVersion: 'hdesk-its-04-prove-v2',
     now: '2026-09-07T10:17:00Z',
     timeBoxMinutes: 35,
     selectedComputer: 'NS-LT-0156',
     machineTools: true,
     networkSummary: true,
+    reopenLog: true,
     servers: (() => {
       const servers = hdIts05BaselineServers();
       servers['NS-FILE01'].shares.push({ name:'Logistics', path:'\\\\NS-FILE01\\Logistics', status:'Healthy',
@@ -9471,7 +9474,7 @@ const HD_PROVE_SHIFTS = {
       requester: 'Carlos Diaz', requesterTitle: 'Logistics Planner', department: 'Logistics',
       device: 'NS-LT-0156', cc: '', contactType: 'Chat', createdAt: '2026-09-07T10:15:00Z',
       status: 'New', assignedTechnician: 'Unassigned',
-      description: 'Since I came back from working at home, websites load fine but I can’t open the Logistics share or the intranet. It says the network path wasn’t found.',
+      description: 'Since I came back from working at home, websites load fine but I can’t open the Logistics share or the intranet. It says the network path wasn’t found. OneDrive kept pausing on me all last week too.',
       conversation: [],
       matrix: true,
       categoryOptions: ['Account / access', 'File share access', 'Network › DNS', 'Network › IP configuration', 'Network › Wi-Fi', 'Network › Wired connectivity', 'Server outage', 'Software'],
@@ -9485,19 +9488,24 @@ const HD_PROVE_SHIFTS = {
         kb: true,
         caller: { name: 'Carlos Diaz', style: 'chat', questions: [
           { id: 'q1', text: 'Is anyone else in Logistics having this?', reply: 'No, Theo’s fine. It’s just me.' },
-          { id: 'q2', text: 'Did anything change on your laptop?', reply: 'I worked from home all last week with the dock plugged in. Today’s my first day back.' },
-          { id: 'q3', text: 'Can you try the share again now?', reply: 'Same thing: "The network path was not found."',
+          { id: 'q2', text: 'Did anything change on your laptop?', reply: 'I worked from home all last week with the dock plugged in. My internet there has a data limit, so I changed a couple of settings. Today’s my first day back.' },
+          // The first reply whose values all hold is the one he gives.
+          { id: 'q3', text: 'Can you try again now?', reply: 'Same thing: "The network path was not found."',
             replyWhen: [{ when: { all: [
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'dhcp'], value: true } },
               { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'address'], value: '10.20.30.88' } },
-            ] }, reply: 'It opens now. I can see the Logistics folder, and the intranet loads too.' }] },
+              { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'metered'], value: false } },
+            ] }, reply: 'All of it works. OneDrive is catching up.' }, { when: { all: [
+              { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'dhcp'], value: true } },
+              { machine: { computer: 'NS-LT-0156', path: ['network', 'adapters', '0', 'ip', 'address'], value: '10.20.30.88' } },
+            ] }, reply: 'The share opens, and so does the intranet! But OneDrive just stopped. It says it’s paused because I’m on a metered network.' }] },
           { id: 'q4', text: 'Before I change anything on your dock’s network connection, I’ll write down the current settings so we can put them back if needed. OK?', reply: 'Sure, go ahead.',
             // Offered once the dock adapter was read (ipconfig /all, Hardware
             // properties or Get-NetIPConfiguration) or its Edit IP settings opened.
             afterSeen: { computer: 'NS-LT-0156', keys: ['net-adapter:Ethernet 2', 'net-edit:Ethernet 2'] } },
         ] },
       },
-      diagnosisOptions: ['DNS server outage', 'File server down', 'Connected to the guest Wi-Fi', 'Static IP left from home on the dock adapter'],
+      diagnosisOptions: ['DNS server outage', 'File server down', 'Connected to the guest Wi-Fi', 'Static IP left from home on the dock adapter', 'OneDrive storage is full'],
       // Ids are this ticket's own and their order says nothing. Action-level
       // wording with no names or values, with wrong-direction steps beside the
       // right ones, so the list isn't a plan of the fix. A step that names a
@@ -9519,6 +9527,10 @@ const HD_PROVE_SHIFTS = {
         { id: 'p14', text: 'Reinstall the network adapter driver' },
         { id: 'p15', text: 'Reset Carlos’s password' },
         { id: 'p16', text: 'Rejoin the laptop to the domain' },
+        { id: 'p17', text: 'Check whether a connection is set as metered' },
+        { id: 'p18', text: 'Ask Carlos to test everything he reported' },
+        { id: 'p19', text: 'Check how much OneDrive storage is left' },
+        { id: 'p20', text: 'Connect the Northstar VPN Client' },
       ],
     }],
     computers: [
@@ -9531,12 +9543,14 @@ const HD_PROVE_SHIFTS = {
           { id:'dock-nic', category:'Network adapters', name:'Dock USB GbE Adapter', status:'OK', driver:{ provider:'Realtek', date:'2/10/2025', version:'10.68.1003.2025' }, adapter:'Ethernet 2' },
           { id:'wifi', category:'Network adapters', name:'Intel(R) Wi-Fi 6 AX201 160MHz', status:'OK', driver:{ provider:'Intel Corporation', date:'3/14/2025', version:'22.250.1.2' }, adapter:'Wi-Fi' },
         ],
+        oneDrive: { root:'C:\\Users\\cdiaz\\OneDrive - Northstar', linked:true, storageUsed:34, files:[], pauseOnMetered:true },
         network: {
+          pages: true,
           adapters: [
-            { name:'Ethernet 2', kind:'Dock USB Ethernet', description:'Dock USB GbE Adapter', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4B-01-56',
+            { name:'Ethernet 2', kind:'Dock USB Ethernet', description:'Dock USB GbE Adapter', media:'Connected', speed:'1 Gbps', mac:'3C-52-82-4B-01-56', metered:true,
               ip:{ dhcp:false, address:'192.168.1.57', mask:'255.255.255.0', gateway:'192.168.1.1', dnsServers:['192.168.1.1'], dhcpServer:'' },
               lease:{ address:'10.20.30.88', mask:'255.255.255.0', gateway:'10.20.30.1', dnsServers:['10.20.0.10', '10.20.0.11'], dhcpServer:'10.20.0.20', leaseDays:8 } },
-            { name:'Wi-Fi', kind:'Wi-Fi', description:'Intel(R) Wi-Fi 6 AX201 160MHz', media:'Connected', mac:'3C-52-82-4B-01-57',
+            { name:'Wi-Fi', kind:'Wi-Fi', description:'Intel(R) Wi-Fi 6 AX201 160MHz', media:'Connected', mac:'3C-52-82-4B-01-57', metered:false,
               ip:{ dhcp:true, address:'10.20.90.144', mask:'255.255.255.0', gateway:'10.20.90.1', dnsServers:['10.20.90.1'], dhcpServer:'10.20.90.1', obtained:'2026-09-07T08:02:00Z', expires:'2026-09-08T08:02:00Z' },
               lease:{ address:'10.20.90.144', mask:'255.255.255.0', gateway:'10.20.90.1', dnsServers:['10.20.90.1'], dhcpServer:'10.20.90.1', leaseDays:1 },
               wifi:{ ssid:'Northstar-Guest', protocol:'Wi-Fi 5 (802.11ac)', security:'WPA2-Personal', band:'5 GHz', channel:36, signal:76, linkRate:400, known:[{ ssid:'Northstar-Guest', security:'WPA2-Personal' }] } },

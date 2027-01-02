@@ -194,7 +194,8 @@ const PINNED = {
   'prove:its-05': { remote: 'd787e2f47461dc8db50c3862403f2eadb66148ce8caf639918c86f211991ecea', tickets: '26e1317b1d7c526709aa743dcb40a985b5e0de97f2e05d09f3f3a54a748f2edd', screens: 'c393527ce5f4be509dc20ca7824d4cada92b18ce9ea69ed3bbe743c554b26de5', commands: 'a321e9f31cac50ca2bd1a5295c514181a30e36c20374d508012f63f2ca914e75' }, // re-pinned 2026-12-30: Module 7's graded ticket, version 2
   // prove:its-06 re-pinned 2027-01-01: Module 8's graded ticket, version 2.
   'prove:its-06': { remote: '1ae8f7fa03d202ec09c580c1fe861ee080da912783e68efb73aaf6f963747b47', tickets: 'b3900ce264fccad264db65e392ea955733119df9da7eec95c141561bd158a20a', screens: '6ea088757e09617420c450b24568a0ef29a28b736da12110c0aabc92943c2a3c', commands: '949d6b0ec0737b2ad5120218a21d93d45fa245ae8d75f038d90ac882190dafc1' },
-  'prove:its-04': { remote: '59d082246d43c1efcab0fbff9a0f6d573ac489aa3393940d836b8d03ac421b04', tickets: '6667eb7c5a8748388cec6ca99b1557503ca4bdc2a9be34c4f2dcfcb9dea17e26', screens: 'b451159abd335b6bc3952b2876634088c39a9eca84fb13189a6988ed77838c7c', commands: '6882abdaa3a2210172e5a517a3c2c04e6c4d7a20b7352d6160838a307268828a' },
+  // prove:its-04 re-pinned 2027-01-01: Module 9's graded ticket, version 2.
+  'prove:its-04': { remote: '59d082246d43c1efcab0fbff9a0f6d573ac489aa3393940d836b8d03ac421b04', tickets: '82b2eb376ec86743da1a8bc60bdad931dc02d734a812f019a96c08b8aaabf510', screens: 'e3693f8ba47e89e9864ec5c2144cd604343c924ee78cda796fc8bcad8c2dd3a7', commands: 'd9252e734ff6ef8bde717bb66e8c58778d1c90dabefa1d0d7e1f032a7d1bef4c' },
 };
 // Every older shift looks and answers exactly as on master, with no new key.
 function testOldShiftsUnchanged() {

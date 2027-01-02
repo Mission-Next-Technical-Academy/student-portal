@@ -147,7 +147,7 @@ function testFreshShift() {
   assert.equal(tab.run('hdState.mode'), 'prove');
   assert.equal(tab.run('hdState.tickets.length'), 1, 'one ticket');
   assert.equal(SHIFT.labKey, LAB);
-  assert.equal(SHIFT.rubricVersion, 'hdesk-its-04-prove-v1');
+  assert.equal(SHIFT.rubricVersion, 'hdesk-its-04-prove-v2');
   assert.equal(SHIFT.timeBoxMinutes, 35, 'the coaching time box (decision 1)');
   assert.equal(SHIFT.networkSummary, true);
   same(tab.prove().fields, { ticketClass: '', category: '', impact: '', urgency: '', priority: '', group: '' }, 'every field starts empty');
@@ -160,7 +160,7 @@ function testFreshShift() {
   assert.equal(tab.coachPanel(), '', 'no coach panel');
   assert.match(html, /data-hd-prove-writing="keyFinding"/, 'the key-finding box');
   assert.doesNotMatch(html, /hd-convert|hd-team-messages|data-hd-request=/, 'no request or team card (ticketActions is off)');
-  assert.equal(SPEC.diagnosisOptions.length, 4);
+  assert.equal(SPEC.diagnosisOptions.length, 5);
   assert.equal(new Set(SPEC.pathPool.map((step) => step.id)).size, SPEC.pathPool.length, 'step ids are unique');
   assert.ok(SPEC.pathPool.length >= 10, 'a long mixed list of steps');
   assert.ok(SPEC.pathPool.every((step) => !/\d/.test(step.text)), 'no step names an address or a number');
@@ -313,6 +313,7 @@ function testOlderShiftsUnchanged() {
   ['its-01', 'its-10', 'its-11', 'its-02', 'its-03', 'its-07', 'its-05', 'its-06'].forEach((moduleKey) => {
     const shift = sim(moduleKey, `probe-old-${moduleKey}`).run(`JSON.parse(JSON.stringify(HD_PROVE_SHIFTS[${j(moduleKey)}]))`);
     assert.notEqual(shift.networkSummary, true, `${moduleKey}: no network summary`);
+    assert.notEqual(shift.reopenLog, true, `${moduleKey}: a screen is logged once, as before`);
     (shift.tickets || []).forEach((ticket) => ((ticket.console && ticket.console.caller && ticket.console.caller.questions) || [])
       .forEach((q) => assert.ok(!q.afterSeen && !q.replyWhen, `${moduleKey}: no waiting message`)));
   });
@@ -382,7 +383,7 @@ function testReviewPanel(saved) {
   saved.commands.forEach((c) => assert.ok(html.includes(pesc(c.command)), `command: ${c.command}`));
   saved.events.filter((e) => e.type === 'action_taken').forEach((e) => assert.ok(html.includes(pesc(e.label)), `action: ${e.label}`));
   const rubric = plain(prun(`HDESK_PROVE_RUBRICS['${LAB}']`));
-  assert.equal(rubric.version, 'hdesk-its-04-prove-v1');
+  assert.equal(rubric.version, 'hdesk-its-04-prove-v2');
   assert.equal(rubric.moduleKey, 'its-04');
   same(rubric.competencies.map((c) => c.points), [11, 28, 22, 17, 22], 'the approved weights');
   assert.equal(rubric.competencies.reduce((sum, c) => sum + c.points, 0), 100);
@@ -492,6 +493,82 @@ async function testModuleNinePageSubmit(work) {
   assert.doesNotMatch(doneCard, /\b\d{1,3}\s*\/\s*100\b|score/i, 'no score shown to the student');
 }
 
+const METERED = (tab, on) => tab.run(`hdNetConnectionSet(${j(PC)}, ${j(WIRED.name)}, '', 'metered', ${on})`);
+const PAGE = (tab) => tab.run(`hdNetPanel(${j(PC)}, 'page', ${j(WIRED.name)})`);
+const DRIVE = (tab) => { tab.run(`hdOpenMachineScreen(${j(PC)}, 'onedrive')`); return words(tab.view('helpdesk/onedrive')); };
+
+// The chat reply follows the laptop through each state, in either direction.
+function testChatFollowsTheLaptop() {
+  const tab = sim('its-04', 'stu-states');
+  const offered = () => chatCard(tab).includes(`hdChatAsk('${TID}','${WHEN_Q.id}')`);
+  const last = () => plain(tab.run('hdState.tickets[0].consoleState.chat')).slice(-1)[0].reply;
+  ask(tab, WHEN_Q.id);
+  assert.equal(last(), WHEN_Q.reply);
+  assert.ok(!offered());
+  tab.automatic(PC, WIRED.name);
+  assert.ok(offered(), 'offered after a change');
+  ask(tab, WHEN_Q.id);
+  assert.equal(last(), WHEN_Q.replyWhen[1].reply);
+  assert.ok(!offered(), 'not again while nothing changed');
+  METERED(tab, false);
+  assert.ok(offered(), 'offered again after another change');
+  ask(tab, WHEN_Q.id);
+  assert.equal(last(), WHEN_Q.replyWhen[0].reply);
+  assert.ok(!offered());
+}
+
+// A screen opened again is logged again only after the laptop changed.
+function testScreenLoggedAgainAfterAChange() {
+  const tab = sim('its-04', 'stu-reopen');
+  const opens = (source) => tab.events('evidence_opened').filter((e) => e.source === source).length;
+  const drive = `onedrive:${PC}`;
+  const page = `net-page:${PC}:${WIRED.name}`;
+  assert.match(DRIVE(tab), /Up to date/);
+  PAGE(tab);
+  DRIVE(tab);
+  PAGE(tab);
+  assert.deepEqual([opens(drive), opens(page)], [1, 1], 'once while nothing changed');
+  tab.automatic(PC, WIRED.name);
+  assert.match(DRIVE(tab), /Sync paused: metered network/);
+  PAGE(tab);
+  assert.deepEqual([opens(drive), opens(page)], [2, 2], 'again after a change');
+  METERED(tab, false);
+  assert.match(DRIVE(tab), /Syncing/);
+  assert.equal(opens(drive), 3);
+  assert.equal(new Set(tab.prove().opened).size, tab.prove().opened.length, 'the opened list stays unique');
+  // A shift without the switch logs a screen once, whatever changed.
+  tab.run("HD_PROVE.shift = { ...HD_PROVE.shift, reopenLog: false }");
+  METERED(tab, true);
+  DRIVE(tab);
+  assert.equal(opens(drive), 3);
+}
+
+// A returned attempt in another browser gets the switch and OneDrive back.
+function testReturnedAttemptRestoresMetered() {
+  const tab = sim('its-04', 'stu-metered');
+  tab.automatic(PC, WIRED.name);
+  METERED(tab, false);
+  const machine = plain(tab.run('hdProvePackage()')).machine;
+  assert.equal(machine.adapters[WIRED.name].metered, false);
+  assert.equal(machine.adapters[WIFI.name].metered, false);
+  const other = sim('its-04', 'stu-metered-other');
+  assert.equal(plain(other.run('hdProvePackage()')).machine.adapters[WIRED.name].metered, WIRED.metered);
+  other.run(`(() => { const m = hdClone(HD_PROVE_SHIFTS['its-04'].machines[${j(PC)}]); hdProvePrefillNetwork(${j(machine)}, m, ${j(PC)}); hdState.machines[${j(PC)}] = m; })()`);
+  same(plain(other.run('hdProvePackage()')).machine, machine);
+  assert.match(DRIVE(other), /Syncing/);
+}
+
+// The longest values the screens can leave still fit the 4 KB machine limit.
+function testLargestSummaryFits() {
+  const tab = sim('its-04', 'stu-largest');
+  const long = 'x'.repeat(60);
+  tab.run(`(() => { const a = hdState.machines[${j(PC)}].network.adapters; const wifi = a[1].wifi;
+    wifi.ssid = ${j(long)}; wifi.known = Array.from({ length: 12 }, () => ({ ssid: ${j(long)} }));
+    a.forEach((x) => { x.ip = { dhcp:false, address:'255.255.255.255', mask:'255.255.255.255', gateway:'255.255.255.255', dnsServers:['255.255.255.255', '255.255.255.255'] }; }); })()`);
+  const machine = plain(tab.run('hdProvePackage()')).machine;
+  assert.ok(JSON.stringify(machine).length <= 4096, `${JSON.stringify(machine).length} bytes`);
+}
+
 function testCiRunsThisFile() {
   assert.match(fs.readFileSync(path.join(ROOT, 'bin/ci-check.sh'), 'utf8'), /^node tests\/hdesk-m09-prove\.test\.js$/m);
 }
@@ -503,7 +580,8 @@ function testCiRunsThisFile() {
     if (error) { failed += 1; console.error(`FAIL ${name}\n${error.stack}`); } else { passed += 1; console.log(`ok   ${name}`); }
   };
   for (const test of [testFreshShift, testChat, testTypedCommands, testNetworkSummaryAndPrefill, testReturnedAttemptKeepsTheLaptop,
-    testReturnedAttemptRestoresManualIp, testOlderShiftsUnchanged, testPackage, testCiRunsThisFile]) {
+    testReturnedAttemptRestoresManualIp, testOlderShiftsUnchanged, testPackage, testChatFollowsTheLaptop, testScreenLoggedAgainAfterAChange,
+    testReturnedAttemptRestoresMetered, testLargestSummaryFits, testCiRunsThisFile]) {
     try { test(); report(test.name); } catch (error) { report(test.name, error); }
   }
   let work = null;
