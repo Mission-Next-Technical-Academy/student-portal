@@ -115,7 +115,7 @@ function testPrefillAndWritingParts() {
 function state(values) {
   return copy(run('itsProveGradeState')(RUBRIC, 70, values, REC));
 }
-const unchanged = { points: { triage: '22', investigation: '6', diagnosis: '11', action: '22' }, why: { investigation: 'Coach line B.', action: 'Coach line D.', documentation: 'Coach line E.' } };
+const unchanged = { points: { triage: '22', investigation: '6', diagnosis: '11', action: '22' }, why: { investigation: 'Coach line B.', action: 'Coach line D.', documentation: 'Coach line E.' }, confirmed: true };
 
 function testDecisionGates() {
   let s = state({ ...unchanged, parts: {}, acknowledged: false });
@@ -173,6 +173,10 @@ function sheetStub(values) {
     '[data-its-prove-efficiency]': { value: '' },
     '[data-its-prove-note]': { value: '' },
     '[data-its-prove-writing-ack]': { checked: values.acknowledged === true },
+    '[data-its-prove-confirm]': { checked: values.confirmed === true },
+    // A ticked sheet has already named its boxes.
+    '[data-its-prove-confirm-row]': { hidden: true, dataset: { names: values.confirmed ? 'Investigation|Action and decision|Documentation and communication|Critical error reason' : '' } },
+    '[data-its-prove-confirm-text]': { textContent: '' },
   };
   const groups = { 'data-its-prove-points': values.points, 'data-its-prove-why': values.why, 'data-its-prove-part': values.parts };
   return {
@@ -401,8 +405,64 @@ function testStudentSeesNothingNew() {
   assert.doesNotMatch(marked, /0%|0 \/ 11|Staff-only|Staff reason|automatic zero/);
 }
 
+// Pre-filled feedback: one sentence per line, no repeats, from each item.
+const line = (text, met = 'partial') => ({ student_feedback: text, met });
+
+function testPrefilledFeedbackLines() {
+  const lines = run('itsProveFeedbackText');
+  const comp = { student_feedback: 'joined', criteria: [line('Check the date. Note the time.'), line('Note the time.', 'met'), line('Ask first.')] };
+  assert.equal(lines(comp, false), 'Check the date.\nNote the time.\nAsk first.');
+  assert.equal(lines({ student_feedback: 'joined', criteria: [line('Good work.', 'met'), line('Ask first.')] }, true), 'Ask first.', 'no praise beside a critical error');
+  // A rollup keeps its criteria inside its parts; without items, the joined line is split.
+  assert.equal(lines({ student_feedback: 'joined', criteria: [], parts: [{ criteria: [line('One.')] }, { criteria: [line('Two.'), line('One.')] }] }, false), 'One.\nTwo.');
+  assert.equal(lines({ student_feedback: 'Same line. Same line.', criteria: [] }, false), 'Same line.');
+  assert.equal(lines({ student_feedback: null, criteria: [line('Never shown.')] }, false), '');
+}
+
+function testSuggestedTextNeedsATick() {
+  const parts = { note: '14', reply: '8' };
+  const ready = { ...unchanged, parts, acknowledged: true, confirmed: false };
+  let s = state(ready);
+  assert.deepEqual(s.untouched, ['Investigation', 'Action and decision', 'Documentation and communication'], 'writing boxes count too');
+  assert.equal(s.canApprove, false);
+  assert.equal(s.canReturn, false);
+  // Re-wrapped text is still the suggested text.
+  assert.equal(state({ ...ready, why: { ...unchanged.why, investigation: ' Coach\nline B. ' } }).untouched.length, 3);
+  const suggested = run('itsProveSuggestedText');
+  assert.equal(suggested('Two.', 'One.\nTwo.'), true, 'deleting a sentence is not a new reason');
+  assert.equal(suggested('Two. Because I saw it.', 'One.\nTwo.'), false);
+  assert.equal(suggested('', 'One.'), false);
+  s = state({ ...ready, why: { investigation: 'Mine.', action: 'Mine too.', documentation: 'And this.' } });
+  assert.deepEqual(s.untouched, []);
+  assert.equal(s.canReturn, true);
+  // The tick never stands in for a new reason on a changed score.
+  s = state({ ...ready, confirmed: true, points: { ...unchanged.points, investigation: '4' } });
+  assert.equal(s.blocked, 'Say why you changed: Investigation.');
+  assert.equal(s.canReturn, false);
+  s = copy(run('itsProveGradeState')(RUBRIC, 70, { ...ready, points: {}, parts: {}, why: {}, critical: true, criticalReason: 'A student-facing critical line.' }, REC_CRITICAL));
+  assert.ok(s.untouched.includes('Critical error reason'));
+  assert.equal(s.canReturn, false);
+  // A return with no scores sends no competency text, so nothing to confirm.
+  assert.deepEqual(copy(run('itsProveGradeState')(RUBRIC, 70, { points: {}, why: unchanged.why })).untouched, []);
+}
+
+function testLateBoxClearsTheTick() {
+  run('itsProveRecommendations').set('attempt-1', REC);
+  const sheet = sheetStub({ ...unchanged, parts: { note: '14', reply: '8' }, acknowledged: true, confirmed: true });
+  sheet.single['[data-its-prove-confirm-row]'].dataset.names = 'Investigation';
+  run('itsProveRefreshSheet')(sheet);
+  assert.equal(sheet.single['[data-its-prove-confirm]'].checked, false);
+  assert.equal(sheet.single['[data-its-prove-decide="returned"]'].disabled, true);
+}
+
+function testMarkedLabKeepsLines() {
+  const html = run('itsProveMarkedLabHtml')(ROW, { decision: 'returned', official_score: 60, competency_scores: [], created_at: '2026-11-10T16:00:00Z' },
+    [{ item_label: 'Triage', comment: 'First <b>.\nSecond.', created_at: '2026-11-10T16:00:00Z' }]);
+  assert.match(html, /<li class="whitespace-pre-line"><strong>Triage:<\/strong> First &lt;b&gt;\.\nSecond\.<\/li>/);
+}
+
 (async () => {
-  const tests = [testSystemRubricBox, testPrefillAndWritingParts, testDecisionGates, testWhatIsSent, testNoRecommendation, testRescoreAndLoading, testTablesNotThereYet, testDecisionHistory, testCriticalZeroOnTheCard, testCriticalZeroIsSent, testCappedScoreOnTheCard, testStudentSeesNothingNew];
+  const tests = [testSystemRubricBox, testPrefillAndWritingParts, testDecisionGates, testWhatIsSent, testNoRecommendation, testRescoreAndLoading, testTablesNotThereYet, testDecisionHistory, testCriticalZeroOnTheCard, testCriticalZeroIsSent, testCappedScoreOnTheCard, testStudentSeesNothingNew, testPrefilledFeedbackLines, testSuggestedTextNeedsATick, testMarkedLabKeepsLines, testLateBoxClearsTheTick];
   for (const test of tests) await test();
   console.log(`hdesk-prove-auto-score-sheet: ${tests.length} tests passed`);
 })().catch((error) => { console.error(error); process.exit(1); });
