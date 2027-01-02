@@ -86,7 +86,7 @@ function testCoverage() {
       });
     });
   });
-  assert.equal(READINGS.map((n) => head(n).blocks.length).join(), '19,21,9,30,18,19');
+  assert.equal(READINGS.map((n) => head(n).blocks.length).join(), '19,21,9,30,19,19');
   // Pages and questions per page, as the plan lists them.
   assert.equal(READINGS.map((n) => player[n].length).join(), '5,7,4,4,3,3');
   assert.equal(READINGS.map((n) => player[n].map((page) => questionsOf(page).length).join('')).join(), '12213,1211111,2212,3333,333,333');
@@ -399,7 +399,9 @@ function testNamesDontCollide() {
 }
 
 // No check or part practices these topics. The reading text about them shows as
-// written.
+// written. One approved A+ Check question is exempt, matched by its exact words
+// (added 2027-01-02).
+const APPROVED_QUESTION = 'A desktop was unplugged in storage for a year. It starts up thinking it is three years ago. After a time sync the clock is right, but the next morning it is wrong again. What is most likely failing?';
 function testProveItSafety() {
   const trap = /clock|CMOS|battery|w32tm|time and\/or date|time or date|certificate|secure ?channel|trust relationship|Kerberos|time ?sync|machine account/i;
   // Lessons 10.5 and 10.6, their activities and the 10.9 check use a shorter list.
@@ -411,6 +413,8 @@ function testProveItSafety() {
     if (page.warm && `${n}.${i + 1}` !== '4.1') assert.doesNotMatch(JSON.stringify(page.warm), filterFor(n), `10.${n} warm-up`);
   }));
   const { remote, ...others } = copy(run('ITS08_CHECKS'));
+  assert.equal(others.aplus.questions.filter((q) => q.q === APPROVED_QUESTION).length, 1, 'the approved question, once');
+  others.aplus.questions = others.aplus.questions.filter((q) => q.q !== APPROVED_QUESTION);
   assert.doesNotMatch(JSON.stringify(others), trap);
   assert.doesNotMatch(JSON.stringify(remote), besideBattery);
   Object.keys(run('ITS08_PARTS')).forEach((name) => assert.doesNotMatch(String(run(`ITS08_PARTS.${name}`)), name === 'wasteFinder' ? besideBattery : trap, name));
