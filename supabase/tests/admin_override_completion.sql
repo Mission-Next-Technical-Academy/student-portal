@@ -162,6 +162,41 @@ begin
   perform pg_temp.check(v_refused and pg_temp.state_of(p_n, m1) = 'in_progress', p_track || ': student cannot complete without the work');
 end $$;
 
+-- The last module is completed without hours: no completion date or report
+-- until its work is approved, then both carry the full hours.
+insert into auth.users (id, instance_id, aud, role, email)
+  select pg_temp.uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'override-' || n || '@test.local'
+  from generate_series(6, 7) n;
+insert into public.students (student_id, user_id, track_code, is_enrolled, is_admin, is_instructor) values
+  ('9900700006-HDESK', pg_temp.uid(6), 'HDESK', true, false, false),
+  ('9900700007-SOCAN', pg_temp.uid(7), 'SOCAN', true, false, false);
+insert into public.enrollment_periods (user_id, track_code, enrolled_at, program_version_id)
+  select s.user_id, s.track_code, now(), (select id from public.program_versions v where v.track_code = s.track_code limit 1)
+  from public.students s
+  where s.user_id in (pg_temp.uid(6), pg_temp.uid(7))
+    and not exists (select 1 from public.enrollment_periods e where e.user_id = s.user_id);
+
+create function pg_temp.last_without_hours(p_n int, p_instructor int, p_track text, p_last text) returns void language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct module_key from public.course_module_labs where track_code = p_track and module_key <> p_last loop
+    perform pg_temp.override(p_n, p_track, m, true, true);
+  end loop;
+  perform pg_temp.override(p_n, p_track, p_last, true, false);
+  perform pg_temp.check((select count(*) = 12 from public.module_progress where user_id = pg_temp.uid(p_n) and state = 'complete'), p_track || ': all 12 complete');
+  perform pg_temp.check((select completion_date is null from public.students where user_id = pg_temp.uid(p_n))
+    and not exists (select 1 from public.completion_reporting_snapshots where user_id = pg_temp.uid(p_n)), p_track || ': hours owed, no completion date or report');
+  perform pg_temp.submit(p_n, p_track, p_last);
+  perform pg_temp.approve(p_n, p_instructor, p_last);
+  perform pg_temp.check((select completion_date is not null from public.students where user_id = pg_temp.uid(p_n)), p_track || ': approval sets the completion date');
+  perform pg_temp.check((select s.credited_program_minutes = (select sum(a.credit_minutes) from public.student_course_hour_awards a where a.user_id = s.user_id)
+      and pg_temp.awards(p_n, p_last) = 1
+    from public.completion_reporting_snapshots s where s.user_id = pg_temp.uid(p_n)), p_track || ': the report has the full hours');
+end $$;
+
+select pg_temp.last_without_hours(6, 4, 'HDESK', 'its-05');
+select pg_temp.last_without_hours(7, 5, 'SOCAN', 'soc-04');
+
 select pg_temp.run(1, 4, 'HDESK', 'its-02', 'its-03', 'its-05');
 select pg_temp.run(2, 5, 'SOCAN', 'soc-02', 'soc-03', 'soc-04');
 

@@ -3,6 +3,7 @@ Three admin bugs that affect both courses are fixed.
 - **Completion guard:** a module can be marked complete only when its own approved work or a current override supports it. The old lab-count rule is gone.
 - **Removing an override:** a module with no approved work reopens, hours added by the override are removed, and the course completion date is cleared.
 - **Overriding:** the admin now chooses whether the module's hours are added.
+- **Completion date and report:** they wait while an override without hours still owes its hours.
 - **Student Detail:** every enrolled student is listed.
 - **SOC:** `portal/soc-analyst-module-01.js` shows a database refusal instead of "check your connection".
 - **Migration:** `20270102025329_admin_override_fixes.sql`. Apply it before merging.
