@@ -50,11 +50,19 @@ function hdUser(attempts = {}) {
   };
 }
 
-function open(user) {
+// Module 12's Home, or with screen 'prove' its capstone screen.
+function open(user, screen = null) {
   ctx.supabaseCalls.length = 0;
   ctx.localStorage.clear();
   ctx.supabaseResponder = () => ({ data: null, error: null });
-  return run(`MODULE_LABS['it-support/12']`).view(user, HD);
+  ctx.location.hash = '#/program/it-support/module/12';
+  const M = run('its12Learn');
+  Object.assign(M, { loadedFor: null, player: null, screen: null });
+  const page = run(`MODULE_LABS['it-support/12']`);
+  const home = page.view(user, HD);
+  if (!screen) return home;
+  M.screen = screen;
+  return page.view(user, HD);
 }
 const noGrade = (page, label) => {
   assert.doesNotMatch(page, /\d+\/100|Capstone passed|Provisional|Triage & prioritization/, `${label}: no score, pass mark or breakdown`);
@@ -75,15 +83,16 @@ function testNoBrowserScorer() {
 }
 
 function testCardLaunchesTheShift() {
-  const user = hdUser();
-  const html = open(user);
-  assert.doesNotMatch(html, /data-its12-prove-launch/, 'locked until the readings and the check are done');
-  assert.match(html, /Opens when you’ve marked both lessons done and passed the Capstone Readiness Check/);
-  run('its12State.readinessCheckCompleted = true');
-  run(`itsReadingsComplete = () => true`);
-  const card = run('its12Capstone()');
-  assert.match(card, /data-its12-prove-launch[^>]*\?prove=its-12|\?prove=its-12[^>]*data-its12-prove-launch/, 'an opened card launches the shift');
-  assert.match(card, /Start the capstone/);
+  const locked = open(hdUser(), 'prove');
+  assert.doesNotMatch(locked, /data-hdl-prove-launch/, 'locked until the lessons and the checks are done');
+  assert.match(locked, /Finish Lesson 12\.1, Lesson 12\.2, Lesson 12\.3, Check 12\.4, Check 12\.5, and Check 12\.6 to unlock your capstone\./);
+  const done = '2026-12-31T10:00:00Z';
+  const card = open({ ...hdUser(), remoteCaseState: { 'its-12': {
+    'its-12-readings-v1': { readings: { 'its-12-reading-1': done, 'its-12-reading-2': done, 'its-12-reading-3': done } },
+    'its12-page-v1': { core1CheckCompleted: true, core2CheckCompleted: true, jobCheckCompleted: true },
+  } } }, 'prove');
+  assert.match(card, /data-hdl-prove-launch[^>]*\?prove=its-12|\?prove=its-12[^>]*data-hdl-prove-launch/, 'an opened capstone launches the shift');
+  assert.match(card, /Start the Capstone/);
   noGrade(card, 'open card');
 }
 
@@ -307,18 +316,19 @@ function testMessageHandler() {
 }
 
 function testStatusLines() {
-  const waitingHtml = open(hdUser({ [LAB]: waiting() }));
+  const waitingHtml = open(hdUser({ [LAB]: waiting() }), 'prove');
   assert.match(waitingHtml, /waiting for instructor review/);
   noGrade(waitingHtml, 'waiting');
-  const returnedHtml = open(hdUser({ [LAB]: returned() }));
+  const returnedHtml = open(hdUser({ [LAB]: returned() }), 'prove');
   assert.match(returnedHtml, /returned for revision/i);
+  assert.match(returnedHtml, /Reopen the Capstone/);
   noGrade(returnedHtml, 'returned');
 }
 
 function testFinalizedLinksToMarkedLab() {
-  const html = open(hdUser({ [LAB]: approved() }));
+  const html = open(hdUser({ [LAB]: approved() }), 'prove');
   assert.match(html, /data-action="open-marked-lab" data-lab-key="lab-its-12-capstone"/, 'links to the marked lab');
-  assert.doesNotMatch(html, /Start the capstone|Reopen the capstone/, 'no new attempt after approval');
+  assert.doesNotMatch(html, /Start the Capstone|Reopen the Capstone/, 'no new attempt after approval');
 }
 
 function testPracticeLabsKeepHelpDeskVersion() {

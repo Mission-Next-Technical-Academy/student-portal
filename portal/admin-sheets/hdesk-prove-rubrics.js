@@ -246,7 +246,7 @@
     // "Say to the user" line are part of the evidence; the sheet shows the
     // Say lines in full for the narration row.
     'lab-its-08-prove-it': {
-      version: 'hdesk-its-08-prove-v1',
+      version: 'hdesk-its-08-prove-v2',
       moduleKey: 'its-08',
       matrixFields: true,
       writing: { keyFinding: 600 },

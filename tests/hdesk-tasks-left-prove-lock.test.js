@@ -2,8 +2,8 @@
 //
 //   A. The tasks-left box in "Your Modules": every module not passed shows
 //      "N Tasks to Complete:" and one chip per part, counted from that
-//      module's own steps and the student's saved work. Module 12 counts from
-//      its own page's rows (its12TasksLeft). Passed modules show no box.
+//      module's own steps and the student's saved work, Module 12 included
+//      (2026-12-30). Passed modules show no box.
 //   B. The Prove It lock: a module's Prove It opens only when every Practice It
 //      step is done or submitted. Submitted, returned and passed Prove Its never
 //      lock again; staff and an admin override never see the lock; Module 1's
@@ -92,8 +92,8 @@ function testCounts() {
   assert.match(list, /<span class="hdl-mod" tabindex="0" aria-describedby="its10-tasks-its-11">/);
   // Module 4: counted from its own steps (four labs).
   assert.match(box(list, 'its-02'), /Practice It · 4 left/);
-  // Module 12: its own page rows, no Practice It chip.
-  assert.equal(box(list, 'its-12'), '4 Tasks to Complete: Learn It · 3 left Prove It · 1 left');
+  // Module 12: three lessons, three checks and the capstone, no Practice It chip.
+  assert.equal(box(list, 'its-12'), '7 Tasks to Complete: Learn It · 6 left Prove It · 1 left');
   // No line about instructor approval anywhere in a box.
   assert.doesNotMatch(list.match(/<div class="hdl-tasks"[\s\S]*?<\/div>/g).join(''), /approv|instructor/i);
 }
@@ -153,7 +153,7 @@ function testListWritesNothing() {
 // date the server doesn't have yet: counted, and nothing is saved or resent.
 function testModuleTwelveReadOnly() {
   fresh();
-  run('its12State = null; its12User = null');
+  run('its12State = null');
   const user = hdUser({ remoteVerifiedModuleProgress: { 'its-01': true } });
   const LabRuntime = run('LabRuntime');
   const key = LabRuntime.storageKey('its-12-readings-v1', user);
@@ -163,7 +163,7 @@ function testModuleTwelveReadOnly() {
   ctx.supabaseCalls.length = 0;
   const list = engine('its-10').moduleList(user, HD);
   LabRuntime.flushAllCaseStateWrites();
-  assert.equal(box(list, 'its-12'), '3 Tasks to Complete: Learn It · 2 left Prove It · 1 left');
+  assert.equal(box(list, 'its-12'), '6 Tasks to Complete: Learn It · 5 left Prove It · 1 left');
   assert.equal(ctx.supabaseCalls.filter((c) => c.op !== 'select').length, 0, 'no database write');
   assert.equal(ctx.localStorage.getItem(key), local, 'this browser’s copy is untouched');
 }

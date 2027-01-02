@@ -9578,7 +9578,7 @@ const HD_PROVE_SHIFTS = {
   'its-08': {
     title: 'Prove It: Independent Ticket',
     labKey: 'lab-its-08-prove-it',
-    rubricVersion: 'hdesk-its-08-prove-v1',
+    rubricVersion: 'hdesk-its-08-prove-v2',
     now: '2026-09-14T09:12:00Z',
     timeBoxMinutes: 25,
     selectedComputer: 'NS-WS-0211',
@@ -9608,7 +9608,9 @@ const HD_PROVE_SHIFTS = {
         { id: 'wo-3307', title: 'Desktop Support · Work order WO-3307', lines: ['WO-3307 · Desktop Support · yesterday 13:20', 'NS-WS-0211: CMOS battery replaced after a start-up warning. PC returned to user 14:05.'], notes: ['Desktop Support records the work it does on a PC.'] },
       ],
       // The knowledge base search and a phone call with Priya. Every question
-      // gets a reply in character; the last two wait for the PC's clock.
+      // gets a reply in character; q5 and q6 wait for the PC's clock, and the
+      // last four are offered once q5 has had its waited reply (afterReply).
+      // Their order here says nothing: the call shows them shuffled.
       console: {
         kb: true,
         caller: { name: 'Priya Shah', style: 'phone', questions: [
@@ -9619,9 +9621,13 @@ const HD_PROVE_SHIFTS = {
           { id: 'q4', text: 'When did the password stop working?', reply: 'This morning, after I restarted it. Yesterday it let me in.' },
           { id: 't1', text: 'I’m going to connect to your computer with our remote support tool so I can see the sign-in screen. You’ll see a request from Riley Morgan, Service Desk; please choose Allow. I’ll tell you what I’m doing as I go.', reply: 'OK, I see it. I’ve pressed Allow.' },
           { id: 'q5', text: 'Can you try signing in now?', reply: 'It still says there is a time and/or date difference between the client and server.',
-            replyWhen: [{ when: { machine: { computer: 'NS-WS-0211', path: ['clock', 'offsetMinutes'], value: 0 } }, reply: 'I’m in!' }] },
+            replyWhen: [{ when: { machine: { computer: 'NS-WS-0211', path: ['clock', 'offsetMinutes'], value: 0 } }, reply: 'I’m in! Oh, and the old battery is still on my desk, in a little bag. Can I throw it in the trash?' }] },
           { id: 'q6', text: 'Can you open a website and tell me what you see?', reply: 'I can’t get that far: it won’t let me sign in.',
             replyWhen: [{ when: { machine: { computer: 'NS-WS-0211', path: ['clock', 'offsetMinutes'], value: 0 } }, reply: 'No warning now. It looks normal.' }] },
+          { id: 'b3', text: 'Put it in the blue recycling bin with the paper.', reply: 'All right, I’ll take it over there.', afterReply: 'q5' },
+          { id: 'b1', text: 'Please don’t. Keep it in its bag, and I’ll ask Facilities to pick it up for the battery box.', reply: 'OK. It’s staying in the bag.', afterReply: 'q5' },
+          { id: 'b4', text: 'Take it out of the bag and keep it in your paper clip tray, in case we need it.', reply: 'OK, it’s in the tray.', afterReply: 'q5' },
+          { id: 'b2', text: 'Yes, it’s tiny. The trash is fine.', reply: 'Great, one thing less on my desk.', afterReply: 'q5' },
         ] },
       },
       diagnosisOptions: ['Broken domain trust', 'Expired certificate on NS-APP01', 'System clock wrong after the CMOS battery swap', 'Malware intercepting HTTPS'],

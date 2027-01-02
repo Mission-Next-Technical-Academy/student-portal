@@ -2406,6 +2406,12 @@ async function itsProveLoadRecommendations(ids) {
   return wanted;
 }
 
+// The sheet's folded staff reference (the capstone's A+ objectives table), for staff only.
+function itsProveStaffReference(row) {
+  const html = typeof AdminSubmissionSheet !== 'undefined' && AdminSubmissionSheet.staffReference ? AdminSubmissionSheet.staffReference(row) : '';
+  return html ? `<div class="mb-3">${html}</div>` : '';
+}
+
 function itsProveGradingCard(item, olderAttempt) {
   const row = item.lead;
   const rubric = row && typeof HDESK_PROVE_RUBRICS !== 'undefined' ? HDESK_PROVE_RUBRICS[row.lab_key] : null;
@@ -2461,6 +2467,7 @@ function itsProveGradingCard(item, olderAttempt) {
     </div>
     ${itsProveReviewPanel(row)}
     ${itsProveRecommendationHtml(row, rec)}
+    ${itsProveStaffReference(row)}
     <section class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-4" aria-label="Rubric">
       <h3 class="text-sm font-semibold text-[var(--mn-mission-blue)]">Rubric ${esc(rubric.version)}</h3>
       <p class="mt-1 text-sm text-gray-700">${esc(rubric.partialCredit)}</p>
@@ -3106,7 +3113,7 @@ function itsReadingNumberOf(block) {
 // Students see each reading as "Lesson N.M": its place among the module's
 // lessons. The saved keys and the data's "Reading N" headings don't change.
 // Module 1 has no entry: Start Here is not a numbered lesson, so Reading N is Lesson 1.N.
-const ITS_LESSON_ORDER = { 4: { 1: 1, '1b': 2, 2: 3, '2b': 4, 3: 5, 4: 6, 5: 7, 6: 8, 7: 9, 8: 10, 9: 11, 10: 12 } };
+const ITS_LESSON_ORDER = { 4: { 1: 1, '1b': 2, 2: 3, '2b': 4, 3: 5, 4: 6, 5: 7, 6: 8, 7: 9, 8: 10, 9: 11, 10: 12 }, 12: { 1: 1, 3: 2, 2: 3 } };
 function itsLessonNumber(moduleNumber, reading) {
   return `${moduleNumber}.${(ITS_LESSON_ORDER[moduleNumber] || {})[reading] || reading}`;
 }

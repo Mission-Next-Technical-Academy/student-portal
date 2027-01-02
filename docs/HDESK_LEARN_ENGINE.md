@@ -80,9 +80,10 @@ The module calls `itsReadingsRegister` itself, after `register`.
 | `lock` | A module lock (see Lock). |
 | `placeVersions` | `{ <lessonId>: n }`. Raise a lesson's number when its answer options move: saved picks are option positions, so older saved places for that lesson are dropped. |
 | `comingUpOnLast` | `true` shows a filed lesson's `comingUp` only on the Done card of its last reading. Default: on every reading's Done card (Module 2). |
-| `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2, whose reading 1b is not a capstone gate item). Students see `Lesson <step> · <heading>`. |
+| `headingReadings` | `{ <readingId>: '<exact heading text>' }` (2026-12-17). A heading block `{ h }` with that exact text starts that reading, though it has no `Reading N` number (Module 4's Lesson 4.2, reading 1b; the capstone gate lists it since 2027-01-02). Students see `Lesson <step> · <heading>`. |
 | `onPart` | `(key, value, ui) => void` (2026-12-17). Called after a `data-hdl-set` or `data-hdl-add` click records its pick, so a module can act on it (Module 4 saves its finished cloud card sort). |
 | `flashcards` | The module's flashcard deck (2026-12-27, see Flashcards). |
+| `newPages` | `{ <lessonId>: { before, text } }` (2026-12-30). A lesson marked done before the date `before` shows `text` on its row and under its title, because it has pages the student has not seen. |
 
 A "Reading N" heading block may carry its own `learn` (the What You'll Learn list on that reading's first page) and `comingUp` (that reading's Done card). When present, they win over the filed lesson's (Module 11, 2026-12-17). Module 8 uses it too, for Lessons 8.3 and 8.4, which share one filed lesson; its old `learnFor` and `comingUpFor` were removed (2026-12-17). A diagram's `caption` is optional: with none, no caption line shows. `kit.explorer` draws labels and detail cells with inline `**bold**` and backtick markup; an empty noun shows "N of M explored".
 
@@ -120,7 +121,8 @@ only, and its `comingUp` shows on every reading, or only on the last one when
 one string or a list of paragraphs, and each paragraph takes inline code.
 
 Blocks: `h`, `h5`, `p`, `ul`, `ol`, `note: { title, text }`,
-`table: { caption, head, rows }` and `diagram: key`. In `p`, `ul`, `ol` and
+`table: { caption, head, rows }`, `diagram: key` and `quote: [lines]` (a worked
+example, 2026-12-30). In `p`, `ul`, `ol` and
 table cells, `**text**` is emphasized and `` `text` `` is inline code. Page
 questions, options and feedback lines show inline code too.
 
@@ -165,6 +167,9 @@ Again sends the same pass again.
 - `data`: `{ title, questions: [{ q, choices, answer, why, ifWrong }] }`. `ifWrong` has `null` on the right answer.
 - `saved`: the fields the check writes, `[doneField, atField, picksField?]`. A list of these sets writes each set. The check is done when every set's done field is true, or when `isDone(state)` says so.
 - `passTenths`: 7 means 70%. 10 means every answer right.
+- A question may carry `topic` and `lesson` (2026-12-30). Its result then shows
+  the topic and "Review Lesson N.M". A lesson that is a step of this module
+  opens here; one from another module is a link to that module's page.
 
 A lower retake never undoes a saved pass. A failed save keeps the results on
 screen and goes back to the last saved values.
@@ -183,7 +188,11 @@ to keep the written order.
 
 ## Prove It
 
-`prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText? }`.
+`prove: { labKey, prepLabKey, prepLabName, summary, nextModule, pendingText?, name?, needsAll?, facts? }`.
+`name` (2026-12-30, "Capstone") replaces the words "Prove It" on the lock line,
+the screen's heading, the status line and the start button. `facts` adds lines under the summary. `needsAll: true`
+closes the step until every step before it is done, Learn It included; a failed
+read of the lab attempts does not lift that lock.
 The screen shows the summary and the steps to start. `pendingText`
 is the status line before a submit (default: "…when you finish the queue.").
 `nextModule` drives the "what opens next" line (updated 2026-12-26): while an
@@ -234,8 +243,10 @@ below the row, it opens above the row instead (`is-up`, 2026-12-27).
   `HdeskLearn.savedReadings` (read only: no load, no save, no "opened" mark).
   A `sources` lesson's `isDone(saved, user)` then gets that copy, so it must
   read the state it is given (Module 1's Start Here does).
-- Module 12 is not on the engine: `its12TasksLeft(user)` in
-  `portal/it-support-module-12.js` counts its own page rows, one lesson at a time.
+- Module 12 is on the engine (2026-12-30), so it counts like the others.
+- A locked capstone row is a button (2026-12-30): it opens the list of every
+  task left (`showCapstoneGateAlert` in `portal/app.js`), as the program card's
+  "Open Capstone" button does.
 - Tests: `tests/hdesk-tasks-left-prove-lock.test.js`.
 
 ## Sources
