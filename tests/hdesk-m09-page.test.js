@@ -428,7 +428,7 @@ function testLessonTwoTopicStaysInLessonTwo() {
     // static address" and its If wrong line are a distractor about APIPA, not
     // a step that has the student work the topic.
     if (i === 0) {
-      assert.equal(q.choices[0], 'Someone set a static address');
+      assert.equal(q.choices[0], 'Someone set a static address by hand');
       assert.match(q.ifWrong[0], /static address/);
       return;
     }
@@ -773,15 +773,15 @@ function testCheckContent() {
   // The right answers, by the choice's text. A+ question 10 is the new VPN question.
   assert.deepEqual(all.aplus.questions.slice(0, 10).map((q) => q.choices[q.answer]), [
     'The PC couldn’t get an address from DHCP', 'DNS', '445', 'Connect on the 5 GHz band',
-    'Power over Ethernet (a PoE switch or injector)', '172.20.4.10', 'WISP', 'A toner probe', 'Cat 6a', 'An encrypted VPN tunnel to the company',
+    'Power over Ethernet (PoE)', '172.20.4.10','WISP', 'A toner probe', 'Cat 6a', 'An encrypted VPN tunnel to the company',
   ]);
   assert.match(all.aplus.questions[9].q, /^A sales rep will work from a hotel/);
   assert.deepEqual(all.learn.questions.map((q) => q.choices[q.answer]), [
-    'Whether there’s a link: the cable, the wall jack and the light next to the network port',
-    'Link them to one parent ticket and escalate the parent with the area, the start time and the evidence',
+    'Whether there’s a link: the cable, the jack and the port’s light',
+    'Link them to one parent ticket and escalate it with the evidence',
     'Write down what the setting is now and tell the user what you’re about to change',
     'Jitter and high latency',
-    'The PC has an old answer cached, so `ipconfig /flushdns` should fix it',
+    'The PC has an old answer cached: run `ipconfig /flushdns`',
     '“Your computer hadn’t picked up its network address, so it couldn’t reach anything. It has one now, and everything’s working.”',
   ]);
   assert.match(all.learn.questions[5].q, /Customer notes \(Additional comments in ServiceNow\)/);
@@ -1193,7 +1193,8 @@ function testNoOldLabNumberIsLeft() {
 // fingerprint of master's blocks on 2026-12-30, their "Coming up" lines (which
 // name the lab numbers) left out. A later, intended lesson edit updates it.
 // 2027-01-01: Lessons 9.2 and 9.3 say to write the old setting in the ticket's work note.
-const OLD_LESSONS_PRINT = '2ca9f82e166e3192bd10e5f862ce90eab17a59de2eb06d084115ac50878b331a';
+// 2027-01-02: the recheck's fixes to Lessons 9.2 to 9.5.
+const OLD_LESSONS_PRINT = 'c1de24c4b6186b5b2d51d8487f2ac868ba01acd88f56a109f0c35294534e1f89';
 function oldLessonsPrint(lessons) {
   const old = lessons.flatMap((lesson) => lesson.readings).filter((reading) => reading.number <= 5).sort((a, b) => a.number - b.number)
     .map((reading) => [reading.number, reading.heading, reading.learn, reading.blocks]);
