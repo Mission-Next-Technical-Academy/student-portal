@@ -125,6 +125,13 @@ begin
   perform pg_temp.check(pg_temp.awards(p_n, m1) = 0, p_track || ': its hours are removed');
   perform pg_temp.check((select completion_date is null from public.students where user_id = pg_temp.uid(p_n)), p_track || ': completion date cleared');
 
+  -- Hours the student held before an override survive its removal.
+  insert into public.student_course_hour_awards (user_id, track_code, course_key, course_title_snapshot, credit_minutes, classification, curriculum_revision, awarded_at)
+    select pg_temp.uid(p_n), p_track, m1, 'Earlier award', 60, 'technical', 'earlier', now() - interval '30 days';
+  perform pg_temp.override(p_n, p_track, m1, true, true);
+  perform pg_temp.override(p_n, p_track, m1, false);
+  perform pg_temp.check(pg_temp.awards(p_n, m1) = 1, p_track || ': hours from before the override are kept');
+
   -- An override removed before this fix: complete, override off, no work.
   alter table public.module_progress disable trigger module_progress_guard_completion;
   insert into public.module_progress (user_id, track_code, module_key, state, percent, completed_at)

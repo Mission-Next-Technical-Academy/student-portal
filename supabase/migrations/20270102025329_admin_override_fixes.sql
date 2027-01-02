@@ -20,7 +20,10 @@ alter table public.module_progress
   add column if not exists admin_override_hours boolean not null default false;
 
 -- Overrides already on added their hours when they were set.
+-- The touch trigger is off so no student looks active because of this.
+alter table public.module_progress disable trigger module_progress_touch;
 update public.module_progress set admin_override_hours = true where admin_override;
+alter table public.module_progress enable trigger module_progress_touch;
 
 create or replace view public.student_verified_module_progress
 with (security_invoker = true) as
@@ -231,6 +234,8 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_set_at timestamptz;
 begin
   if not public.is_admin() then
     raise exception 'Only an admin can set a module completion override.';
@@ -250,6 +255,8 @@ begin
   end if;
 
   -- Removing: only an override that is on can reopen a module.
+  select admin_override_at into v_set_at from public.module_progress
+  where user_id = p_user_id and track_code = p_track_code and module_key = p_module_key and admin_override;
   update public.module_progress
   set admin_override = false, admin_override_by = null, admin_override_at = null,
       admin_override_note = null, admin_override_hours = false
@@ -278,7 +285,9 @@ begin
     and mp.state = 'complete';
 
   delete from public.student_course_hour_awards
-  where user_id = p_user_id and track_code = p_track_code and course_key = p_module_key;
+  where user_id = p_user_id and track_code = p_track_code and course_key = p_module_key
+    -- Hours awarded before the override were not earned from it: keep them.
+    and awarded_at >= coalesce(v_set_at, '-infinity');
 
   update public.students set completion_date = null
   where user_id = p_user_id and track_code = p_track_code;

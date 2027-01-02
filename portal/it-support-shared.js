@@ -2668,6 +2668,8 @@ function itsSubmitEvidenceLab(user, moduleKey, labKey, fields, evidenceFields, o
   if (!user || itsLabSubmitting(user, labKey) || itsLabStatus(user, labKey) !== 'not_submitted') return Promise.resolve(false);
   const failureKey = `${user.userId}|${labKey}`;
   itsLabSubmitFailures.delete(failureKey);
+  // An upload can fail before recordLabAttempt() clears the last refusal.
+  if (typeof labAttemptRefusals !== 'undefined') labAttemptRefusals.delete(`${user.userId}:${labKey}`);
   const pending = itsSubmitLabAttempt(user, moduleKey, labKey, fields, evidenceFields);
   onChange();
   return pending.then((saved) => {

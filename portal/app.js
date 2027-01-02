@@ -1171,7 +1171,7 @@ function isActiveStudent(row, activityMap = null) {
 // The Student Detail list: every enrolled student, so an admin can reach the
 // override buttons of one with no progress, plus anyone with recorded progress.
 function adminDetailStudents(rows, activityMap = null) {
-  return sortStudentsById(rows.filter((row) => row.enrolled !== false || isActiveStudent(row, activityMap)));
+  return sortStudentsById(rows.filter((row) => (row.enrolled !== false && !STAFF_TRACK_CODES.includes(row.track_code)) || isActiveStudent(row, activityMap)));
 }
 
 function sortStudentsById(rows) {
@@ -5136,10 +5136,13 @@ function recordLabAttempt(user, labKey, {
   labAttemptRefusals.delete(saveKey);
   const notifySaveFailure = (error) => {
     if (labAttemptSaves.get(saveKey) === 'pending') labAttemptSaves.delete(saveKey);
-    // A database error code (P0001, 23xxx, 42501) means the server answered and
-    // said no. A failed connection has no such code.
-    const refusal = error && error.hint === 'prove_labs_left' ? error.message
-      : /^(P0|23|42)/.test((error && error.code) || '') ? 'The server did not accept this submission, so it was not saved. Message your instructor.' : '';
+    // A server code (P0001, 23xxx, PGRSTxxx) means the server answered and said
+    // no. A failed connection has none, and an expired sign-in (PGRST3xx) keeps
+    // the retry advice.
+    const hint = (error && error.hint) || '';
+    const code = (error && error.code) || '';
+    const refusal = ['prove_labs_left', 'one_pending_submission', 'already_approved'].includes(hint) ? error.message
+      : /^(P0|22|23|42|57|PGRST(?!3))/.test(code) ? 'The server did not accept this submission, so it was not saved. Message your instructor.' : '';
     if (refusal) labAttemptRefusals.set(saveKey, refusal);
     window.dispatchEvent(new CustomEvent('mnt:lab-attempt-save-failed', {
       detail: { labKey, code: error && error.code || '', message: error && error.message || '', ...(refusal ? { refusal } : {}) },
