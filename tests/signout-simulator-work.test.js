@@ -9,6 +9,8 @@
 //   3. Simulator activity restarts the idle timer and updates the server's
 //      last_seen_at; an overdue timer checks the last activity first.
 //   4. The simulator writes its activity time, at most once a minute.
+//   5. A simulator tab left open stops saving once the course page's sign-out
+//      deletes its saved work (2027-01-02).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -122,8 +124,9 @@ async function main() {
   // 4. The simulator's side, run from its own source.
   const source = fs.readFileSync(path.join(__dirname, '..', 'ui', 'helpdesk.js'), 'utf8');
   const sim = { listeners: {}, writes: [], now: 1e12 };
+  const simGlobals = { hdSignedOut: false };
   vm.runInNewContext(source.slice(source.indexOf('const HD_ACTIVITY_MS'), source.indexOf('/* ---', source.indexOf('const HD_ACTIVITY_MS'))), {
-    Date: { now: () => sim.now }, Math, String,
+    Date: { now: () => sim.now }, Math, String, ...simGlobals,
     localStorage: { setItem: (key, value) => sim.writes.push([key, value]) },
     document: { addEventListener: (type, fn) => { sim.listeners[type] = fn; } },
   });
@@ -133,6 +136,77 @@ async function main() {
   assert.deepEqual(sim.writes, [[run('SIMULATOR_ACTIVITY_KEY'), String(1e12)]], 'once a minute, under the key the portal reads');
   sim.now += 1000; sim.listeners.mousemove();
   assert.equal(sim.writes.length, 2);
+
+  // 5. The whole simulator, as a Prove It tab of this student.
+  const ui = (file) => fs.readFileSync(path.join(__dirname, '..', 'ui', file), 'utf8');
+  const map = new Map();
+  const shown = [];
+  let storage = [];
+  const tabMemory = new Map();
+  const openTab = (search, helpDesk = true) => {
+  storage = [];
+  const tab = {
+    console, URL, URLSearchParams, JSON, Math, Date,
+    location: { protocol: 'https:', hostname: 'academy.test', origin: 'https://academy.test', pathname: '/sim/', search, hash: '#/helpdesk/tickets' },
+    document: { readyState: 'complete', activeElement: null, body: { appendChild: (el) => shown.push(el) }, createElement: () => ({ style: {}, setAttribute() {} }),
+      getElementById: () => null, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
+    localStorage: { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) },
+    sessionStorage: { getItem: (k) => (tabMemory.has(k) ? tabMemory.get(k) : null), setItem: (k, v) => tabMemory.set(k, String(v)), removeItem: (k) => tabMemory.delete(k) },
+    helpDeskOnly: () => helpDesk,
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    addEventListener: (type, fn) => { if (type === 'storage') storage.push(fn); }, removeEventListener() {}, confirm: () => true,
+    toast() {}, render() {}, navigate() {}, escHtml: (text) => String(text),
+    VIEWS: {}, PORTALS: [], CLOUD_NAV: [], NAV: {}, PORTAL_CONTEXT: {}, CLOUD_HIGHLIGHT: {}, CLOUD_APP_ROUTE: {},
+  };
+  tab.window = tab;
+  vm.createContext(tab);
+  vm.runInContext(ui('helpdesk-data.js'), tab);
+  vm.runInContext(source, tab);
+  return (code) => vm.runInContext(code, tab);
+  };
+  let inTab = openTab(`?prove=its-10&student=${me}`);
+  const proveKey = `${SIM}.prove.v1.its-10.${me}`;
+  const send = (event) => storage.forEach((fn) => fn(event));
+  assert.equal(inTab('hdStateKey()'), proveKey);
+  inTab('hdState.probe = 1; hdSave(); hdActivityMark();');
+  assert.equal(JSON.parse(map.get(proveKey)).probe, 1, 'signed in: the draft saves');
+  assert.ok(map.has('defender-lab.activity'), 'and so does the activity time');
+  // Not a sign-out: another key deleted, another student's draft deleted, this draft rewritten.
+  send({ key: 'other', newValue: null });
+  send({ key: `${SIM}.prove.v1.its-10.${other}`, newValue: null });
+  send({ key: proveKey, newValue: '{}' });
+  inTab('hdState.probe = 2; hdSave();');
+  assert.equal(JSON.parse(map.get(proveKey)).probe, 2, 'still saving');
+  assert.equal(shown.length, 0);
+  // The course page's sign-out purge.
+  map.clear();
+  send({ key: proveKey, newValue: null });
+  send({ key: 'defender-lab.activity', newValue: null });
+  inTab('hdState.probe = 3; hdSave(); hdActivityAt = 0; hdActivityMark();');
+  assert.equal(map.size, 0, 'signed out: nothing is written back');
+  assert.equal(shown.length, 1, 'and the student is told once');
+  assert.match(shown[0].textContent, /no longer saves your work/);
+  // A reload of that tab (no student= in the address) stays stopped.
+  inTab = openTab('?prove=its-10');
+  assert.equal(inTab('hdSignedOut'), true);
+  assert.equal(map.size, 0, 'a reloaded tab writes no fresh draft');
+  assert.equal(shown.length, 2, 'and shows the notice again');
+  // A SOC tab loads this file too: it never stops.
+  tabMemory.clear();
+  inTab = openTab('', false);
+  send({ key: 'defender-lab.activity', newValue: null });
+  assert.equal(inTab('hdSignedOut'), false);
+  // A new launch from the course page saves again.
+  tabMemory.set('defender-lab.helpdesk.signed-out', '1');
+  inTab = openTab(`?prove=its-10&student=${me}`);
+  assert.equal(inTab('hdSignedOut'), false);
+  assert.ok(map.has(proveKey), 'a new launch saves');
+  // The activity time alone, or a cleared storage, stops a tab too.
+  for (const event of [{ key: 'defender-lab.activity', newValue: null }, { key: null, newValue: null }]) {
+    inTab('hdSignedOut = false;');
+    send(event);
+    assert.equal(inTab('hdSignedOut'), true);
+  }
 
   console.log('signout-simulator-work: all checks passed');
 }
