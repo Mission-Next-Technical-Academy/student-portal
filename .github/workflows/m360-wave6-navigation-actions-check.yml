@@ -29,6 +29,8 @@ jobs:
             while IFS= read -r -d '' changed; do
               case "$changed" in
                 portal/m360-entry.js|portal/m360/home.js|portal/m360/index.html) ;;
+                # Both M360 Sign Out links change together.
+                portal/m360/m360-production-nav.js) ;;
                 # My Programs can share changes with the portal shell and first-login orientation.
                 portal/index.html|portal/orientation.js) ;;
                 .github/workflows/m360-wave6-navigation-actions-check.yml|.github/workflows/m360-release-gate.yml|.github/workflows/m360-browser-regression.yml|bin/ci-check.sh|docs/handoffs/*|tests/*) ;;
@@ -78,28 +80,42 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          text = Path('portal/m360/home.js').read_text()
-          required = [
-              "link.textContent = 'Sign Out';",
-              "myPrograms.insertAdjacentElement('afterend', link);",
-              ".from('site_sessions')",
-              "ended_reason: 'user_signed_out'",
-              ".is('ended_at', null)",
-              'await mntSupabase.auth.signOut();',
-              "key.startsWith('defender-lab.')",
-              "location.replace('../index.html#/login');"
-          ]
-          for token in required:
-              if token not in text:
+          # Both M360 Sign Out links go to the portal's #/signout route. A
+          # second copy of sign-out here would skip the draft save.
+          home = Path('portal/m360/home.js').read_text()
+          for token in ["link.textContent = 'Sign Out';",
+                        "myPrograms.insertAdjacentElement('afterend', link);",
+                        "link.href = '../index.html#/signout';"]:
+              if token not in home:
                   raise SystemExit(f'Missing M360 sign-out requirement: {token}')
-          close_idx = text.index(".from('site_sessions')")
-          auth_idx = text.index('await mntSupabase.auth.signOut();')
-          redirect_idx = text.index("location.replace('../index.html#/login');")
-          if not (close_idx < auth_idx < redirect_idx):
-              raise SystemExit('M360 sign out must close site sessions before auth sign-out and redirect afterward.')
-          if text.count("key.startsWith('defender-lab.')") < 2:
-              raise SystemExit('M360 sign out must purge defender-lab keys from both localStorage and sessionStorage.')
-          print('M360 Course Home sign out preserves portal session-close semantics')
+          nav = Path('portal/m360/m360-production-nav.js').read_text()
+          for token in ["new URL('../index.html#/signout', m360Base)", 'signOut.href = signOutUrl;']:
+              if token not in nav:
+                  raise SystemExit(f'Missing M360 week sign-out requirement: {token}')
+          for name, text in (('home.js', home), ('m360-production-nav.js', nav)):
+              for banned in ('auth.signOut(', ".from('site_sessions')", 'removeItem('):
+                  if banned in text:
+                      raise SystemExit(f'{name} must leave sign-out to the portal route, found: {banned}')
+          # The portal's sign-out keeps the order the M360 copies had.
+          app = Path('portal/app.js').read_text()
+          route = app.index("if (hash === '#/signout') {")
+          if 'await requestSignOut();' not in app[route:route + 400]:
+              raise SystemExit('The #/signout route must call requestSignOut().')
+          start = app.index('async function signOut(')
+          body = app[start:app.index('\nasync function requestSignOut(', start)]
+          for token in [".from('site_sessions')", 'ended_reason: reason', ".is('ended_at', null)",
+                        'await mntSupabase.auth.signOut();']:
+              if token not in body:
+                  raise SystemExit(f'Missing portal sign-out requirement: {token}')
+          save_idx = body.index('itsSaveSimulatorDrafts(')
+          close_idx = body.index(".from('site_sessions')")
+          auth_idx = body.index('await mntSupabase.auth.signOut();')
+          purge_idx = body.index("k.startsWith('defender-lab.')")
+          if not (save_idx < close_idx < auth_idx < purge_idx):
+              raise SystemExit('Portal sign out must save drafts, close site sessions, sign out, then purge.')
+          if body.count("k.startsWith('defender-lab.')") < 2:
+              raise SystemExit('Portal sign out must purge defender-lab keys from both localStorage and sessionStorage.')
+          print('M360 Sign Out uses the portal route, which keeps session-close semantics')
           PY
 
       - name: Require Course Home cache refresh
