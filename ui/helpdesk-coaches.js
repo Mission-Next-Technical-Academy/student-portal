@@ -2545,8 +2545,6 @@
   // (after an action, when the order matters).
   const hd4Run = (id, computer, typed, key, after) => hd2Rule(id, { typed, computer })
     && hd2Rule(id, after ? { seen: key, computer, after } : { seen: key, computer });
-  // The file server answers to both names: Lesson 9.3 tests it as NS-FILE01.
-  const HD4_FILES = ['files.northstar.example', 'ns-file01.northstar.example'];
   // Feedback only (no gate): a student who flushed before any ping got the
   // PC's remembered answer is told what that ping would have shown.
   const hd4FlushFirstNote = () => (hd2Rule(HD4_B, { action: 'dns-flush' }) && !hd2Rule(HD4_B, { seen: 'ping-stale:intranet.northstar.example', computer: HD4_PC_B })
@@ -2650,7 +2648,7 @@
         body: 'Why: Checklist question 4: the gateway, then a company server, then the way out. Success looks like: Replies in 1–2 ms; <code>files</code> is <strong>10.20.0.30</strong> and replies; tracert lists 10.20.10.1, then 10.20.255.1 (<code>nsfw01</code>, the firewall), then 10.20.255.2 (<code>nsrtr-fiber</code>), then the provider’s hops.',
         waitLabel: 'Next Step: Gateway, Files and the Way Out Tested',
         check: () => hd4Run(HD4_A, HD4_PC_A, hd4Ping('10\\.20\\.10\\.1'), 'ping:10.20.10.1', 'ip-renew')
-          && HD4_FILES.some((name) => hd4Run(HD4_A, HD4_PC_A, hd4Ping('(files|ns-file01)(\\.northstar\\.example)?'), `ping:${name}`, 'ip-renew'))
+          && HD_FILE_SERVER_NAMES.some((name) => hd4Run(HD4_A, HD4_PC_A, hd4Ping('(files|ns-file01)(\\.northstar\\.example)?'), `ping:${name}`, 'ip-renew'))
           && hd4Run(HD4_A, HD4_PC_A, hd4Tracert('www\\.example\\.com'), 'tracert:www.example.com', 'ip-renew'),
       },
       {
@@ -2659,7 +2657,7 @@
         instruction: 'On NS-WS-0319, check that the file share service and the DNS service answer. The port number says which service. <details><summary>Show me the command</summary><code>Test-NetConnection files.northstar.example -Port 445</code>, then <code>Test-NetConnection dc01.northstar.example -Port 53</code></details>',
         body: 'Why: Checklist question 6: are the services there? The port number says which service (Table 9 in Lesson 9.3). Success looks like: Both <strong>TcpTestSucceeded : True</strong>. File shares (445) and DNS (53) answer.',
         waitLabel: 'Next Step: Ports 445 and 53 Tested',
-        check: () => HD4_FILES.some((name) => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, `port:${name}:445`, 'ip-renew'))
+        check: () => HD_FILE_SERVER_NAMES.some((name) => hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, `port:${name}:445`, 'ip-renew'))
           && hd4Run(HD4_A, HD4_PC_A, HD4_TESTNET, 'port:dc01.northstar.example:53', 'ip-renew'),
       },
       {
